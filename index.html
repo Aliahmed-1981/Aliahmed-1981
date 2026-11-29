@@ -10324,6 +10324,85 @@ document.addEventListener('click', async e => {
 });
 </script>
 
+<style id="g74css">
+.g74{--ac:#2563EB;--ok:#16A34A;--hot:#F59E0B;--bad:#DC2626}
+.g74 .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.g74 .hd h2{margin:0;font-size:22px}.g74 .hd .msg{margin:2px 0 0}
+.g74 h3.sec{margin:20px 0 8px;font-size:15px;color:var(--mut);font-weight:700;letter-spacing:.2px}
+.g74 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.g74 .t{display:flex;flex-direction:column;gap:2px;text-align:start;border:1px solid var(--ln,#e2e8f0);border-radius:16px;padding:14px;background:var(--sf);color:var(--ink);font:inherit;min-height:84px;box-shadow:var(--sh)}
+button.t{cursor:pointer}button.t:hover{border-color:var(--ac)}
+.g74 .t b{font-size:28px;line-height:1.1}.g74 .t b.sm{font-size:18px;line-height:1.3}.g74 .t span{font-size:13px;color:var(--mut)}
+.g74 .t.hot{border-inline-start:5px solid var(--hot)}.g74 .t.hot b{color:#B45309}
+.g74 .t.ok b{color:var(--ok)}.g74 .t.bad{border-inline-start:5px solid var(--bad)}.g74 .t.bad b{color:var(--bad)}
+.g74 .t.ac b{color:var(--ac)}
+.g74 .rbs{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.g74 .rb{display:grid;grid-template-columns:110px 1fr 36px;align-items:center;gap:8px;font-size:13px}
+.g74 .rb i{display:block;height:10px;border-radius:6px;background:var(--ac);opacity:.85}
+.g74 .card{margin:0}
+.g74 .acts{display:flex;gap:8px;flex-wrap:wrap}
+.g74 .acts .b{min-height:40px}
+.g74 .good{padding:12px 14px;border-radius:14px;background:rgba(22,163,74,.1);color:var(--ink);margin:0 0 12px}
+</style>
+<script>
+/* G74: the administrator's dashboard (Home > Dashboard). Numbers come from one server call (Dash.gs: api_dashAdmin) plus the timetable conflicts the page already has. Every tile opens the place where the thing is done. */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Dashboard': 'لوحة المتابعة', 'Hello': 'مرحبًا', 'Needs your attention': 'يحتاج انتباهك', 'Everything is in order': 'كل شيء على ما يرام',
+  'Join requests': 'طلبات الانضمام', 'Password reset requests': 'طلبات إعادة كلمة السر', 'Locked accounts': 'حسابات مقفلة', 'Timetable conflicts': 'تعارضات الجدول',
+  'Absences waiting for a decision': 'غياب بانتظار القرار', 'New list values waiting': 'قيم قوائم بانتظار الموافقة', 'Results waiting to be shown to parents': 'نتائج بانتظار إظهارها للأهل',
+  'Absent today': 'غائبون اليوم', 'The big picture': 'الصورة العامة', 'Teachers': 'المدرسون', 'Classes': 'الفصول', 'Students': 'الطلاب', 'Active accounts': 'الحسابات النشطة',
+  'Signed in this week': 'سجّلوا دخولًا هذا الأسبوع', 'Still on a personal link': 'ما زالوا على الرابط الشخصي', 'Accounts by role': 'الحسابات حسب الدور',
+  'Exams & grades': 'الاختبارات والدرجات', 'Assessments': 'التقييمات', 'Late (marks not entered)': 'متأخرة (درجات غير مرصودة)', 'Without a date': 'بلا تاريخ',
+  'Backup': 'النسخ الاحتياطي', 'Automatic backup is on': 'النسخ التلقائي مفعّل', 'Automatic backup is off': 'النسخ التلقائي متوقف', 'Last copy': 'آخر نسخة', 'The last backup failed': 'فشلت آخر نسخة',
+  'Quick actions': 'اختصارات', 'Refresh': 'تحديث', 'Open the follow-up': 'افتح المتابعة', 'Open conflicts': 'افتح التعارضات', 'Users & links': 'المستخدمون والروابط', 'Could not load the dashboard.': 'تعذّر تحميل اللوحة.',
+  'admin': 'أدمن', 'coordinator': 'منسق', 'hod': 'رئيس قسم', 'teacher': 'مدرس', 'viewer': 'مشاهد', 'parent': 'ولي أمر', 'student': 'طالب'
+}).map(([k, v]) => [k, v])));
+const G74 = { R: null, busy: false, err: false, landed: false };
+async function g74Load() { if (G74.busy) return; G74.busy = true; try { G74.R = await srv('api_dashAdmin'); G74.err = false } catch (e) { G74.err = true } finally { G74.busy = false; if (TAB == 'dash') render() } }
+function g74Go(k) {
+  const f = {
+    join: () => { TAB = 'us'; HUB.sub = 'join' }, resets: () => { TAB = 'us'; HUB.sub = 'staff' }, locked: () => { TAB = 'us'; HUB.sub = 'staff' },
+    conf: () => { return goConflicts('') }, abs: () => { TAB = 'ab' }, values: () => { TAB = 'gr'; GR.sub = 'setup'; G72.tab = 'policy' },
+    pub: () => { TAB = 'gr'; GR.sub = 'monitor' }, late: () => { TAB = 'gr'; GR.sub = 'monitor' }, gr: () => { TAB = 'gr'; GR.sub = 'ass' }, bk: () => { TAB = 'gr'; GR.sub = 'setup'; G72.tab = 'year' }, us: () => { TAB = 'us'; HUB.sub = 'staff' }, tt: () => { TAB = 'tt' }
+  }[k]; if (!f) return; if (f() === undefined) render();
+}
+function g74Tile(k, n, label, kind) { const c = kind || (n ? 'hot' : 'ok'); return `<button class="t ${c}" data-g74="${k}"><b>${n}</b><span>${t(label)}</span></button>` }
+function g74Html() {
+  const R = G74.R, k = (S && S.conflicts && S.conflicts.counts) || { error: 0, warning: 0 };
+    let h = `<div class="g74"><div class="hd"><div><h2>${t('Dashboard')}</h2><p class="msg">${R ? esc(R.today) : ''} · ${esc((S && S.set && S.set.year) || '')}</p></div><button class="b" data-g74="refresh">${ic('clock')} ${t('Refresh')}</button></div>`;
+  if (!R) return h + `<p class="msg">${G74.err ? t('Could not load the dashboard.') : t('Loading...')}</p>` + (G74.err ? `<button class="b" data-g74="refresh">${t('Refresh')}</button>` : '') + '</div>';
+  const A = R.attention, conf = (k.error || 0) + (k.warning || 0);
+  const total = A.join + A.resets + A.locked + A.absences + A.values + A.pub + conf;
+  h += `<h3 class="sec">${t('Needs your attention')}</h3>`;
+  if (!total) h += `<p class="good">${t('Everything is in order')}</p>`;
+  h += `<div class="tiles">${g74Tile('join', A.join, 'Join requests')}${g74Tile('resets', A.resets, 'Password reset requests')}${g74Tile('locked', A.locked, 'Locked accounts')}${g74Tile('conf', conf, 'Timetable conflicts', k.error ? 'bad' : conf ? 'hot' : 'ok')}${g74Tile('abs', A.absences, 'Absences waiting for a decision')}${g74Tile('values', A.values, 'New list values waiting')}${g74Tile('pub', A.pub, 'Results waiting to be shown to parents')}${g74Tile('abs', A.absToday, 'Absent today', A.absToday ? 'ac' : 'ok')}</div>`;
+  const P = R.people, roles = Object.entries(P.roles || {}).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...roles.map(x => x[1]));
+  h += `<h3 class="sec">${t('The big picture')}</h3><div class="tiles">${g74Tile('tt', P.teachers, 'Teachers', 'ac')}${g74Tile('tt', P.classes, 'Classes', 'ac')}${g74Tile('gr', P.students, 'Students', 'ac')}${g74Tile('us', P.users, 'Active accounts', 'ac')}${g74Tile('us', P.active7, 'Signed in this week', 'ac')}${g74Tile('us', P.onLink, 'Still on a personal link', P.onLink ? 'hot' : 'ok')}</div>`;
+  if (roles.length) h += `<div class="card" style="margin-top:10px"><b>${t('Accounts by role')}</b><div class="rbs">${roles.map(([r, n]) => `<div class="rb"><span>${esc(t(r))}</span><i style="width:${Math.round(n / mx * 100)}%"></i><b>${n}</b></div>`).join('')}</div></div>`;
+  if (R.grades) h += `<h3 class="sec">${t('Exams & grades')}</h3><div class="tiles">${g74Tile('gr', R.grades.exams, 'Assessments', 'ac')}${g74Tile('late', R.grades.late, 'Late (marks not entered)')}${g74Tile('late', R.grades.noDate, 'Without a date', R.grades.noDate ? 'hot' : 'ok')}</div>`;
+  if (R.backup) { const b = R.backup, bad = b.on && b.ok === false; h += `<h3 class="sec">${t('Backup')}</h3><div class="tiles"><button class="t ${bad ? 'bad' : b.on ? 'ok' : 'hot'}" data-g74="bk"><b class="sm">${t(bad ? 'The last backup failed' : b.on ? 'Automatic backup is on' : 'Automatic backup is off')}</b><span>${t('Last copy')}: ${b.last ? esc(b.last) : '—'}</span></button></div>` }
+  h += `<h3 class="sec">${t('Quick actions')}</h3><div class="acts"><button class="b" data-g74="late">${ic('eye')} ${t('Open the follow-up')}</button><button class="b" data-g74="conf">${ic('alert')} ${t('Open conflicts')}</button><button class="b" data-g74="us">${ic('users')} ${t('Users & links')}</button><button class="b" data-g74="gr">${ic('book')} ${t('Exams & grades')}</button></div></div>`;
+  return h;
+}
+const _r74 = render;
+render = function () {
+  if (!G74.landed && S && S.role === 'admin' && typeof TABS != 'undefined') { G74.landed = true; if (!TABS.some(x => x[0] == 'dash')) { TABS.splice(0, 0, ['dash', 'Dashboard', 'grid']); const home = G41.find(g => g[0] == 'home'); if (home && !home[3].includes('dash')) home[3].unshift('dash') } if (TAB == 'tt' || TAB == 'td') TAB = 'dash' }
+  if (TAB != 'dash') return _r74.apply(this, arguments);
+  let r; TAB = 'td'; try { r = _r74.apply(this, arguments) } finally { TAB = 'dash' }
+  try {
+    document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === 'dash'));
+    if (typeof g41Nav == 'function') g41Nav();
+    const v = document.getElementById('v'); if (v) { if (!G74.R && !G74.err) g74Load(); v.innerHTML = g74Html() }
+  } catch (x) { console.error(x) }
+  return r;
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g74]'); if (!b) return;
+  if (b.dataset.g74 == 'refresh') { G74.R = null; G74.err = false; render(); return }
+  g74Go(b.dataset.g74);
+});
+</script>
+
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
