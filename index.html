@@ -8216,7 +8216,7 @@ const G61_BLOOM_AR = { Remember: 'تذكّر', Understand: 'فهم', Apply: 'ت�
 const HUB = { sub: 'staff' };   // G63: the Users & links hub (the Students section reuses this module's page)
 const g61On = () => TAB == 'gr' || (TAB == 'us' && HUB.sub == 'students');
 const g61Can = () => !!S && (S.role == 'admin' || (S.perms && (S.perms.gr || S.perms.gr_view || S.perms.gr_manage || S.perms.gr_monitor || S.perms.gr_approve_pub)));
-const g61Subs = () => { const D = GR.D, o = [['ass', 'Assessments', 'book'], ['analysis', 'Class analysis', 'qa'], ['sheet', 'Result sheet', 'print']]; if (D.all) o.push(['reports', 'Parent reports', 'print'], ['students', 'Students', 'users']); if (D.mon || D.appr) o.push(['monitor', 'Follow-up', 'eye']); if (D.mgr) o.push(['setup', 'Setup', 'gear']); o.push(['demo', 'Demo', 'qa']); return o };
+const g61Subs = () => { const D = GR.D, o = [['ass', 'Assessments', 'book'], ['analysis', 'Class analysis', 'qa'], ['sheet', 'Result sheet', 'print']]; if (D.all || D.view) o.push(['reports', 'Parent reports', 'print'], ['students', 'Students', 'users']); if (D.mon || D.appr) o.push(['monitor', 'Follow-up', 'eye']); if (D.mgr) o.push(['setup', 'Setup', 'gear']); o.push(['demo', 'Demo', 'qa']); return o };
 const g61Lv = (i, ar) => esc((GR.D.cfg.lv[i] || ['', ''])[ar ? 1 : 0]);
 const g61Chip = (i, ar) => `<span class="g61l g61l${i}">${g61Lv(i, ar)}</span>`;
 const g61Lvl = p => { const b = GR.D.cfg.bands; return p < b[0] ? 0 : p < b[1] ? 1 : p < b[2] ? 2 : 3 };
@@ -8233,6 +8233,7 @@ const g61Pre = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '').slice(0
 const g61Cat = (kind, subj) => (GR.D.cat || []).filter(r => r[0] == kind && (!r[1] || g61Pre(r[1]) == g61Pre(subj))).map(r => [r[3], r[4]]);
 const g61Ex = () => { const G = GR.grid; return G && G.exam && G.exam.key == GR.cur ? G.exam : null };
 const g61Future = e => !!(e && e.date && e.date > g61Today());
+const g61LockD = () => { const e = g61Ex(); return !e || !GR.grid.canEnter || !!e.locked };   // setting up the questions of a paper is allowed before the exam date; typing the marks is not
 const g61Lock = () => { const e = g61Ex(); return !e || !GR.grid.canEnter || !!e.locked || (g61Future(e) && !GR.D.mgr) };
 const g61Notice = e => (e.locked ? `<p class="msg g61warn">${ic('lock')} ${t('This assessment is locked. Nobody can change the marks until it is unlocked.')}</p>` : '') + (g61Future(e) ? `<p class="msg g61warn">${t('The exam date is %1. Marks can be entered from that day.').replace('%1', esc(e.date))}${GR.D.mgr ? ' ' + t('As an administrator you can still enter them.') : ''}</p>` : '');
 const g61Ok = (v, max) => v === '' || (/^\d{0,4}([.,]\d{0,2})?$/.test(v) && !(Number(v.replace(',', '.')) > max));
@@ -8240,7 +8241,7 @@ const g61Step = max => max <= 3 ? 0.5 : 1;
 const g61Inp = (attrs, val, max, off) => `<span class="g61sp"><input type="text" class="g61m" ${attrs} data-max="${max}" data-prev="${esc(val)}" value="${esc(val)}" inputmode="decimal" autocomplete="off"${off ? ' disabled' : ''}><span class="g61ar"><button type="button" tabindex="-1" data-g61sp="1"${off ? ' disabled' : ''} aria-label="+">▲</button><button type="button" tabindex="-1" data-g61sp="-1"${off ? ' disabled' : ''} aria-label="-">▼</button></span></span>`;
 async function g61Load(keep) {
   if (GR.loading) return; GR.loading = true;
-  try { GR.D = await srv('api_grBoot'); if (!GR.sub || !g61Subs().some(x => x[0] == GR.sub)) GR.sub = 'ass'; if (!GR.term || !GR.D.cfg.terms.includes(GR.term)) GR.term = GR.D.cfg.term; if (!keep) { GR.grid = null; GR.edit = {}; GR.ass = null } }
+  try { GR.D = await srv('api_grBoot'); if (!GR.sub || !g61Subs().some(x => x[0] == GR.sub)) GR.sub = 'ass'; if (!GR.term || !GR.D.cfg.terms.includes(GR.term)) GR.term = GR.D.cfg.term; if (!keep) { GR.grid = null; GR.edit = {}; GR.ass = null; GR.sh.R = null; GR.an.R = null } }
   catch (e) { GR.D = { err: 1 } } finally { GR.loading = false }
   render();
 }
@@ -8407,7 +8408,7 @@ ${s.qs.map(q => `<tr><td class="n"><b>Q${q.no}</b></td><td>${esc([q.strand, q.su
   return h;
 }
 function g61QsTab(e) {
-  const dis = g61Lock(); let h = '';
+  const dis = g61LockD(); let h = '';
   if (GR.bp) return g61Bp();
   if (e.mode != 'Q') return `<p class="msg">${t('This assessment has one total mark per student. To get a skills report for parents, enter the paper question by question, with its section, skill, standard and Bloom level.')}</p>${dis ? '' : `<div class="row"><button class="b pri" data-g61a="bpnew">${ic('plus')} ${t('Set up the questions')}</button></div>`}`;
   h = `<div class="row">${dis ? '' : `<button class="b" data-g61a="bpedit">${t('Edit questions')}</button>`}<button class="b" data-g61a="paperprint">${ic('print')} ${t('Print')}</button></div>`;
@@ -8607,14 +8608,14 @@ function g61Students() {
 <label>${t('Sort by')}<select data-g61q="sort"><option value="cls"${f.sort == 'cls' ? ' selected' : ''}>${t('Class, then name')}</option><option value="name"${f.sort == 'name' ? ' selected' : ''}>${t('Name (A-Z)')}</option><option value="ar"${f.sort == 'ar' ? ' selected' : ''}>${t('Name (Arabic)')}</option><option value="id"${f.sort == 'id' ? ' selected' : ''}>ID</option></select></label>
 ${D.mgr ? `<button class="b pri" data-g61a="newstu">${ic('plus')} ${t('Add student')}</button><button class="b" data-g61a="impbox">${ic('down')} ${t('Import list')}</button>` : ''}</div>`;
   if (f.open) h += `<div class="g61fp">${g61Chips('grade', 'Grade', uniq(4))}${g61Chips('cls', 'Class', uniq(3))}${g61Chips('st', 'Status', ['Active', 'Left', 'Graduated'], 1)}${g61Chips('lang', '2nd language', uniq(5))}${g61Chips('rel', 'Religion', uniq(6))}${g61Chips('gender', 'Gender', uniq(7))}
-<div class="g61fg"><label class="ck"><input type="checkbox" data-g61q="nophone"${f.nophone ? ' checked' : ''}> ${t('Without a parent phone')}</label></div><div class="row"><button class="b" data-g61a="fclear">${t('Clear filters')}</button></div></div>`;
+${D.mgr ? `<div class="g61fg"><label class="ck"><input type="checkbox" data-g61q="nophone"${f.nophone ? ' checked' : ''}> ${t('Without a parent phone')}</label></div>` : ''}<div class="row"><button class="b" data-g61a="fclear">${t('Clear filters')}</button></div></div>`;
   h += `<p class="msg" role="status">${L.length ? `1–${shown.length} ${t('of')} ${L.length}` : ''}${L.length != all.length ? ` (${t('total')} ${all.length})` : ''}</p>`;
   if (D.mgr && F) h += g61Form(F);
   if (D.mgr && GR.imp.open) h += g61Imp();
   if (D.mgr && GR.sel.size) h += `<div class="row g61s"><b>${GR.sel.size} ${t('selected')}</b><label>${t('Move to class')}<input type="text" id="g61mv" list="g61cl" style="width:110px" dir="ltr"></label><datalist id="g61cl">${D.classes.map(c => `<option value="${esc(c)}">`).join('')}</datalist><button class="b" data-g61a="move">${t('Move')}</button><button class="b" data-g61a="remove">${t('Remove (left school)')}</button><button class="b" data-g61a="restore">${t('Restore')}</button><button class="b" data-g61a="del">${ic('trash')} ${t('Delete')}</button></div>`;
-  h += `<div class="tw"><table class="g61t"><tr>${D.mgr ? `<th><input type="checkbox" data-g61k="all" aria-label="${t('Select all')}"></th>` : ''}${g61Th('id', 'ID')}${g61Th('name', t('Student'))}${g61Th('cls', t('Class'))}${g61Th('lang', t('2nd language'))}${g61Th('phone', t('Parent phone'))}${g61Th('st', t('Status'))}${D.mgr ? '<th></th>' : ''}</tr>`;
+  h += `<div class="tw"><table class="g61t"><tr>${D.mgr ? `<th><input type="checkbox" data-g61k="all" aria-label="${t('Select all')}"></th>` : ''}${g61Th('id', 'ID')}${g61Th('name', t('Student'))}${g61Th('cls', t('Class'))}${g61Th('lang', t('2nd language'))}${D.mgr ? g61Th('phone', t('Parent phone')) : ''}${g61Th('st', t('Status'))}${D.mgr ? '<th></th>' : ''}</tr>`;
   shown.forEach(s => {
-    h += `<tr>${D.mgr ? `<td><input type="checkbox" data-g61k="sel" data-id="${esc(s[0])}"${GR.sel.has(s[0]) ? ' checked' : ''}></td>` : ''}<td dir="ltr">${esc(s[0])}</td><td>${esc(s[1])}${s[2] ? `<br><small class="msg" dir="rtl">${esc(s[2])}</small>` : ''}</td><td>${esc(s[3])}</td><td>${esc(s[5])}</td><td dir="ltr">${esc(s[8])}</td><td>${t(s[11] || 'Active')}</td>${D.mgr ? `<td><button class="b" data-g61a="edit" data-id="${esc(s[0])}">${t('Edit')}</button></td>` : ''}</tr>`;
+    h += `<tr>${D.mgr ? `<td><input type="checkbox" data-g61k="sel" data-id="${esc(s[0])}"${GR.sel.has(s[0]) ? ' checked' : ''}></td>` : ''}<td dir="ltr">${esc(s[0])}</td><td>${esc(s[1])}${s[2] ? `<br><small class="msg" dir="rtl">${esc(s[2])}</small>` : ''}</td><td>${esc(s[3])}</td><td>${esc(s[5])}</td>${D.mgr ? `<td dir="ltr">${esc(s[8])}</td>` : ''}<td>${t(s[11] || 'Active')}</td>${D.mgr ? `<td><button class="b" data-g61a="edit" data-id="${esc(s[0])}">${t('Edit')}</button></td>` : ''}</tr>`;
   });
   return h + `</table></div>${L.length ? (L.length > shown.length ? `<p class="msg">${t('Showing the first 600; use the filters to narrow the list.')}</p>` : '') : `<p class="msg">${t('Nothing to show.')}</p>${n || f.q ? `<button class="b" data-g61a="fclear">${t('Clear filters')}</button>` : ''}`}</div>`;
 }
@@ -8667,7 +8668,7 @@ const g61Rows = txt => txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map
 function g61Analysis() {
   const D = GR.D, A = GR.an, grades = g61Grades(), cl = g61Cls(), subs = D.all ? D.subjects.slice().sort() : [...new Set(D.assign.map(r => r[1]))].sort();
   if (A.term && A.term != GR.term) A.key = '';
-  if (!A.R || A.term != GR.term) { g61RunAn(); }
+  if (!A.R || A.term != GR.term || Date.now() - (A.at || 0) > 30000) { g61RunAn(); }
   let h = `<div class="card"><h3>${ic('qa')} ${t('Class analysis')}</h3><div class="row">${g61TermSel('aterm', GR.term)}
 ${D.all ? `<label>${t('Grade')}<select data-g61an="grade">${g61Opt(grades, A.grade, 'All grades')}</select></label>` : ''}
 <label>${t('Class')}<select data-g61an="cls">${g61Opt(cl, A.cls, 'All classes')}</select></label>
@@ -8682,7 +8683,7 @@ ${A.R && A.R.rows.length ? `<button class="b" data-g61a="anprint">${ic('print')}
 /* ---------- result sheet (شيت الرصد): one class, one term, students down, subjects across ---------- */
 async function g61RunSh() {
   const H = GR.sh; if (H.busy || !H.cls) return; H.busy = true; const term = GR.term, cls = H.cls;
-  try { H.R = await srv('api_grAnalysis', term, { cls }); H.R.term = term; H.R.cls = cls } catch (e) { H.R = { rows: [], students: [], term, cls } } finally { H.busy = false }
+  try { H.R = await srv('api_grAnalysis', term, { cls }); H.R.term = term; H.R.cls = cls; H.at = Date.now() } catch (e) { H.R = { rows: [], students: [], term, cls } } finally { H.busy = false }
   render();
 }
 function g61ShData() {
@@ -8705,7 +8706,7 @@ ${L.map((s, i) => `<tr><td class="n">${i + 1}</td><td>${esc(s.name)}</td>${subs.
 function g61Sheet2() {
   const D = GR.D, H = GR.sh, cl = g61Cls();
   if (!H.cls || !cl.includes(H.cls)) { H.cls = cl[0] || ''; H.R = null }
-  if (H.cls && (!H.R || H.R.term != GR.term || H.R.cls != H.cls)) g61RunSh();
+  if (H.cls && (!H.R || H.R.term != GR.term || H.R.cls != H.cls || Date.now() - (H.at || 0) > 30000)) g61RunSh();
   let h = `<div class="card"><h3>${ic('print')} ${t('Result sheet')}</h3><div class="row">${g61TermSel('aterm', GR.term)}<label>${t('Class')}<select data-g61sh="cls">${g61Opt(cl, H.cls)}</select></label>
 <label>${t('Sort by')}<select data-g61sh="sort"><option value="name"${H.sort == 'name' ? ' selected' : ''}>${t('Name (A-Z)')}</option><option value="avg"${H.sort == 'avg' ? ' selected' : ''}>${t('Highest average')}</option><option value="low"${H.sort == 'low' ? ' selected' : ''}>${t('Lowest average')}</option></select></label></div>
 <div class="g61fg"><b>${t('Level')}</b><div class="g61ch">${D.cfg.lv.map((p, i) => `<button class="g61c${H.lvl.includes(String(i)) ? ' on' : ''}" data-g61shl="${i}" aria-pressed="${H.lvl.includes(String(i))}">${esc(p[0])}</button>`).join('')}${H.lvl.length ? `<button class="b" data-g61a="shclear">${t('Clear filters')}</button>` : ''}</div></div>`;
@@ -8728,7 +8729,7 @@ function g61AnKey(A) {
 }
 async function g61RunAn() {
   const A = GR.an; if (A.busy) return; A.busy = true; const term = GR.term;
-  try { A.R = await srv('api_grAnalysis', term, { grade: A.grade, cls: A.cls, subject: A.subject, key: A.key || '' }); A.term = term } catch (e) { A.R = { rows: [], students: [] }; A.term = term } finally { A.busy = false }
+  try { A.R = await srv('api_grAnalysis', term, { grade: A.grade, cls: A.cls, subject: A.subject, key: A.key || '' }); A.term = term; A.at = Date.now() } catch (e) { A.R = { rows: [], students: [] }; A.term = term } finally { A.busy = false }
   render();
 }
 /* ---------- setup (administrator / grades manager) ---------- */
@@ -8820,7 +8821,7 @@ const g61Q = id => { const e = document.getElementById(id); return e ? e.value :
 const g61Reset = () => { GR.cur = ''; GR.grid = null; GR.edit = {}; GR.bp = null; GR.nf = null; GR.ef = null; GR.res = { key: '', R: null, busy: false }; GR.dtab = 'marks' };
 document.addEventListener('click', g61Wrap(async e => {
   if (!g61On()) return; const s = e.target.closest('[data-g61s]');
-  if (s) { if (!(await g61Ask())) return; GR.sub = s.dataset.g61s; GR.edit = {}; return render() }
+  if (s) { if (!(await g61Ask())) return; (GR.nav = GR.nav || []); if (GR.nav[GR.nav.length - 1] !== GR.sub && GR.sub != s.dataset.g61s) GR.nav.push(GR.sub); if (GR.nav.length > 20) GR.nav.shift(); GR.sub = s.dataset.g61s; GR.edit = {}; return render() }
   const dt = e.target.closest('[data-g61d]'); if (dt) { if (!(await g61Ask())) return; GR.edit = {}; GR.bp = null; GR.dtab = dt.dataset.g61d; return render() }
   const hb = e.target.closest('[data-g61h]'); if (hb) { GR.sf.hm = GR.sf.hm == hb.dataset.g61h ? '' : hb.dataset.g61h; return render() }
   if (GR.sf.hm && !e.target.closest('.g61hp') && !e.target.closest('[data-g61a=hsort],[data-g61a=hall],[data-g61a=hnone]')) { GR.sf.hm = ''; render() }
@@ -9845,7 +9846,7 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'Groups inside a class: religion and 2nd language': 'مجموعات داخل الفصل: الدين واللغة الثانية', 'French / German and Islamic / Christian religion are subjects of their own in the timetable (MFL/Fre, MFL/Ger, Religion/Islamic, Religion/Christian). Each is taken only by the students whose 2nd language or religion matches, and each has its own teacher. This adds the missing subjects and rules; it never changes a rule you already set.': 'الفرنسية/الألمانية والدين الإسلامي/المسيحي مواد مستقلة في الجداول (MFL/Fre وMFL/Ger وReligion/Islamic وReligion/Christian). يدرس كلاً منها الطلاب الذين تطابق لغتهم الثانية أو ديانتهم، ولكل منها مدرسه. هذا يضيف المواد والقواعد الناقصة ولا يغيّر قاعدة ضبطتها من قبل.',
   'New subject': 'مادة جديدة', 'Stages given a rule': 'مراحل تُضاف لها قاعدة', 'Students': 'الطلاب', 'Prepare the groups': 'تجهيز المجموعات', 'Done: %1 subjects and %2 rules added.': 'تم: أُضيفت %1 مادة و%2 قاعدة.', 'Students whose 2nd language is not French or German: %1. Students whose religion is not Muslim or Christian: %2. They are in no group until their file is corrected.': 'طلاب لغتهم الثانية ليست French أو German: %1. وطلاب ديانتهم ليست Muslim أو Christian: %2. لا يدخلون مجموعة حتى يُصحَّح ملفهم.',
   'Then move the teachers of each group to its subject: Settings › Teachers › Assignments (a Religion teacher of Christian students gets Religion/Christian).': 'ثم انقل مدرس كل مجموعة إلى مادتها من: الإعدادات › المعلمون والإسناد (مدرس الدين للمسيحيين يأخذ Religion/Christian).',
-  'Waiting for your marks': 'ينتظر رصدك', 'Open': 'فتح', 'Due: enter the marks': 'حان موعده: أدخل الدرجات', 'Upcoming': 'قادم', 'No date yet': 'بلا تاريخ بعد', 'Missing': 'ناقص', 'Status': 'الحالة', 'Yes': 'نعم',
+  'Waiting for your marks': 'ينتظر رصدك', 'Created': 'تم الإنشاء', 'Created for the teachers': 'ما أُنشئ لكل مدرس', 'Teacher': 'المدرس', 'Assessments': 'عدد الاختبارات', 'Classes': 'الفصول', 'Undo this batch': 'تراجع عن هذه الدفعة', 'The last creation': 'آخر عملية إنشاء', 'Undo the last creation?': 'التراجع عن آخر إنشاء؟', '%1 assessments created on %2 will be deleted. Any that already has marks is kept.': 'سيُحذف %1 اختبارًا أُنشئ في %2. أي اختبار عليه درجات يبقى.', 'Yes, undo': 'نعم، تراجع', 'Removed': 'حُذف', 'Kept (marks entered)': 'بقي (عليه درجات)', 'Nothing was created yet.': 'لم يُنشأ شيء بعد.', 'Open': 'فتح', 'Due: enter the marks': 'حان موعده: أدخل الدرجات', 'Upcoming': 'قادم', 'No date yet': 'بلا تاريخ بعد', 'Missing': 'ناقص', 'Status': 'الحالة', 'Yes': 'نعم',
 }).filter(([k]) => !(k in AR))));
 const G68_SCHED = "G1\tMath\t2026-11-26\t100\nG1\tEnglish\t2026-11-22\t100\nG1\tScience\t2026-11-24\t100\nG1\tESS\t2026-11-25\t100\nG1\tMFL\t2026-11-23\t100\nG1\tArabic\t2026-11-29\t100\nG1\tReligion\t2026-11-29\t100\nG2\tMath\t2026-11-26\t100\nG2\tEnglish\t2026-11-22\t100\nG2\tScience\t2026-11-24\t100\nG2\tESS\t2026-11-25\t100\nG2\tMFL\t2026-11-23\t100\nG2\tArabic\t2026-11-29\t100\nG2\tReligion\t2026-11-29\t100\nG3\tMath\t2026-11-26\t100\nG3\tEnglish\t2026-11-22\t100\nG3\tScience\t2026-11-24\t100\nG3\tESS\t2026-11-25\t100\nG3\tMFL\t2026-11-23\t100\nG3\tArabic\t2026-11-29\t100\nG3\tReligion\t2026-11-29\t100\nG4\tMath\t2026-11-26\t100\nG4\tEnglish\t2026-11-22\t100\nG4\tScience\t2026-11-24\t100\nG4\tESS\t2026-11-25\t100\nG4\tMFL\t2026-11-23\t100\nG4\tArabic\t\t100\nG4\tReligion\t\t100\nG5\tMath\t2026-11-26\t100\nG5\tEnglish\t2026-11-22\t100\nG5\tScience\t2026-11-24\t100\nG5\tESS\t2026-11-25\t100\nG5\tMFL\t2026-11-23\t100\nG5\tArabic\t\t100\nG5\tReligion\t\t100\nG6\tMath\t2026-11-26\t100\nG6\tEnglish\t2026-11-22\t100\nG6\tScience\t2026-11-24\t100\nG6\tESS\t2026-11-25\t100\nG6\tMFL\t2026-11-23\t100\nG6\tArabic\t\t100\nG6\tReligion\t\t100\nG7\tMath\t2026-11-26\t100\nG7\tEnglish\t2026-11-22\t100\nG7\tScience\t2026-11-24\t100\nG7\tESS\t2026-11-25\t100\nG7\tMFL\t2026-11-23\t100\nG7\tArabic\t\t100\nG7\tReligion\t\t100\nG8\tMath\t2026-11-26\t100\nG8\tEnglish\t2026-11-22\t100\nG8\tScience\t2026-11-24\t100\nG8\tESS\t2026-11-25\t100\nG8\tMFL\t2026-11-23\t100\nG8\tArabic\t\t100\nG8\tReligion\t\t100\nG9\tMath\t2026-11-26\t100\nG9\tEnglish\t2026-11-22\t100\nG9\tScience\t2026-11-24\t100\nG9\tESS\t2026-11-25\t100\nG9\tMFL\t2026-11-23\t100\nG9\tArabic\t\t100\nG9\tReligion\t\t100\nG10\tMath\t2026-11-22\t100\nG10\tEnglish\t2026-11-29\t100\nG10\tMFL\t2026-11-25\t100\nG10\tArabic\t2026-11-30\t100\nG10\tReligion\t2026-11-30\t100\nG10\tChemistry\t2026-11-24\t100\nG10\tBiology\t2026-11-25\t100\nG10\tPhysics\t2026-11-26\t100\nG10\tWorld History\t2026-11-23\t100\nG10\tASS\t2026-12-01\t100\nG11\tMath\t2026-11-22\t100\nG11\tEnglish\t2026-11-29\t100\nG11\tMFL\t2026-11-25\t100\nG11\tArabic\t2026-11-30\t100\nG11\tChemistry\t2026-11-24\t100\nG11\tBiology\t2026-11-25\t100\nG11\tPhysics\t2026-11-26\t100\nG11\tHistory\t2026-12-01\t100\nG11\tSociology\t2026-11-23\t100\nG12\tMath\t2026-11-22\t100\nG12\tMFL\t2026-11-23\t100\nG12\tArabic\t2026-11-29\t100\nG12\tReligion\t2026-11-29\t100\nG12\tBiology\t2026-11-24\t100\nG12\tPhysics\t2026-11-25\t100\nG12\tPsychology\t2026-11-23\t100\nG12\tArt\t2026-11-23\t100";
 const G68 = { text: '', name: 'Trimester 1 Exam', type: '', term: '', prev: null, busy: false, map: '', noT: false, grp: null };
@@ -9878,6 +9879,14 @@ ${g61Xg('bulk')}
   }
   return h + '</div>';
 }
+function g68Result() {
+  const L = G68.last, B = GR.D.batch; if (!L && !B) return '';
+  let h = `<div class="card g68"><h3>${ic('check')} ${t('The last creation')}</h3>`;
+  if (L) h += `<p class="msg"><b>${t('Created')}: ${L.created}</b></p><div class="tw" style="max-height:300px;overflow:auto"><table class="g61t"><tr><th>${t('Teacher')}</th><th class="n">${t('Assessments')}</th><th>${t('Classes')}</th></tr>${(L.summary || []).map(x => `<tr><td>${esc(x.teacher)}</td><td class="n">${x.n}</td><td dir="ltr">${esc(x.classes.join(', '))}</td></tr>`).join('')}</table></div>`;
+  else h += `<p class="msg">${B.n} · ${esc(B.name)} · ${esc(B.term)} · ${esc(B.at)}</p>`;
+  if (B) h += `<div class="row"><button class="b" data-g68a="undo">${t('Undo this batch')}</button></div>`;
+  return h + '</div>';
+}
 function g68Groups() {
   const G = G68.grp;
   let h = `<div class="card g68"><h3>${ic('users')} ${t('Groups inside a class: religion and 2nd language')}</h3><p class="msg">${t('French / German and Islamic / Christian religion are subjects of their own in the timetable (MFL/Fre, MFL/Ger, Religion/Islamic, Religion/Christian). Each is taken only by the students whose 2nd language or religion matches, and each has its own teacher. This adds the missing subjects and rules; it never changes a rule you already set.')}</p><div class="row"><button class="b" data-g68a="gprev">${t('Check')}</button>${G && !G.done ? `<button class="b pri" data-g68a="gapply">${ic('check')} ${t('Prepare the groups')}</button>` : ''}</div>`;
@@ -9888,7 +9897,7 @@ function g68Groups() {
   return h + '</div>';
 }
 const _g61s68 = g61Setup;
-g61Setup = function () { return _g61s68() + g68Card() + g68Groups() };
+g61Setup = function () { return _g61s68() + g68Card() + g68Result() + g68Groups() };
 /* the teacher's list of what still waits for his marks (his Assessments page, above the picker) */
 function g68Todo() {
   const L = (GR.D && GR.D.todo) || []; if (!L.length) return '';
@@ -9915,17 +9924,281 @@ document.addEventListener('click', async e => {
       await srv('api_grAssign', b.dataset.c, b.dataset.s, tid, ''); toast(t('Assigned. Check again to see the change.')); GR.D = await srv('api_grBoot');
       const rw = g68Rows(); if (rw.length) G68.prev = await srv('api_grBulkNew', rw, g68P(), false); return render()
     }
+    if (a == 'undo') {
+      const B = GR.D.batch; if (!B) return;
+      if (!(await UX.ask(t('Undo the last creation?'), esc(t('%1 assessments created on %2 will be deleted. Any that already has marks is kept.').replace('%1', B.n).replace('%2', B.at)), { yes: t('Yes, undo') }))) return;
+      const r = await srv('api_grBulkUndo'); G68.last = null; toast(t('Removed') + ': ' + r.removed + (r.kept ? ' · ' + t('Kept (marks entered)') + ': ' + r.kept : '')); GR.D = await srv('api_grBoot'); GR.ass = null; G67.R = null; return render()
+    }
     const rows = g68Rows(); if (!rows.length) return toast(t('Nothing to check: add lines first.'), 1);
     if (a == 'check') { G68.prev = await srv('api_grBulkNew', rows, g68P(), false); return render() }
     if (a == 'go') {
       const P = G68.prev, p = g68P(); if (!P) return;
       if (!(await UX.ask(t('Create %1 assessments?').replace('%1', P.add), esc(t('They are created as %1, %2, for the classes shown. Nothing is shown to parents.').replace('%1', p.name).replace('%2', t(p.type))), { yes: t('Yes, create') }))) return;
-      const r = await srv('api_grBulkNew', rows, p, true); G68.prev = null; G68.text = ''; GR.ass = null; toast(t('Created') + ': ' + r.created); GR.D = await srv('api_grBoot'); G67.R = null; return render()
+      const r = await srv('api_grBulkNew', rows, p, true); G68.prev = null; G68.text = ''; G68.last = r; GR.ass = null; toast(t('Created') + ': ' + r.created); GR.D = await srv('api_grBoot'); G67.R = null; return render()
     }
   } catch (x) { }
 });
 document.addEventListener('change', e => { if (!g68On()) return; const d = e.target.dataset || {}; if (d.g68f) { G68[d.g68f] = d.g68f == 'noT' ? e.target.checked : e.target.value; G68.prev = null; if (d.g68f == 'noT') render() } });
 document.addEventListener('input', e => { if (!g68On()) return; const d = e.target.dataset || {}; if (d.g68f == 'name') { G68.name = e.target.value; G68.prev = null } if (d.g68f == 'map') { G68.map = e.target.value; G68.prev = null } });
+</script>
+
+<script>
+/* ---------- G69: Exams & Grades navigation: a Back button on every tab / page, and the signed-in name in the header ---------- */
+Object.assign(AR, Object.fromEntries(Object.entries({ 'Back': 'رجوع', 'Backup': 'نسخة احتياطية', 'Download a copy of everything (Excel): the students, assessments, marks, questions, subject rules, and the teachers and classes they depend on. Keep it somewhere safe, and download one before any big change.': 'نزّل نسخة من كل شيء (Excel): الطلاب والاختبارات والدرجات والأسئلة وقواعد المواد، والمدرسين والفصول المرتبطة بها. احتفظ بها في مكان آمن ونزّل واحدة قبل أي تغيير كبير.', 'Download the backup': 'تنزيل النسخة الاحتياطية', 'Backup saved': 'تم حفظ النسخة' }).filter(([k]) => !(k in AR))));
+GR.nav = GR.nav || [];
+const _g61Top69 = g61Top;
+g61Top = function () {
+  let h = _g61Top69();
+  if (GR.cur || GR.nav.length) h = h.replace('<div class="g61brand">', `<button class="g61back" data-g69="back" title="${esc(t('Back'))}">${document.documentElement.dir == 'rtl' ? '→' : '←'} ${t('Back')}</button><div class="g61brand">`);
+  return h;
+};
+document.addEventListener('click', e => {
+  if (!g61On()) return; const b = e.target.closest && e.target.closest('[data-g69=back]'); if (!b) return;
+  if (GR.cur) { GR.cur = ''; GR.grid = null; GR.edit = {}; return render() }
+  const p = GR.nav.pop(); if (p) { GR.sub = p; GR.edit = {} } render();
+});
+/* the role badge of the top bar also carries the person's name (the personal-link accounts have no other sign of who is in) */
+function g69Name() {
+  const rb = document.getElementById('rb'); if (!rb || !PROF || !PROF.name) return;
+  if (rb.dataset.nm !== PROF.name || !rb.textContent.startsWith(PROF.name)) { rb.textContent = PROF.name + ' · ' + rb.textContent.replace(new RegExp('^' + PROF.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' · '), ''); rb.dataset.nm = PROF.name }
+}
+const _render69 = render;
+render = function () { const r = _render69.apply(this, arguments); try { g69Name() } catch (e) { } return r };
+/* the teacher's "waiting for your marks" list follows every change (marks saved, an assessment created or deleted) and never stays older than 20 seconds */
+let G69_T = { at: Date.now(), busy: false };
+async function g69Todo() {
+  if (G69_T.busy || !GR.D || GR.D.mgr) return; G69_T.busy = true;
+  try { const b = await srv('api_grBoot'); GR.D.todo = b.todo || []; G69_T.at = Date.now() } catch (e) { } finally { G69_T.busy = false }
+  render();
+}
+const _srv69 = srv;
+srv = async function (fn) { const r = await _srv69.apply(this, arguments); if (/^api_gr(DelAssessment|SaveMarks|NewAssessment|SaveScores|EditAssessment|SaveBlueprint|BulkNew|BulkUndo|Assign)$/.test(String(fn))) { setTimeout(g69Todo, 300) } return r };
+const _g68Todo69 = g68Todo;
+g68Todo = function () { if (GR.sub == 'ass' && !GR.cur && !G69_T.busy && Date.now() - G69_T.at > 20000 && GR.D && !GR.D.mgr) setTimeout(g69Todo, 50); return _g68Todo69() };
+/* backup of the grades data (administrator): one Excel file, one sheet per table */
+function g69Backup() { return `<div class="card g69"><h3>${ic('down')} ${t('Backup')}</h3><p class="msg">${t('Download a copy of everything (Excel): the students, assessments, marks, questions, subject rules, and the teachers and classes they depend on. Keep it somewhere safe, and download one before any big change.')}</p><div class="row"><button class="b pri" data-g69="backup">${ic('down')} ${t('Download the backup')}</button></div></div>` }
+const _g61s69 = g61Setup;
+g61Setup = function () { return _g61s69() + (GR.D && GR.D.mgr ? g69Backup() : '') };
+document.addEventListener('click', async e => {
+  if (!g61On()) return; const b = e.target.closest && e.target.closest('[data-g69=backup]'); if (!b) return;
+  try {
+    const r = await srv('api_grBackup'), d = r.at.slice(0, 10);
+    XL.save('Grades backup ' + d, r.tables.map(x => ({ name: x.name, rows: [x.head.length ? x.head : ['']].concat(x.rows), bold: [0] })));
+    toast(t('Backup saved'));
+  } catch (x) { toast(String(x.message || x), 1) }
+});
+</script>
+
+<script>
+/* ---------- G70: teaching groups (Setup) + the student form as drop-downs. Server: api_grTeachBoot / api_grTeachSave (Grades.gs). ---------- */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Teaching groups': 'مجموعات التدريس',
+  'Religion, French and German are taught to part of a class. Say who teaches which group: the exam stays ONE exam, and each teacher sees and marks only his own students.': 'الدين والفرنسية والألماني يُدرَّسون لجزء من الفصل. حدد من يدرّس أي مجموعة: يبقى الامتحان امتحانًا واحدًا، ويرى كل مدرس طلاب مجموعته فقط ويرصد لهم.',
+  'Step 1: the subject': 'الخطوة 1: المادة', 'Step 2: the class (or the whole grade)': 'الخطوة 2: الفصل (أو الصف كله)', 'Step 3: the teacher': 'الخطوة 3: المدرس', 'Step 4: his group': 'الخطوة 4: مجموعته',
+  'Choose': 'اختر', 'Add to the list': 'أضف إلى القائمة', 'Save the groups': 'حفظ المجموعات', 'Nothing saved yet': 'لم يُحفظ شيء بعد', 'Saved. Teachers added to their classes: %1.': 'تم الحفظ. مدرسون أُضيفوا لفصولهم: %1.',
+  'Religion': 'الدين', '2nd language': 'اللغة الثانية', 'students': 'طالب', 'Group': 'المجموعة', 'Teacher': 'المدرس', 'Class': 'الفصل', 'Subject': 'المادة',
+  'These students are in no group, so no teacher sees them. Correct their file (Students).': 'هؤلاء الطلاب ليسوا في أي مجموعة فلا يراهم أي مدرس. صحّح ملفهم (الطلاب).',
+  'Choose the subject, the class, the teacher and the group first.': 'اختر المادة والفصل والمدرس والمجموعة أولًا.',
+  'No groups yet: every teacher sees the whole class.': 'لا توجد مجموعات: كل مدرس يرى الفصل كله.',
+  'Whole grade': 'الصف كله', 'Grade': 'الصف', 'Gender': 'النوع', 'Name (English)': 'الاسم (إنجليزي)', 'Name (Arabic)': 'الاسم (عربي)', 'Parent phone': 'هاتف ولي الأمر', 'Skolera username': 'اسم مستخدم Skolera', 'Family code': 'كود العائلة', 'Notes': 'ملاحظات', 'Not set': 'غير محدد', '+ Other...': '+ أخرى...',
+  'First choose the grade, then the class.': 'اختر الصف أولًا ثم الفصل.'
+}).filter(([k]) => !(k in AR))));
+const G70 = { R: null, busy: false, rows: [], f: { subject: '', scope: '', tid: '', gv: '' }, dirty: false };
+const g70On = () => g61On() && GR.sub == 'setup' && GR.D && GR.D.mgr;
+async function g70Load() { if (G70.busy) return; G70.busy = true; try { G70.R = await srv('api_grTeachBoot'); G70.rows = G70.R.rows.map(r => Object.assign({}, r)); G70.dirty = false } catch (e) { G70.R = { rows: [], values: { rel: [], lang: [] }, classes: [], subjects: [], teachers: [], orphans: [] } } finally { G70.busy = false } render() }
+const g70Opt = (list, v, ph) => `<option value="">${t(ph || 'Choose')}</option>` + list.map(x => { const val = Array.isArray(x) ? x[0] : x, lab = Array.isArray(x) ? x[1] : x; return `<option value="${esc(val)}"${val == v ? ' selected' : ''}>${esc(lab)}</option>` }).join('');
+function g70Card() {
+  const R = G70.R; if (!R) { g70Load(); return `<div class="card"><h3>${ic('users')} ${t('Teaching groups')}</h3><p class="msg">${t('Loading...')}</p></div>` }
+  const f = G70.f, tn = id => (R.teachers.find(x => x[0] == id) || [0, id])[1], grades = [...new Set(R.classes.map(g61GradeOf))].sort(natural);
+  const gv = [].concat(R.values.rel.map(x => ['rel|' + x[0], t('Religion') + ': ' + x[0] + ' (' + x[1] + ')']), R.values.lang.map(x => ['lang|' + x[0], t('2nd language') + ': ' + x[0] + ' (' + x[1] + ')']));
+  const scopes = [[ '', t('Choose')]].concat(grades.map(g => [g, t('Whole grade') + ' ' + g])).concat(R.classes.slice().sort(natural).map(c => [c, c]));
+  let h = `<div class="card g70"><h3>${ic('users')} ${t('Teaching groups')}</h3><p class="msg">${t('Religion, French and German are taught to part of a class. Say who teaches which group: the exam stays ONE exam, and each teacher sees and marks only his own students.')}</p>
+<div class="g61f"><label>${t('Step 1: the subject')}<select data-g70f="subject">${g70Opt(R.subjects.slice().sort(), f.subject)}</select></label>
+<label>${t('Step 2: the class (or the whole grade)')}<select data-g70f="scope">${scopes.map(x => `<option value="${esc(x[0])}"${x[0] == f.scope ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select></label>
+<label>${t('Step 3: the teacher')}<select data-g70f="tid">${g70Opt(R.teachers.map(x => [x[0], x[1]]), f.tid)}</select></label>
+<label>${t('Step 4: his group')}<select data-g70f="gv">${g70Opt(gv, f.gv)}</select></label></div>
+<div class="row"><button class="b" data-g70a="add">${ic('plus')} ${t('Add to the list')}</button><button class="b pri" data-g70a="save"${G70.dirty ? '' : ' disabled'}>${ic('check')} ${t('Save the groups')}</button></div>`;
+  if (!G70.rows.length) h += `<p class="msg">${t('No groups yet: every teacher sees the whole class.')}</p>`;
+  else h += `<div class="tw" style="max-height:320px;overflow:auto"><table class="g61t"><tr><th>${t('Class')}</th><th>${t('Subject')}</th><th>${t('Teacher')}</th><th>${t('Group')}</th><th></th></tr>${G70.rows.map((r, i) => `<tr><td>${esc(r.cls || r.scope)}</td><td>${esc(r.subject)}</td><td>${esc(tn(r.tid))}</td><td>${esc(r.values.join(', '))}</td><td><button class="b" data-g70a="rm" data-i="${i}" aria-label="${t('Remove')}" title="${t('Remove')}">${ic('trash')}</button></td></tr>`).join('')}</table></div>`;
+  if (R.orphans.length) h += `<div class="g61w"><b>${t('These students are in no group, so no teacher sees them. Correct their file (Students).')}</b><br>${R.orphans.map(o => esc(o.key.replace('|', ' · ')) + ': ' + esc(o.names.join(', ')) + (o.n > o.names.length ? ' …(' + o.n + ')' : '')).join('<br>')}</div>`;
+  return h + '</div>';
+}
+const _g61s70 = g61Setup;
+g61Setup = function () { return _g61s70() + g70Card() };
+document.addEventListener('change', e => { if (!g70On()) return; const d = e.target.dataset || {}; if (d.g70f) { G70.f[d.g70f] = e.target.value } });
+document.addEventListener('click', async e => {
+  if (!g70On()) return; const b = e.target.closest && e.target.closest('[data-g70a]'); if (!b) return; const a = b.dataset.g70a;
+  try {
+    if (a == 'rm') { G70.rows.splice(+b.dataset.i, 1); G70.dirty = true; return render() }
+    if (a == 'add') {
+      const f = G70.f; if (!f.subject || !f.scope || !f.tid || !f.gv) return toast(t('Choose the subject, the class, the teacher and the group first.'), 1);
+      const [field, ...v] = f.gv.split('|'), val = v.join('|'), cls = G70.R.classes.includes(f.scope) ? [f.scope] : G70.R.classes.filter(c => g61GradeOf(c) == f.scope);
+      cls.forEach(c => { if (!G70.rows.some(r => r.cls == c && r.subject == f.subject && r.tid == f.tid)) G70.rows.push({ cls: c, subject: f.subject, tid: f.tid, field, values: [val] }) });
+      G70.dirty = true; return render()
+    }
+    if (a == 'save') { const r = await srv('api_grTeachSave', G70.rows); G70.R = r; G70.rows = r.rows.map(x => Object.assign({}, x)); G70.dirty = false; toast(t('Saved. Teachers added to their classes: %1.').replace('%1', r.assignAdded)); GR.D = await srv('api_grBoot'); GR.ass = null; return render() }
+  } catch (x) { }
+});
+/* ---------- the student form: everything is a drop-down; grade first, then its classes ---------- */
+const g70Uniq = (i, def) => { const v = [...new Set(GR.D.students.map(s => String(s[i] || '').trim()).filter(Boolean))].sort(); return v.length ? v : def };
+function g70Sel(k, label, list, cur, other) {
+  const L = list.slice(); if (cur && !L.includes(cur)) L.push(cur);
+  return `<label>${t(label)}<select data-g70ff="${k}"><option value="">${t('Not set')}</option>${L.map(x => `<option value="${esc(x)}"${x == cur ? ' selected' : ''}>${esc(x)}</option>`).join('')}${other ? `<option value="__new__">${t('+ Other...')}</option>` : ''}</select></label>`
+}
+g61Form = function (F) {
+  const D = GR.D, gr = F.grade || g61GradeOf(F.cls || ''), grades = [...new Set(D.classes.map(g61GradeOf))].sort(natural), cl = D.classes.filter(c => g61GradeOf(c) == gr).sort(natural);
+  const tx = (k, l, rtl) => `<label>${t(l)}<input type="text" data-g70ff="${k}" value="${esc(F[k] || '')}"${rtl ? ' dir="rtl"' : ''}></label>`;
+  return `<div class="card g70" style="background:var(--hl)"><h3>${F.id ? t('Edit student') + ' ' + esc(F.id) : t('Add student')}</h3><div class="g61f">
+${tx('name', 'Name (English)')}${tx('ar', 'Name (Arabic)', 1)}
+<label>${t('Grade')}<select data-g70ff="grade"><option value="">${t('Choose')}</option>${grades.map(x => `<option${x == gr ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+<label>${t('Class')}<select data-g70ff="cls"${gr ? '' : ' disabled'}><option value="">${gr ? t('Choose') : t('First choose the grade, then the class.')}</option>${cl.map(x => `<option${x == F.cls ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+${g70Sel('lang', '2nd language', g70Uniq(5, ['French', 'German']), F.lang, 1)}${g70Sel('rel', 'Religion', g70Uniq(6, ['Muslim', 'Christian']), F.rel, 1)}${g70Sel('gender', 'Gender', g70Uniq(7, ['Male', 'Female']), F.gender, 1)}
+${tx('phone', 'Parent phone')}${tx('user', 'Skolera username')}${tx('fam', 'Family code')}${tx('note', 'Notes')}</div>
+<div class="row"><button class="b pri" data-g61a="stusave">${ic('check')} ${t('Save')}</button><button class="b" data-g61a="stucancel">${t('Cancel')}</button></div></div>`
+};
+document.addEventListener('change', async e => {
+  const T = e.target, d = T.dataset || {}; if (!g61On() || d.g70ff === undefined || !GR.form) return; e.stopImmediatePropagation();
+  const k = d.g70ff; let v = T.value;
+  if (v == '__new__') { v = await g61AskText(t('New value')); if (!v) return render() }
+  if (k == 'grade') { GR.form.grade = v; if (GR.form.cls && g61GradeOf(GR.form.cls) != v) GR.form.cls = ''; return render() }
+  GR.form[k] = v; if (['lang', 'rel', 'gender'].includes(k)) render()
+}, true);
+document.addEventListener('input', e => { const T = e.target, d = T.dataset || {}; if (g61On() && d.g70ff !== undefined && GR.form && T.tagName == 'INPUT') GR.form[d.g70ff] = T.value });
+</script>
+
+<style id="g71css">
+#pfe-btn{position:fixed;inset-inline-start:12px;bottom:14px;z-index:900;width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:var(--sf);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer;display:flex;align-items:center;justify-content:center;font:inherit;font-weight:700;overflow:hidden;padding:0}
+#pfe-btn img{width:100%;height:100%;object-fit:cover}
+.pfe-mo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:12px}
+.pfe-mb{background:var(--sf,var(--bg));color:var(--ink);border-radius:16px;max-width:480px;width:100%;max-height:92vh;overflow:auto;padding:18px;box-sizing:border-box}
+.pfe-mb h3{margin:0 0 8px}.pfe-mb label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut);margin:8px 0}
+.pfe-mb input{font:inherit;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;box-sizing:border-box;width:100%}
+.pfe-mb hr{border:0;border-top:1px solid var(--ln);margin:14px 0}.pfe-mb .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+.pfe-av{width:64px;height:64px;border-radius:50%;background:var(--hl);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;overflow:hidden}.pfe-av img{width:100%;height:100%;object-fit:cover}
+.xfb{border:0;background:transparent;color:var(--mut);font:inherit;cursor:pointer;border-radius:6px;padding:2px 6px;min-width:24px;min-height:24px;margin-inline-start:4px}.xfb:hover,.xfb.on{background:var(--hl);color:var(--navy,#2563EB);font-weight:700}
+.xfbar{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--mut);margin:4px 0}.xfbar button{border:0;background:none;color:var(--navy,#2563EB);cursor:pointer;font:inherit;text-decoration:underline}
+.xfm{position:fixed;z-index:10001;min-width:230px;max-width:300px;background:var(--sf,var(--bg));color:var(--ink);border:1px solid var(--ln);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:10px}
+.xfm .row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.xfm button.b{min-height:34px;padding:4px 10px;font-size:12.5px}
+.xfm input[type=text]{width:100%;box-sizing:border-box;margin:4px 0;font:inherit;padding:6px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)}
+.xfm .xl{max-height:240px;overflow:auto;margin-top:4px}.xfm .xl label{display:flex;gap:8px;align-items:center;padding:5px 2px;cursor:pointer}.xfm .xl small{margin-inline-start:auto;color:var(--mut)}
+@media(max-width:640px){.xfm{inset-inline:0!important;top:auto!important;bottom:0;max-width:none;border-radius:18px 18px 0 0;padding:14px 16px 20px}.xfm .xl{max-height:45vh}.xfm .xl label{min-height:44px}.xfb{min-width:36px;min-height:36px}}
+</style>
+<script>
+/* ---------- G71: (1) My profile for every signed-in person  (2) Excel-style filter + sort on every column header of every list ---------- */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'My profile': 'ملفي الشخصي', 'Name': 'الاسم', 'E-mail': 'البريد الإلكتروني', 'Phone': 'الهاتف', 'Username': 'اسم المستخدم', 'Save': 'حفظ', 'Close': 'إغلاق', 'Saved': 'تم الحفظ',
+  'Picture': 'الصورة', 'Change picture': 'تغيير الصورة', 'Remove photo': 'إزالة الصورة', 'Password': 'كلمة السر', 'Current password': 'كلمة السر الحالية', 'New password': 'كلمة السر الجديدة', 'Change password': 'تغيير كلمة السر', 'Password changed. Please sign in again.': 'تم تغيير كلمة السر. سجّل الدخول مرة أخرى.',
+  'Ask the administrator to reset my password': 'اطلب من الإدارة إعادة تعيين كلمة السر', 'Your request is with the administrator.': 'طلبك عند الإدارة.', 'Request sent to the administrator.': 'أُرسل الطلب إلى الإدارة.',
+  'Your role and your access can be changed by the administrator only.': 'الدور والصلاحيات تغيّرها الإدارة فقط.', 'This sign-in has no editable account.': 'هذا الدخول ليس له حساب قابل للتعديل.',
+  'Sort A → Z': 'ترتيب أ ← ي', 'Sort Z → A': 'ترتيب ي ← أ', 'Select all': 'تحديد الكل', 'Clear filters': 'مسح الفلاتر', 'Search': 'بحث', 'Filter': 'فلتر', 'Filters are on': 'الفلاتر مفعّلة', 'rows shown': 'صف معروض', '(empty)': '(فارغ)'
+}).filter(([k]) => !(k in AR))));
+/* ---------- my profile ---------- */
+const PFE = { open: false };
+function pfeBtn() {
+  const on = !!((typeof S != 'undefined' && S && S.role && !S.register) || (typeof PAR != 'undefined' && PAR.on)); let b = document.getElementById('pfe-btn');
+  if (!on) { if (b) b.remove(); return }
+  const ph = (typeof PROF != 'undefined' && PROF.photo) || '', nm = (typeof PROF != 'undefined' && PROF.name) || '';
+  const html = ph ? `<img src="${esc(ph)}" alt="">` : esc((nm || '?').trim().charAt(0).toUpperCase());
+  if (!b) { b = document.createElement('button'); b.id = 'pfe-btn'; b.type = 'button'; b.setAttribute('aria-label', t('My profile')); b.title = t('My profile'); b.addEventListener('click', pfeOpen); document.body.appendChild(b) }
+  if (b.dataset.h != html) { b.innerHTML = html; b.dataset.h = html }
+}
+async function pfeOpen() {
+  if (PFE.open) return; PFE.open = true; let P; try { P = await srv('api_myProfile') } catch (e) { PFE.open = false; return }
+  const o = document.createElement('div'); o.className = 'pfe-mo'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+  const draw = () => {
+    o.innerHTML = `<div class="pfe-mb"><h3>${ic('users')} ${t('My profile')}</h3>
+<div class="row"><div class="pfe-av">${P.photo ? `<img src="${esc(P.photo)}" alt="">` : esc((P.name || '?').charAt(0).toUpperCase())}</div><div><button class="b" data-pfe="pic">${t('Change picture')}</button>${P.photo ? ` <button class="b" data-pfe="nopic">${t('Remove photo')}</button>` : ''}<input type="file" accept="image/*" data-pfe="file" hidden></div></div>
+${P.editable ? `<label>${t('Name')}<input type="text" data-pfe-f="name" value="${esc(P.name)}" maxlength="60"></label><label>${t('E-mail')}<input type="text" data-pfe-f="email" value="${esc(P.email)}" dir="ltr" inputmode="email" maxlength="100"></label><label>${t('Phone')}<input type="text" data-pfe-f="phone" value="${esc(P.phone)}" dir="ltr" inputmode="tel" maxlength="25"></label>
+${P.username ? `<label>${t('Username')}<input type="text" value="${esc(P.username)}" dir="ltr" disabled></label>` : ''}<div class="row"><button class="b pri" data-pfe="save">${ic('check')} ${t('Save')}</button></div>
+<p class="msg">${t('Your role and your access can be changed by the administrator only.')}</p>
+<hr><b>${t('Password')}</b>${P.hasPw ? `<label>${t('Current password')}<input type="password" data-pfe-p="old" autocomplete="current-password"></label><label>${t('New password')}<input type="password" data-pfe-p="new" autocomplete="new-password"></label><div class="row"><button class="b" data-pfe="pw">${t('Change password')}</button></div>` : ''}
+<div class="row">${P.resetAsked ? `<span class="msg">${t('Your request is with the administrator.')}</span>` : `<button class="b" data-pfe="reset">${t('Ask the administrator to reset my password')}</button>`}</div>` : `<p class="msg">${t('This sign-in has no editable account.')}</p>`}
+<div class="row"><button class="b" data-pfe="close">${t('Close')}</button></div></div>`
+  };
+  const done = () => { o.remove(); PFE.open = false }, val = k => (o.querySelector(`[data-pfe-f=${k}]`) || {}).value || '';
+  const sync = r => { P = r; try { if (typeof PROF != 'undefined') { PROF.name = r.name; PROF.photo = r.photo } if (typeof S != 'undefined' && S) { S.profile = Object.assign({}, S.profile || {}, { name: r.name, photo: r.photo }) } if (typeof PAR != 'undefined' && PAR.B) { PAR.B.name = r.name; if (PAR.on) g62Draw() } if (typeof wbDraw == 'function') wbDraw() } catch (e) { } pfeBtn() };
+  o.addEventListener('click', async ev => {
+    if (ev.target === o) return done(); const b = ev.target.closest('[data-pfe]'); if (!b) return; const a = b.dataset.pfe;
+    try {
+      if (a == 'close') return done();
+      if (a == 'pic') return o.querySelector('[data-pfe=file]').click();
+      if (a == 'nopic') { const r = await srv('api_saveMyPhoto', ''); sync(Object.assign({}, P, { photo: r.photo || '' })); return draw() }
+      if (a == 'save') { const r = await srv('api_saveMyProfile', { name: val('name'), email: val('email'), phone: val('phone') }); sync(r); toast(t('Saved')); return draw() }
+      if (a == 'reset') { const r = await srv('api_requestReset'); sync(r); toast(t('Request sent to the administrator.')); return draw() }
+      if (a == 'pw') { const old = (o.querySelector('[data-pfe-p=old]') || {}).value, nw = (o.querySelector('[data-pfe-p=new]') || {}).value; await srv('api_changePw', old, nw); toast(t('Password changed. Please sign in again.')); setTimeout(() => location.reload(), 1200) }
+    } catch (x) { }
+  });
+  o.addEventListener('change', async ev => {
+    const f = ev.target; if (!(f.dataset && f.dataset.pfe == 'file') || !f.files[0]) return;
+    try { if (typeof pfShrink != 'function') return; const ph = await pfShrink(f.files[0]); const r = await srv('api_saveMyPhoto', ph); sync(Object.assign({}, P, { photo: r.photo || '' })); draw() } catch (x) { }
+  });
+  document.addEventListener('keydown', function esc1(ev) { if (ev.key == 'Escape' && document.body.contains(o)) { done(); document.removeEventListener('keydown', esc1) } });
+  draw(); document.body.appendChild(o); const f = o.querySelector('[data-pfe-f=name]'); if (f) f.focus();
+}
+setInterval(pfeBtn, 1500);
+/* ---------- Excel-style filters on every list ---------- */
+const XF = { st: {}, menu: null };
+const XF_OK = /(^|\s)(g61t|ex|ed|rs|cv|ut|ivt|gr|g58t|g54t|g42x)(\s|$)/, XF_NO = '.g61hh,.g61xg,.g61bp,input.g61m,input.g61q,.xg,table.tt,table.ttg,.ttg,[data-noxf]';
+const xfCell = td => { if (!td) return ''; const i = td.querySelector('input:not([type=checkbox]):not([type=radio]),select,textarea'); if (i) return i.tagName == 'SELECT' ? (i.options[i.selectedIndex] || {}).text || '' : String(i.value || '').trim(); const c = td.querySelector('input[type=checkbox]'); if (c) return c.checked ? '✓' : ''; return td.textContent.replace(/\s+/g, ' ').trim() };
+function xfHead(tb) {
+  const rows = [...tb.rows]; const hr = rows.find(r => r.cells.length >= 2 && [...r.cells].every(c => c.tagName == 'TH')); if (!hr) return null;
+  if ([...hr.cells].some(c => c.colSpan > 1 || c.rowSpan > 1)) return null; return hr
+}
+function xfEnhance(root) {
+  (root || document).querySelectorAll('#v table, .g61mo table').forEach(tb => {
+    if (tb.dataset.xf || !XF_OK.test(tb.className) || tb.matches(XF_NO) || tb.querySelector('input.g61m,input.g61q,.g61hh,.g61xg')) return;
+    const hr = xfHead(tb); if (!hr) return; const n = hr.cells.length, body = [...tb.rows].filter(r => r !== hr && r.cells.length == n && r.cells[0].tagName == 'TD');
+    if (body.length < 5) return; tb.dataset.xf = '1';
+    const key = (typeof TAB != 'undefined' ? TAB : '') + '|' + ((typeof GR != 'undefined' && GR.sub) || '') + '|' + [...hr.cells].map(c => c.textContent.trim()).join('/'); tb.dataset.xfk = key;
+    const st = XF.st[key] = XF.st[key] || { sel: {}, sort: null };
+    [...hr.cells].forEach((th, i) => { if (!th.textContent.trim() || th.querySelector('input,button')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'xfb'; b.dataset.xfc = i; b.setAttribute('aria-label', t('Filter') + ': ' + th.textContent.trim()); b.textContent = '▾'; th.appendChild(b) });
+    xfApply(tb);
+  })
+}
+function xfRows(tb) { const hr = xfHead(tb), n = hr.cells.length; return { hr, body: [...tb.rows].filter(r => r !== hr && r.cells.length == n && r.cells[0].tagName == 'TD'), n } }
+function xfApply(tb) {
+  const st = XF.st[tb.dataset.xfk], { hr, body } = xfRows(tb), act = Object.keys(st.sel).filter(c => st.sel[c]);
+  if (st.sort && !tb.querySelector('input:not([type=checkbox]),select,textarea')) {
+    const c = st.sort.c, d = st.sort.d, last = body[body.length - 1], par = last && last.parentNode, nxt = last ? last.nextSibling : null;
+    const sorted = body.slice().sort((a, b) => d * xfCell(a.cells[c]).localeCompare(xfCell(b.cells[c]), undefined, { numeric: true, sensitivity: 'base' }));
+    if (par) sorted.forEach(r => par.insertBefore(r, nxt))
+  }
+  let shown = 0; body.forEach(r => { const ok = act.every(c => st.sel[c].has(xfCell(r.cells[c]))); r.style.display = ok ? '' : 'none'; if (ok) shown++ });
+  [...hr.cells].forEach((th, i) => { const b = th.querySelector('.xfb'); if (!b) return; const f = !!st.sel[i], s = st.sort && st.sort.c == i; b.classList.toggle('on', f || s); b.textContent = f ? '●' : s ? (st.sort.d == 1 ? '▲' : '▼') : '▾' });
+  let bar = tb.previousElementSibling; if (!(bar && bar.classList && bar.classList.contains('xfbar'))) { bar = null }
+  if (act.length) { if (!bar) { bar = document.createElement('div'); bar.className = 'xfbar'; tb.parentNode.insertBefore(bar, tb) } bar.innerHTML = `<span>${t('Filters are on')}: <b>${shown}</b> / ${body.length} ${t('rows shown')}</span><button type="button" data-xfclr="1">${t('Clear filters')}</button>` }
+  else if (bar) bar.remove()
+}
+function xfClose() { if (XF.menu) { XF.menu.remove(); XF.menu = null } }
+function xfOpen(btn) {
+  xfClose(); const tb = btn.closest('table'), c = +btn.dataset.xfc, st = XF.st[tb.dataset.xfk], { body } = xfRows(tb), cnt = {};
+  body.forEach(r => { const v = xfCell(r.cells[c]); cnt[v] = (cnt[v] || 0) + 1 });
+  const keys = Object.keys(cnt).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })).slice(0, 300), sel = st.sel[c], on = st.sort && st.sort.c == c ? st.sort.d : 0;
+  const m = document.createElement('div'); m.className = 'xfm'; m.setAttribute('role', 'dialog');
+  m.innerHTML = `<div class="row"><button class="b${on == 1 ? ' pri' : ''}" data-xfs="1">${t('Sort A → Z')}</button><button class="b${on == -1 ? ' pri' : ''}" data-xfs="-1">${t('Sort Z → A')}</button></div>
+${keys.length > 8 ? `<input type="text" data-xfq="1" placeholder="${esc(t('Search'))}" aria-label="${esc(t('Search'))}">` : ''}
+<div class="row"><button class="b" data-xfa="all">${t('Select all')}</button><button class="b" data-xfa="none">${t('Clear filters')}</button></div>
+<div class="xl">${keys.map(v => `<label><input type="checkbox" data-xfv="${esc(v)}"${!sel || sel.has(v) ? ' checked' : ''}> <span>${esc(v || t('(empty)'))}</span> <small>${cnt[v]}</small></label>`).join('')}</div>`;
+  document.body.appendChild(m); XF.menu = m; m._tb = tb; m._c = c;
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, rtl = document.dir == 'rtl' || getComputedStyle(document.body).direction == 'rtl';
+  m.style.top = Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - w - 8, rtl ? r.right - w : r.left)) + 'px'
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.xfb'); if (b) { e.stopPropagation(); return XF.menu && XF.menu._tb == b.closest('table') && XF.menu._c == +b.dataset.xfc ? xfClose() : xfOpen(b) }
+  const clr = e.target.closest && e.target.closest('[data-xfclr]'); if (clr) { const tb = clr.parentNode.nextElementSibling; if (tb && tb.dataset.xfk) { XF.st[tb.dataset.xfk].sel = {}; xfApply(tb) } return }
+  const m = XF.menu; if (!m) return; if (!e.target.closest('.xfm')) return xfClose();
+  const tb = m._tb, c = m._c, st = XF.st[tb.dataset.xfk], s = e.target.closest('[data-xfs]'), a = e.target.closest('[data-xfa]');
+  if (s) { const d = +s.dataset.xfs; st.sort = st.sort && st.sort.c == c && st.sort.d == d ? null : { c, d }; xfApply(tb); return xfClose() }
+  if (a) { if (a.dataset.xfa == 'none') delete st.sel[c]; else delete st.sel[c]; xfApply(tb); return xfClose() }
+});
+document.addEventListener('change', e => {
+  const m = XF.menu, T = e.target; if (!m || !T.dataset || T.dataset.xfv === undefined) return; const tb = m._tb, c = m._c, st = XF.st[tb.dataset.xfk];
+  const all = [...m.querySelectorAll('[data-xfv]')], on = all.filter(x => x.checked).map(x => x.dataset.xfv);
+  if (on.length == all.length) delete st.sel[c]; else st.sel[c] = new Set(on); xfApply(tb)
+}, true);
+document.addEventListener('input', e => { const T = e.target; if (T.dataset && T.dataset.xfq !== undefined && XF.menu) { const q = T.value.trim().toLowerCase(); XF.menu.querySelectorAll('.xl label').forEach(l => { l.style.display = !q || l.textContent.toLowerCase().includes(q) ? '' : 'none' }) } });
+document.addEventListener('keydown', e => { if (e.key == 'Escape' && XF.menu) xfClose() });
+(function () { let tm = 0; const go = () => { clearTimeout(tm); tm = setTimeout(() => { try { xfEnhance(document) } catch (x) { } pfeBtn() }, 80) }; new MutationObserver(go).observe(document.body, { childList: true, subtree: true }); go() })();
 </script>
 
 <script>
