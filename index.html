@@ -10408,8 +10408,13 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'admin': 'أدمن', 'coordinator': 'منسق', 'hod': 'رئيس قسم', 'teacher': 'مدرس', 'viewer': 'مشاهد', 'parent': 'ولي أمر', 'student': 'طالب',
   'Marks are entered on time': 'الدرجات تُرصد في موعدها', 'accounts still use a personal link': 'حسابات ما زالت على الرابط الشخصي'
 }).map(([k, v]) => [k, v])));
-const G74 = { R: null, busy: false, err: false, landed: false, tm: 0 };
-async function g74Load() { if (G74.busy) return; G74.busy = true; try { G74.R = await srv('api_dashAdmin'); G74.err = false } catch (e) { G74.err = true } finally { G74.busy = false; if (TAB == 'dash') render() } }
+const G74 = { R: null, busy: false, err: false, landed: false, tm: 0, sig: '', n: 0 };
+function g74Sig() { return [!!G74.R, G74.err, !!(typeof EX != 'undefined' && EX.D), !!(typeof ABX != 'undefined' && ABX.data)].join() }
+function g74Paint() {      // redraw only the dashboard, keep the scroll position; never a full render()
+  if (TAB != 'dash') return; const v = document.getElementById('v'); if (!v) return;
+  const y = window.scrollY; G74.sig = g74Sig(); v.innerHTML = g74Html(); window.scrollTo(0, y);
+}
+async function g74Load() { if (G74.busy) return; G74.busy = true; try { G74.R = await srv('api_dashAdmin'); G74.err = false } catch (e) { G74.err = true } finally { G74.busy = false; g74Paint() } }
 function g74Go(k) {
   const f = {
     join: () => { TAB = 'us'; HUB.sub = 'join' }, resets: () => { TAB = 'us'; HUB.sub = 'staff' }, locked: () => { TAB = 'us'; HUB.sub = 'staff' },
@@ -10487,10 +10492,10 @@ render = function () {
   if (TAB != 'dash') return _r74.apply(this, arguments);
   let r; TAB = 'td'; try { r = _r74.apply(this, arguments) } finally { TAB = 'dash' }
   try {
-    if (typeof tdLoad == 'function') { tdLoad(); clearTimeout(G74.tm); G74.tm = setTimeout(() => { if (TAB == 'dash') render() }, 2000) }
+    if (typeof tdLoad == 'function') { tdLoad(); clearTimeout(G74.tm); G74.n = 0; const tick = () => { if (TAB != 'dash' || ++G74.n > 6) return; if (g74Sig() != G74.sig) g74Paint(); G74.tm = setTimeout(tick, 1200) }; G74.tm = setTimeout(tick, 1200) }
     document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === 'dash'));
     if (typeof g41Nav == 'function') g41Nav();
-    const v = document.getElementById('v'); if (v) { if (!G74.R && !G74.err) g74Load(); v.innerHTML = g74Html() }
+    const v = document.getElementById('v'); if (v) { if (!G74.R && !G74.err) g74Load(); G74.sig = g74Sig(); v.innerHTML = g74Html() }
   } catch (x) { console.error(x) }
   return r;
 };
