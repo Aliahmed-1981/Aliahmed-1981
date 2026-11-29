@@ -10201,6 +10201,73 @@ document.addEventListener('keydown', e => { if (e.key == 'Escape' && XF.menu) xf
 (function () { let tm = 0; const go = () => { clearTimeout(tm); tm = setTimeout(() => { try { xfEnhance(document) } catch (x) { } pfeBtn() }, 80) }; new MutationObserver(go).observe(document.body, { childList: true, subtree: true }); go() })();
 </script>
 
+<style id="g72css">
+.g72tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding:6px;background:var(--sf);border-radius:16px;box-shadow:var(--sh);width:fit-content;max-width:100%}
+.g72tabs button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:9px 14px;font:inherit;cursor:pointer;background:transparent;color:var(--ink);min-height:40px}
+.g72tabs button.on{background:var(--navy);color:#fff;font-weight:700}
+.g72jn{position:fixed;inset-inline:12px;top:12px;z-index:9000;max-width:520px;margin:auto;background:var(--sf,#fff);color:var(--ink);border:1px solid var(--ln,#ccd);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:14px}
+.g72jn h3{margin:0 0 6px}.g72jn .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+<script>
+/* G72: (1) Grades > Setup split into tabs (the cards stay as they are, only shown tab by tab);
+   (2) opening a join link while signed in explains what the link is and offers to sign out first */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Basics': 'الأساسيات', 'Groups & electives': 'المجموعات والاختيارية', 'Policies & checks': 'السياسات والفحوصات', 'Exam creation': 'إنشاء الاختبارات', 'Year & backup': 'السنة والنسخ الاحتياطي',
+  'You are already signed in': 'أنت مسجّل دخول بالفعل',
+  'This is a sign-up link for a new person. To use it, sign out first; otherwise just continue with your own account.': 'هذا رابط تسجيل لشخص جديد. لاستخدامه سجّل الخروج أولًا، أو تابع بحسابك الحالي.',
+  'Sign out and open the link': 'سجّل الخروج وافتح الرابط', 'Continue with my account': 'تابع بحسابي'
+}).map(([k, v]) => [k, v])));
+const G72 = { tab: (() => { try { return localStorage.getItem('g72tab') || 'basics' } catch (e) { return 'basics' } })() };
+const G72_TABS = [['basics', 'Basics'], ['groups', 'Groups & electives'], ['policy', 'Policies & checks'], ['exams', 'Exam creation'], ['year', 'Year & backup']];
+function g72Of(c) {
+  const h = ((c.querySelector('h3') || {}).textContent || '').trim(), cl = c.className || '';
+  if (/g69/.test(cl) || /نسخ احتياطي|backup/i.test(h) || /سنة دراسية جديدة|new (school )?year/i.test(h)) return 'year';
+  if (/g66|g67/.test(cl) || /فحص حسابات|account check|teacher accounts/i.test(h)) return 'policy';
+  if (/g70/.test(cl) || /مجموعات التدريس|teaching groups|مجموعات داخل الفصل|groups inside|الإجبارية والاختيارية|compulsory|elective/i.test(h)) return 'groups';
+  if (/g68/.test(cl) || /دفعة واحدة|at once|all classes/i.test(h)) return 'exams';
+  return 'basics';
+}
+function g72Enhance() {
+  if (window.G72_OFF) return;   // test hook: the older e2e suites click every Setup card
+  if (!(typeof g61On == 'function' && g61On() && typeof GR != 'undefined' && GR.sub == 'setup' && GR.D && GR.D.mgr)) return;
+  const g = document.querySelector('.g61'); if (!g) return;
+  const nav = g.querySelector('nav.sub'); if (!nav) return;
+  const cards = [...g.children].filter(c => c.classList && c.classList.contains('card'));
+  if (!cards.length) return;
+  if (!g.querySelector('.g72tabs')) {
+    const d = document.createElement('div'); d.className = 'g72tabs'; d.setAttribute('role', 'tablist');
+    nav.insertAdjacentElement('afterend', d);
+  }
+  const bar = g.querySelector('.g72tabs'), cnt = {};
+  cards.forEach(c => { const k = g72Of(c); cnt[k] = (cnt[k] || 0) + 1 });
+  if (!G72_TABS.some(x => x[0] == G72.tab && cnt[x[0]])) G72.tab = (G72_TABS.find(x => cnt[x[0]]) || ['basics'])[0];
+  const html = G72_TABS.filter(x => cnt[x[0]]).map(([k, l]) => `<button type="button" class="${G72.tab == k ? 'on' : ''}" data-g72t="${k}">${t(l)}</button>`).join('');
+  if (bar.innerHTML != html) bar.innerHTML = html;
+  cards.forEach(c => { const show = g72Of(c) == G72.tab ? '' : 'none'; if (c.style.display != show) c.style.display = show });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g72t]'); if (!b) return;
+  G72.tab = b.dataset.g72t; try { localStorage.setItem('g72tab', G72.tab) } catch (x) { }
+  g72Enhance();
+});
+/* join link opened while signed in */
+function g72Join() {
+  if (!JOIN_CODE || !window.TOK || document.getElementById('g72jn')) return;
+  const d = document.createElement('div'); d.id = 'g72jn'; d.className = 'g72jn';
+  d.innerHTML = `<h3>${t('You are already signed in')}</h3><p class="msg" style="margin:0">${t('This is a sign-up link for a new person. To use it, sign out first; otherwise just continue with your own account.')}</p><div class="row"><button class="b pri" data-g72j="out">${t('Sign out and open the link')}</button><button class="b" data-g72j="stay">${t('Continue with my account')}</button></div>`;
+  document.body.appendChild(d);
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g72j]'); if (!b) return;
+  if (b.dataset.g72j == 'stay') { try { history.replaceState(null, '', location.pathname) } catch (x) { } const d = document.getElementById('g72jn'); if (d) d.remove(); return }
+  try { await Promise.race([srv('api_logout'), new Promise(r => setTimeout(r, 2500))]) } catch (x) { }
+  try { localStorage.removeItem('tok'); localStorage.removeItem('role') } catch (x) { }
+  window.TOK = ''; location.replace(location.pathname + location.search);
+});
+setTimeout(g72Join, 1500);
+(function () { let tm = 0; const go = () => { clearTimeout(tm); tm = setTimeout(() => { try { g72Enhance() } catch (x) { } }, 60) }; new MutationObserver(go).observe(document.body, { childList: true, subtree: true }); go() })();
+</script>
+
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
