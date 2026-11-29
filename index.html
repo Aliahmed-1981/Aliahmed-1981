@@ -10221,7 +10221,7 @@ const G72 = { tab: (() => { try { return localStorage.getItem('g72tab') || 'basi
 const G72_TABS = [['basics', 'Basics'], ['groups', 'Groups & electives'], ['policy', 'Policies & checks'], ['exams', 'Exam creation'], ['year', 'Year & backup']];
 function g72Of(c) {
   const h = ((c.querySelector('h3') || {}).textContent || '').trim(), cl = c.className || '';
-  if (/g69|g73/.test(cl) || /نسخ احتياطي|backup/i.test(h) || /سنة دراسية جديدة|new (school )?year/i.test(h)) return 'year';
+  if (/g69|g73/.test(cl) || /نسخ احتياطي|backup/i.test(h) || /سنة دراسية جديدة|السنة الدراسية|(new|next) (academic|school)? ?year|academic year|school year/i.test(h)) return 'year';
   if (/g66|g67/.test(cl) || /فحص حسابات|account check|teacher accounts/i.test(h)) return 'policy';
   if (/g70/.test(cl) || /مجموعات التدريس|teaching groups|مجموعات داخل الفصل|groups inside|الإجبارية والاختيارية|compulsory|elective/i.test(h)) return 'groups';
   if (/g68/.test(cl) || /دفعة واحدة|at once|all classes/i.test(h)) return 'exams';
@@ -10240,16 +10240,19 @@ function g72Enhance() {
   }
   const bar = g.querySelector('.g72tabs'), cnt = {};
   cards.forEach(c => { const k = g72Of(c); cnt[k] = (cnt[k] || 0) + 1 });
-  if (!G72_TABS.some(x => x[0] == G72.tab && cnt[x[0]])) G72.tab = (G72_TABS.find(x => cnt[x[0]]) || ['basics'])[0];
+  if (cards.length > 2 && !G72_TABS.some(x => x[0] == G72.tab && cnt[x[0]])) G72.tab = (G72_TABS.find(x => cnt[x[0]]) || ['basics'])[0];
   const html = G72_TABS.filter(x => cnt[x[0]]).map(([k, l]) => `<button type="button" class="${G72.tab == k ? 'on' : ''}" data-g72t="${k}">${t(l)}</button>`).join('');
   if (bar.innerHTML != html) bar.innerHTML = html;
   cards.forEach(c => { const show = g72Of(c) == G72.tab ? '' : 'none'; if (c.style.display != show) c.style.display = show });
 }
-document.addEventListener('click', e => {
+/* The tab is chosen on pointerdown (not only on click): if the page is redrawn between the press and the release, a click would be lost. */
+function g72Pick(e) {
   const b = e.target.closest && e.target.closest('[data-g72t]'); if (!b) return;
   G72.tab = b.dataset.g72t; try { localStorage.setItem('g72tab', G72.tab) } catch (x) { }
   g72Enhance();
-});
+}
+document.addEventListener('pointerdown', g72Pick, true);
+document.addEventListener('click', g72Pick, true);
 /* join link opened while signed in */
 function g72Join() {
   if (!JOIN_CODE || !window.TOK || document.getElementById('g72jn')) return;
@@ -10325,71 +10328,166 @@ document.addEventListener('click', async e => {
 </script>
 
 <style id="g74css">
-.g74{--ac:#2563EB;--ok:#16A34A;--hot:#F59E0B;--bad:#DC2626}
-.g74 .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 14px}
-.g74 .hd h2{margin:0;font-size:22px}.g74 .hd .msg{margin:2px 0 0}
-.g74 h3.sec{margin:20px 0 8px;font-size:15px;color:var(--mut);font-weight:700;letter-spacing:.2px}
-.g74 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.g74 .t{display:flex;flex-direction:column;gap:2px;text-align:start;border:1px solid var(--ln,#e2e8f0);border-radius:16px;padding:14px;background:var(--sf);color:var(--ink);font:inherit;min-height:84px;box-shadow:var(--sh)}
-button.t{cursor:pointer}button.t:hover{border-color:var(--ac)}
-.g74 .t b{font-size:28px;line-height:1.1}.g74 .t b.sm{font-size:18px;line-height:1.3}.g74 .t span{font-size:13px;color:var(--mut)}
-.g74 .t.hot{border-inline-start:5px solid var(--hot)}.g74 .t.hot b{color:#B45309}
-.g74 .t.ok b{color:var(--ok)}.g74 .t.bad{border-inline-start:5px solid var(--bad)}.g74 .t.bad b{color:var(--bad)}
-.g74 .t.ac b{color:var(--ac)}
-.g74 .rbs{display:flex;flex-direction:column;gap:6px;margin:6px 0}
-.g74 .rb{display:grid;grid-template-columns:110px 1fr 36px;align-items:center;gap:8px;font-size:13px}
-.g74 .rb i{display:block;height:10px;border-radius:6px;background:var(--ac);opacity:.85}
-.g74 .card{margin:0}
-.g74 .acts{display:flex;gap:8px;flex-wrap:wrap}
-.g74 .acts .b{min-height:40px}
-.g74 .good{padding:12px 14px;border-radius:14px;background:rgba(22,163,74,.1);color:var(--ink);margin:0 0 12px}
+.su{--su-fu:linear-gradient(310deg,#7928ca,#ff0080);--su-cy:linear-gradient(310deg,#2152ff,#21d4fd);--su-li:linear-gradient(310deg,#17ad37,#98ec2d);--su-or:linear-gradient(310deg,#f53939,#fbcf33);--su-dk:linear-gradient(310deg,#141727,#3a416f);--su-sh:0 20px 27px 0 rgba(0,0,0,.05);--su-ok:#17ad37;--su-bad:#ea0606;color:var(--ink);padding-bottom:24px}
+.su *{box-sizing:border-box}
+.su .row{display:grid;gap:18px;margin:0 0 18px}
+.su .r4{grid-template-columns:repeat(4,1fr)}.su .rh{grid-template-columns:1.7fr 1fr}.su .rc{grid-template-columns:1fr 1.45fr}.su .rt{grid-template-columns:2.2fr 1fr}
+@media(max-width:1100px){.su .r4{grid-template-columns:repeat(2,1fr)}.su .rh,.su .rc,.su .rt{grid-template-columns:1fr}}
+@media(max-width:520px){.su .r4{grid-template-columns:1fr}}
+.su .c{background:var(--sf);border-radius:1rem;box-shadow:var(--su-sh);padding:16px;min-width:0}
+.su .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.su .crumb{font-size:12px;color:var(--mut)}.su .top h2{margin:2px 0 0;font-size:19px;font-weight:700}
+.su .st{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;border:0;font:inherit;color:inherit;cursor:pointer;width:100%}
+.su .st:hover{transform:translateY(-1px)}
+.su .st small{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+.su .st b{font-size:20px;font-weight:700;line-height:1.35}.su .st b em{font-style:normal;font-size:12.5px;font-weight:700;margin-inline-start:6px}
+.su em.up{color:var(--su-ok)}.su em.dn{color:var(--su-bad)}.su em.nu{color:var(--mut)}
+.su .gi{flex:none;width:44px;height:44px;border-radius:.6rem;display:grid;place-items:center;color:#fff;box-shadow:0 4px 7px -1px rgba(0,0,0,.11)}
+.su .gi svg{width:20px;height:20px}
+.su .g-fu{background:var(--su-fu)}.su .g-cy{background:var(--su-cy)}.su .g-li{background:var(--su-li)}.su .g-or{background:var(--su-or)}.su .g-dk{background:var(--su-dk)}
+.su .hero{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;padding:14px}
+@media(max-width:720px){.su .hero{grid-template-columns:1fr}}
+.su .hero .tx{display:flex;flex-direction:column;gap:6px;padding:6px 4px}
+.su .hero .tx small{color:var(--mut);font-weight:600}.su .hero .tx h3{margin:0;font-size:19px}
+.su .hero .tx p{margin:0;color:var(--mut);line-height:1.7;font-size:13.5px}
+.su .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.su .chip{border:0;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;background:rgba(245,158,11,.14);color:#b45309}
+.su .chip.b{background:rgba(234,6,6,.12);color:#b91c1c}
+.su .more{margin-top:auto;border:0;background:none;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;padding:6px 0;text-align:start}
+.su .pan{position:relative;border-radius:1rem;min-height:190px;color:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;text-align:center;padding:16px}
+.su .pan::before,.su .pan::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
+.su .pan::before{width:190px;height:190px;inset-inline-end:-50px;top:-60px}.su .pan::after{width:130px;height:130px;inset-inline-start:-30px;bottom:-50px}
+.su .pan b{font-size:58px;line-height:1;position:relative;z-index:1}.su .pan span{position:relative;z-index:1;font-weight:600;opacity:.92}
+.su .dk{background:var(--su-dk);color:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:20px}
+.su .dk::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(rgba(121,40,202,.55),transparent 65%);inset-inline-end:-70px;bottom:-110px}
+.su .dk h3{margin:0;font-size:19px;color:#fff;position:relative;z-index:1}.su .dk p{margin:0;opacity:.85;line-height:1.7;font-size:13.5px;position:relative;z-index:1}
+.su .dk .more{color:#fff;position:relative;z-index:1}
+.su .barp{border-radius:.9rem;background:var(--su-dk);padding:14px 12px 8px;margin-bottom:14px}
+.su h4{margin:0 0 2px;font-size:15px}.su .sub{color:var(--mut);font-size:12.5px;margin:0 0 10px}
+.su .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+@media(max-width:560px){.su .mini{grid-template-columns:repeat(2,1fr)}}
+.su .mini button{border:0;background:none;font:inherit;color:inherit;text-align:start;padding:0;cursor:pointer}
+.su .mini .l{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--mut)}
+.su .mini .l i{width:22px;height:22px;border-radius:.4rem;display:grid;place-items:center;color:#fff}.su .mini .l i svg{width:12px;height:12px}
+.su .mini b{display:block;font-size:19px;margin:6px 0 4px}
+.su .pb{height:3px;border-radius:3px;background:var(--hl)}.su .pb i{display:block;height:100%;border-radius:3px;background:var(--su-dk)}
+.su .tbl{width:100%;border-collapse:collapse}
+.su .tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:700;text-align:start;padding:8px 10px;border-bottom:1px solid var(--ln)}
+.su .tbl td{padding:10px;border-bottom:1px solid var(--ln);font-size:13px;vertical-align:middle}
+.su .tbl tr:last-child td{border-bottom:0}.su .tbl .nm{display:flex;align-items:center;gap:10px;font-weight:600}
+.su .av{width:32px;height:32px;border-radius:.6rem;background:var(--su-cy);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.su .pc{display:flex;align-items:center;gap:8px;min-width:90px}.su .pc span{font-size:12px;font-weight:700;min-width:34px}.su .pc .pb{flex:1;height:5px}
+.su .tl{position:relative;margin:6px 0 0;padding:0;list-style:none}
+.su .tl li{position:relative;display:flex;gap:12px;padding:0 0 18px;align-items:flex-start}
+.su .tl li:not(:last-child)::before{content:"";position:absolute;inset-inline-start:11px;top:24px;bottom:0;width:2px;background:var(--ln)}
+.su .tl .d{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--sf);color:var(--ac,#2563EB);position:relative;z-index:1}.su .tl .d svg{width:15px;height:15px}
+.su .tl b{display:block;font-size:13px}.su .tl small{display:block;font-size:11px;color:var(--mut);margin-top:1px}
+.su .tl button{border:0;background:none;font:inherit;color:inherit;padding:0;text-align:start;cursor:pointer}
+.su .empty{color:var(--mut);font-size:13px;padding:8px 0}
+.su svg.ch{width:100%;height:auto;display:block}
+.su .refresh{border:0;border-radius:.6rem;padding:8px 14px;background:var(--su-fu);color:#fff;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.su .refresh svg{width:14px;height:14px}
 </style>
 <script>
-/* G74: the administrator's dashboard (Home > Dashboard). Numbers come from one server call (Dash.gs: api_dashAdmin) plus the timetable conflicts the page already has. Every tile opens the place where the thing is done. */
+/* G74: the administrator's dashboard, drawn after the Soft UI Dashboard layout (stat cards with gradient icons, hero cards, bar + line charts, follow-up table, timeline).
+   It also carries what the old "Today" page showed for an administrator (lessons today, absences, the next 7 days), so that page is hidden for him.
+   Data: one server call (Dash.gs: api_dashAdmin, counts only) + what the page already has (timetable, conflicts, Today's loaders). Every card opens the place where the thing is handled. */
 Object.assign(AR, Object.fromEntries(Object.entries({
-  'Dashboard': 'لوحة المتابعة', 'Hello': 'مرحبًا', 'Needs your attention': 'يحتاج انتباهك', 'Everything is in order': 'كل شيء على ما يرام',
+  'Dashboard': 'لوحة المتابعة', 'Home': 'الرئيسية', 'Lessons today': 'حصص اليوم', 'Absent today': 'غائبون اليوم', 'Late assessments': 'تقييمات متأخرة', 'Needs attention': 'يحتاج انتباه',
+  'No school today': 'لا دراسة اليوم', 'waiting for a decision': 'بانتظار القرار', 'of': 'من', 'items': 'بند', 'all clear': 'لا شيء معلّق',
+  'School overview': 'نظرة عامة على المدرسة', 'Today': 'اليوم', 'Open the follow-up': 'افتح المتابعة', 'Read more': 'اقرأ المزيد', 'Open exams': 'افتح الاختبارات',
+  'Next 7 days': 'الأيام السبعة القادمة', 'exam or invigilation sessions': 'جلسات اختبار أو مراقبة', 'Everything is in order': 'كل شيء على ما يرام',
   'Join requests': 'طلبات الانضمام', 'Password reset requests': 'طلبات إعادة كلمة السر', 'Locked accounts': 'حسابات مقفلة', 'Timetable conflicts': 'تعارضات الجدول',
   'Absences waiting for a decision': 'غياب بانتظار القرار', 'New list values waiting': 'قيم قوائم بانتظار الموافقة', 'Results waiting to be shown to parents': 'نتائج بانتظار إظهارها للأهل',
-  'Absent today': 'غائبون اليوم', 'The big picture': 'الصورة العامة', 'Teachers': 'المدرسون', 'Classes': 'الفصول', 'Students': 'الطلاب', 'Active accounts': 'الحسابات النشطة',
-  'Signed in this week': 'سجّلوا دخولًا هذا الأسبوع', 'Still on a personal link': 'ما زالوا على الرابط الشخصي', 'Accounts by role': 'الحسابات حسب الدور',
-  'Exams & grades': 'الاختبارات والدرجات', 'Assessments': 'التقييمات', 'Late (marks not entered)': 'متأخرة (درجات غير مرصودة)', 'Without a date': 'بلا تاريخ',
-  'Backup': 'النسخ الاحتياطي', 'Automatic backup is on': 'النسخ التلقائي مفعّل', 'Automatic backup is off': 'النسخ التلقائي متوقف', 'Last copy': 'آخر نسخة', 'The last backup failed': 'فشلت آخر نسخة',
-  'Quick actions': 'اختصارات', 'Refresh': 'تحديث', 'Open the follow-up': 'افتح المتابعة', 'Open conflicts': 'افتح التعارضات', 'Users & links': 'المستخدمون والروابط', 'Could not load the dashboard.': 'تعذّر تحميل اللوحة.',
-  'admin': 'أدمن', 'coordinator': 'منسق', 'hod': 'رئيس قسم', 'teacher': 'مدرس', 'viewer': 'مشاهد', 'parent': 'ولي أمر', 'student': 'طالب'
+  'Weekly workload': 'الحمل الأسبوعي', 'Assessments dated in each week (4 weeks back, 3 ahead)': 'التقييمات حسب أسبوع الموعد (4 أسابيع للخلف و3 للأمام)',
+  'Accounts': 'الحسابات', 'signed in this week': 'سجّلوا دخولًا هذا الأسبوع', 'Teachers': 'المدرسون', 'Students': 'الطلاب', 'Parents': 'أولياء الأمور', 'Staff': 'الإدارة والمنسقون',
+  'Assessments and absences per week': 'التقييمات والغياب كل أسبوع', 'Assessments': 'التقييمات', 'Absences': 'الغياب', 'Teacher follow-up': 'متابعة المدرسين',
+  'Teacher': 'المدرس', 'Classes': 'الفصول', 'Completed': 'المكتمل', 'Late': 'المتأخر', 'Today & coming up': 'اليوم والقادم', 'Nothing scheduled': 'لا شيء مجدول',
+  'Still on a personal link': 'ما زالوا على الرابط الشخصي', 'accounts': 'حساب', 'Backup': 'النسخ الاحتياطي', 'Automatic backup is on': 'النسخ التلقائي مفعّل', 'Automatic backup is off': 'النسخ التلقائي متوقف', 'The last backup failed': 'فشلت آخر نسخة',
+  'Last copy': 'آخر نسخة', 'Refresh': 'تحديث', 'Could not load the dashboard.': 'تعذّر تحميل اللوحة.', 'Exam duty': 'مراقبة', 'teachers absent today': 'مدرسين غائبين اليوم', 'late assessments': 'تقييمات متأخرة',
+  'admin': 'أدمن', 'coordinator': 'منسق', 'hod': 'رئيس قسم', 'teacher': 'مدرس', 'viewer': 'مشاهد', 'parent': 'ولي أمر', 'student': 'طالب',
+  'Marks are entered on time': 'الدرجات تُرصد في موعدها', 'accounts still use a personal link': 'حسابات ما زالت على الرابط الشخصي'
 }).map(([k, v]) => [k, v])));
-const G74 = { R: null, busy: false, err: false, landed: false };
+const G74 = { R: null, busy: false, err: false, landed: false, tm: 0 };
 async function g74Load() { if (G74.busy) return; G74.busy = true; try { G74.R = await srv('api_dashAdmin'); G74.err = false } catch (e) { G74.err = true } finally { G74.busy = false; if (TAB == 'dash') render() } }
 function g74Go(k) {
   const f = {
     join: () => { TAB = 'us'; HUB.sub = 'join' }, resets: () => { TAB = 'us'; HUB.sub = 'staff' }, locked: () => { TAB = 'us'; HUB.sub = 'staff' },
     conf: () => { return goConflicts('') }, abs: () => { TAB = 'ab' }, values: () => { TAB = 'gr'; GR.sub = 'setup'; G72.tab = 'policy' },
-    pub: () => { TAB = 'gr'; GR.sub = 'monitor' }, late: () => { TAB = 'gr'; GR.sub = 'monitor' }, gr: () => { TAB = 'gr'; GR.sub = 'ass' }, bk: () => { TAB = 'gr'; GR.sub = 'setup'; G72.tab = 'year' }, us: () => { TAB = 'us'; HUB.sub = 'staff' }, tt: () => { TAB = 'tt' }
+    pub: () => { TAB = 'gr'; GR.sub = 'monitor' }, late: () => { TAB = 'gr'; GR.sub = 'monitor' }, gr: () => { TAB = 'gr'; GR.sub = 'ass' }, bk: () => { TAB = 'gr'; GR.sub = 'setup'; G72.tab = 'year' },
+    us: () => { TAB = 'us'; HUB.sub = 'staff' }, tt: () => { TAB = 'tt' }, ct: () => { TAB = TABS.some(x => x[0] == 'ct') ? 'ct' : 'tt' }
   }[k]; if (!f) return; if (f() === undefined) render();
 }
-function g74Tile(k, n, label, kind) { const c = kind || (n ? 'hot' : 'ok'); return `<button class="t ${c}" data-g74="${k}"><b>${n}</b><span>${t(label)}</span></button>` }
+/* ---- small chart helpers (inline SVG, no library) ---- */
+function g74Smooth(p) {      // smooth curve through the points (Catmull-Rom -> cubic Bezier)
+  if (p.length < 2) return '';
+  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c;
+    d += ` C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)},${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)},${(c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`;
+  }
+  return d;
+}
+function g74Line(labels, S1, S2) {
+  const W = 640, H = 250, L = 34, Rr = 26, T = 12, B = 28, mx = Math.max(4, ...S1, ...S2), top = Math.ceil(mx / 4) * 4;
+  const x = i => L + i * (W - L - Rr) / (labels.length - 1), y = v => T + (H - T - B) * (1 - v / top);
+  const P1 = S1.map((v, i) => [x(i), y(v)]), P2 = S2.map((v, i) => [x(i), y(v)]), base = y(0);
+  let g = ''; for (let k = 0; k <= 4; k++) { const v = top * k / 4, yy = y(v); g += `<line x1="${L}" x2="${W - Rr}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".16" stroke-dasharray="4 4"/><text x="${L - 6}" y="${yy + 3}" text-anchor="end" font-size="10" fill="currentColor" opacity=".55">${Math.round(v)}</text>` }
+  g += labels.map((l, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".55">${esc(l)}</text>`).join('');
+  const d1 = g74Smooth(P1), d2 = g74Smooth(P2);
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="chart"><defs><linearGradient id="g74a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff0080" stop-opacity=".28"/><stop offset="1" stop-color="#ff0080" stop-opacity="0"/></linearGradient></defs>${g}<path d="${d1} L${x(labels.length - 1)},${base} L${x(0)},${base} Z" fill="url(#g74a)"/><path d="${d1}" fill="none" stroke="#cb0c9f" stroke-width="3" stroke-linecap="round"/><path d="${d2}" fill="none" stroke="#3a416f" stroke-width="3" stroke-linecap="round"/></svg>`;
+}
+function g74Bars(labels, V) {
+  const W = 560, H = 150, L = 34, mx = Math.max(4, ...V), top = Math.ceil(mx / 4) * 4, n = V.length, step = (W - L - 8) / n;
+  let g = [0, 1, 2].map(k => { const v = top * k / 2, yy = 8 + (H - 30) * (1 - v / top); return `<text x="${L - 8}" y="${yy + 3}" text-anchor="end" font-size="10" fill="#fff">${Math.round(v)}</text>` }).join('');
+  g += V.map((v, i) => { const h = Math.max(3, (H - 30) * v / top), xx = L + i * step + step / 2; return `<rect x="${xx - 3}" y="${H - 22 - h}" width="6" height="${h}" rx="3" fill="#fff"/><text x="${xx}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#fff" opacity=".6">${esc(labels[i])}</text>` }).join('');
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="chart">${g}</svg>`;
+}
 function g74Html() {
   const R = G74.R, k = (S && S.conflicts && S.conflicts.counts) || { error: 0, warning: 0 };
-    let h = `<div class="g74"><div class="hd"><div><h2>${t('Dashboard')}</h2><p class="msg">${R ? esc(R.today) : ''} · ${esc((S && S.set && S.set.year) || '')}</p></div><button class="b" data-g74="refresh">${ic('clock')} ${t('Refresh')}</button></div>`;
-  if (!R) return h + `<p class="msg">${G74.err ? t('Could not load the dashboard.') : t('Loading...')}</p>` + (G74.err ? `<button class="b" data-g74="refresh">${t('Refresh')}</button>` : '') + '</div>';
-  const A = R.attention, conf = (k.error || 0) + (k.warning || 0);
-  const total = A.join + A.resets + A.locked + A.absences + A.values + A.pub + conf;
-  h += `<h3 class="sec">${t('Needs your attention')}</h3>`;
-  if (!total) h += `<p class="good">${t('Everything is in order')}</p>`;
-  h += `<div class="tiles">${g74Tile('join', A.join, 'Join requests')}${g74Tile('resets', A.resets, 'Password reset requests')}${g74Tile('locked', A.locked, 'Locked accounts')}${g74Tile('conf', conf, 'Timetable conflicts', k.error ? 'bad' : conf ? 'hot' : 'ok')}${g74Tile('abs', A.absences, 'Absences waiting for a decision')}${g74Tile('values', A.values, 'New list values waiting')}${g74Tile('pub', A.pub, 'Results waiting to be shown to parents')}${g74Tile('abs', A.absToday, 'Absent today', A.absToday ? 'ac' : 'ok')}</div>`;
-  const P = R.people, roles = Object.entries(P.roles || {}).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...roles.map(x => x[1]));
-  h += `<h3 class="sec">${t('The big picture')}</h3><div class="tiles">${g74Tile('tt', P.teachers, 'Teachers', 'ac')}${g74Tile('tt', P.classes, 'Classes', 'ac')}${g74Tile('gr', P.students, 'Students', 'ac')}${g74Tile('us', P.users, 'Active accounts', 'ac')}${g74Tile('us', P.active7, 'Signed in this week', 'ac')}${g74Tile('us', P.onLink, 'Still on a personal link', P.onLink ? 'hot' : 'ok')}</div>`;
-  if (roles.length) h += `<div class="card" style="margin-top:10px"><b>${t('Accounts by role')}</b><div class="rbs">${roles.map(([r, n]) => `<div class="rb"><span>${esc(t(r))}</span><i style="width:${Math.round(n / mx * 100)}%"></i><b>${n}</b></div>`).join('')}</div></div>`;
-  if (R.grades) h += `<h3 class="sec">${t('Exams & grades')}</h3><div class="tiles">${g74Tile('gr', R.grades.exams, 'Assessments', 'ac')}${g74Tile('late', R.grades.late, 'Late (marks not entered)')}${g74Tile('late', R.grades.noDate, 'Without a date', R.grades.noDate ? 'hot' : 'ok')}</div>`;
-  if (R.backup) { const b = R.backup, bad = b.on && b.ok === false; h += `<h3 class="sec">${t('Backup')}</h3><div class="tiles"><button class="t ${bad ? 'bad' : b.on ? 'ok' : 'hot'}" data-g74="bk"><b class="sm">${t(bad ? 'The last backup failed' : b.on ? 'Automatic backup is on' : 'Automatic backup is off')}</b><span>${t('Last copy')}: ${b.last ? esc(b.last) : '—'}</span></button></div>` }
-  h += `<h3 class="sec">${t('Quick actions')}</h3><div class="acts"><button class="b" data-g74="late">${ic('eye')} ${t('Open the follow-up')}</button><button class="b" data-g74="conf">${ic('alert')} ${t('Open conflicts')}</button><button class="b" data-g74="us">${ic('users')} ${t('Users & links')}</button><button class="b" data-g74="gr">${ic('book')} ${t('Exams & grades')}</button></div></div>`;
+  const now = new Date(), dow = now.getDay(), school = typeof I != 'undefined' && I.days ? I.days.includes(dow) : true;
+  const lessons = (S.lessons || []).filter(l => l.d == dow && l.sl && !l.sl.brk).length;
+  let h = `<div class="su"><div class="top"><div><div class="crumb">${t('Home')} / ${t('Dashboard')}</div><h2>${t('Dashboard')}</h2></div><button class="refresh" data-g74="refresh">${ic('refresh')} ${t('Refresh')}</button></div>`;
+  if (!R) return h + `<div class="c"><p class="empty">${G74.err ? t('Could not load the dashboard.') : t('Loading...')}</p></div></div>`;
+  const A = R.attention, conf = (k.error || 0) + (k.warning || 0), P = R.people;
+  const items = [['join', A.join, 'Join requests'], ['resets', A.resets, 'Password reset requests'], ['locked', A.locked, 'Locked accounts'], ['conf', conf, 'Timetable conflicts'], ['abs', A.absences, 'Absences waiting for a decision'], ['values', A.values, 'New list values waiting'], ['pub', A.pub, 'Results waiting to be shown to parents']];
+  const total = items.reduce((a, x) => a + x[1], 0), lateN = R.grades ? R.grades.late : 0;
+  const stat = (go, label, val, sub, kind, g, ico) => `<button class="c st" data-g74="${go}"><span><small>${t(label)}</small><b>${val}<em class="${kind}">${sub}</em></b></span><i class="gi ${g}">${ic(ico)}</i></button>`;
+  h += `<div class="row r4">${stat('tt', 'Lessons today', school ? lessons : '–', school ? '' : t('No school today'), 'nu', 'g-cy', 'grid')}${stat('abs', 'Absent today', A.absToday, A.absences ? A.absences + ' ' + t('waiting for a decision') : '', A.absences ? 'dn' : 'nu', 'g-or', 'user')}${stat('late', 'Late assessments', lateN, R.grades ? t('of') + ' ' + R.grades.exams : '', lateN ? 'dn' : 'up', 'g-fu', 'book')}${stat(total ? 'conf' : 'tt', 'Needs attention', total, total ? t('items') : t('all clear'), total ? 'dn' : 'up', 'g-li', 'alert')}</div>`;
+  const chips = items.filter(x => x[1]).map(x => `<button class="chip${x[0] == 'conf' && k.error ? ' b' : ''}" data-g74="${x[0]}">${x[1]} · ${t(x[2])}</button>`).join('');
+  const up = typeof tdUpcoming == 'function' ? (() => { try { return tdUpcoming(tdDate(now)) } catch (e) { return [] } })() : [];
+  h += `<div class="row rh"><div class="c hero"><div class="tx"><small>${esc(R.today)} · ${esc((S.set && S.set.year) || '')}</small><h3>${t('School overview')}</h3><p>${total ? t('Needs attention') + ': ' + total + ' ' + t('items') : t('Everything is in order')}</p>${chips ? `<div class="chips">${chips}</div>` : ''}<button class="more" data-g74="late">${t('Open the follow-up')} &rarr;</button></div><div class="pan g-fu"><b>${total}</b><span>${t('Needs attention')}</span></div></div>
+  <div class="c dk"><h3>${t('Next 7 days')}</h3><p>${up.length} ${t('exam or invigilation sessions')}</p><button class="more" data-g74="ct">${t('Open exams')} &rarr;</button></div></div>`;
+  const W = R.weeks || [], lab = W.map(w => w.from), ex = W.map(w => w.exams), ab = W.map(w => w.abs);
+  const roles = P.roles || {}, mx = Math.max(1, P.users || 1), mini = (go, label, n, g, ico) => `<button data-g74="${go}"><span class="l"><i class="${g}">${ic(ico)}</i>${t(label)}</span><b>${n}</b><div class="pb"><i style="width:${Math.min(100, Math.round(n / mx * 100))}%"></i></div></button>`;
+  const staff = (roles.admin || 0) + (roles.coordinator || 0) + (roles.hod || 0) + (roles.viewer || 0);
+  h += `<div class="row rc"><div class="c"><div class="barp">${g74Bars(lab, ex)}</div><h4>${t('Weekly workload')}</h4><p class="sub">${t('Assessments dated in each week (4 weeks back, 3 ahead)')}</p><div class="mini">${mini('us', 'Teachers', roles.teacher || 0, 'g-fu', 'user')}${mini('gr', 'Students', P.students, 'g-cy', 'users')}${mini('us', 'Parents', roles.parent || 0, 'g-li', 'users')}${mini('us', 'Staff', staff, 'g-or', 'gear')}</div></div>
+  <div class="c"><h4>${t('Assessments and absences per week')}</h4><p class="sub"><span style="color:#cb0c9f">&#9679;</span> ${t('Assessments')} &nbsp; <span style="color:#3a416f">&#9679;</span> ${t('Absences')} &nbsp;·&nbsp; ${P.active7} ${t('of')} ${P.users} ${t('signed in this week')}</p>${W.length > 1 ? g74Line(lab, ex, ab) : ''}</div></div>`;
+  const rows = (R.teachers || []).map(x => { const pc = x.due ? Math.round(x.complete / x.due * 100) : 100, col = x.late ? 'var(--su-or)' : 'var(--su-li)', ini = String(x.name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase(); return `<tr><td><div class="nm"><span class="av">${esc(ini)}</span>${esc(x.name)}</div></td><td>${x.classes}</td><td>${x.exams}</td><td>${x.late ? `<b style="color:var(--su-bad)">${x.late}</b>` : '0'}</td><td><div class="pc"><span>${pc}%</span><div class="pb"><i style="width:${pc}%;background:${col}"></i></div></div></td></tr>` }).join('');
+  const tl = [];
+  if (A.absToday) tl.push(['user', '#ea580c', A.absToday + ' ' + t('teachers absent today'), t('Today'), 'abs']);
+  up.slice(0, 4).forEach(u => tl.push(['clock', '#2152ff', u.title || '', (u.date || '').slice(5) + ' ' + (u.start || '') + (u.where ? ' · ' + u.where : ''), 'ct']));
+  if (A.join) tl.push(['users', '#7928ca', A.join + ' ' + t('Join requests'), t('Today'), 'join']);
+  if (lateN) tl.push(['book', '#cb0c9f', lateN + ' ' + t('late assessments'), t('Today'), 'late']);
+  if (P.onLink) tl.push(['link', '#8392ab', P.onLink + ' ' + t('accounts still use a personal link'), '', 'us']);
+  if (R.backup) tl.push(['down', R.backup.on && R.backup.ok !== false ? '#17ad37' : '#ea0606', t(R.backup.on ? (R.backup.ok === false ? 'The last backup failed' : 'Automatic backup is on') : 'Automatic backup is off'), t('Last copy') + ': ' + (R.backup.last || '—'), 'bk']);
+  h += `<div class="row rt"><div class="c"><h4>${t('Teacher follow-up')}</h4><p class="sub">${t('Late')}: ${lateN} · ${t('Assessments')}: ${R.grades ? R.grades.exams : 0}</p><div style="overflow:auto"><table class="tbl"><thead><tr><th>${t('Teacher')}</th><th>${t('Classes')}</th><th>${t('Assessments')}</th><th>${t('Late')}</th><th>${t('Completed')}</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="empty">${t('Marks are entered on time')}</td></tr>`}</tbody></table></div></div>
+  <div class="c"><h4>${t('Today & coming up')}</h4><p class="sub">${tl.length} ${t('items')}</p>${tl.length ? `<ul class="tl">${tl.map(x => `<li><span class="d" style="color:${x[1]}">${ic(x[0])}</span><button data-g74="${x[4]}"><b>${esc(x[2])}</b><small>${esc(x[3])}</small></button></li>`).join('')}</ul>` : `<p class="empty">${t('Nothing scheduled')}</p>`}</div></div></div>`;
   return h;
 }
 const _r74 = render;
 render = function () {
-  if (!G74.landed && S && S.role === 'admin' && typeof TABS != 'undefined') { G74.landed = true; if (!TABS.some(x => x[0] == 'dash')) { TABS.splice(0, 0, ['dash', 'Dashboard', 'grid']); const home = G41.find(g => g[0] == 'home'); if (home && !home[3].includes('dash')) home[3].unshift('dash') } if (TAB == 'tt' || TAB == 'td') TAB = 'dash' }
+  if (!G74.landed && !window.G74_OFF && S && S.role === 'admin' && typeof TABS != 'undefined') {
+    G74.landed = true;
+    if (!TABS.some(x => x[0] == 'dash')) TABS.splice(0, 0, ['dash', 'Dashboard', 'grid']);
+    const home = G41.find(g => g[0] == 'home'); if (home) { if (!home[3].includes('dash')) home[3].unshift('dash'); home[3] = home[3].filter(x => x != 'td') }   // Today is part of the dashboard for the administrator
+    const i = TABS.findIndex(x => x[0] == 'td'); if (i >= 0) TABS.splice(i, 1);
+    if (TAB == 'tt' || TAB == 'td') TAB = 'dash'
+  }
   if (TAB != 'dash') return _r74.apply(this, arguments);
   let r; TAB = 'td'; try { r = _r74.apply(this, arguments) } finally { TAB = 'dash' }
   try {
+    if (typeof tdLoad == 'function') { tdLoad(); clearTimeout(G74.tm); G74.tm = setTimeout(() => { if (TAB == 'dash') render() }, 2000) }
     document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === 'dash'));
     if (typeof g41Nav == 'function') g41Nav();
     const v = document.getElementById('v'); if (v) { if (!G74.R && !G74.err) g74Load(); v.innerHTML = g74Html() }
