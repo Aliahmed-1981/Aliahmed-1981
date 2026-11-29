@@ -10221,7 +10221,7 @@ const G72 = { tab: (() => { try { return localStorage.getItem('g72tab') || 'basi
 const G72_TABS = [['basics', 'Basics'], ['groups', 'Groups & electives'], ['policy', 'Policies & checks'], ['exams', 'Exam creation'], ['year', 'Year & backup']];
 function g72Of(c) {
   const h = ((c.querySelector('h3') || {}).textContent || '').trim(), cl = c.className || '';
-  if (/g69/.test(cl) || /نسخ احتياطي|backup/i.test(h) || /سنة دراسية جديدة|new (school )?year/i.test(h)) return 'year';
+  if (/g69|g73/.test(cl) || /نسخ احتياطي|backup/i.test(h) || /سنة دراسية جديدة|new (school )?year/i.test(h)) return 'year';
   if (/g66|g67/.test(cl) || /فحص حسابات|account check|teacher accounts/i.test(h)) return 'policy';
   if (/g70/.test(cl) || /مجموعات التدريس|teaching groups|مجموعات داخل الفصل|groups inside|الإجبارية والاختيارية|compulsory|elective/i.test(h)) return 'groups';
   if (/g68/.test(cl) || /دفعة واحدة|at once|all classes/i.test(h)) return 'exams';
@@ -10266,6 +10266,62 @@ document.addEventListener('click', async e => {
 });
 setTimeout(g72Join, 1500);
 (function () { let tm = 0; const go = () => { clearTimeout(tm); tm = setTimeout(() => { try { g72Enhance() } catch (x) { } }, 60) }; new MutationObserver(go).observe(document.body, { childList: true, subtree: true }); go() })();
+</script>
+
+<style id="g73css">
+.g73 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:8px 0}
+.g73 .grid label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+.g73 .grid input,.g73 .grid select{min-height:40px;font:inherit}
+.g73 .st{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.g73 .st.on{background:#e3f1e6;color:#1e5b2d}.g73 .st.off{background:#eef0f2;color:#555}.g73 .st.bad{background:#fde4e2;color:#8a1c14}
+.g73 .fl{margin:8px 0;max-height:240px;overflow:auto}.g73 .fl a{display:block;padding:6px 4px;min-height:32px}
+</style>
+<script>
+/* G73: automatic backup of the whole spreadsheet to the owner's Google Drive (server: Backup.gs). Administrator only. */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Automatic backup': 'النسخ الاحتياطي التلقائي', 'Automatic backup to Google Drive': 'نسخ احتياطي تلقائي إلى Google Drive',
+  'A full copy of the whole spreadsheet is saved every day into the Drive folder "SOP Backups" of the account that owns the script. Only that account can open the copies. The newest ones are kept; older ones go to the Drive trash.': 'تُحفظ كل يوم نسخة كاملة من الجدول كله في مجلد "SOP Backups" على Drive الخاص بحساب مالك السكربت. لا يفتح النسخ غيره. تبقى أحدث النسخ، والأقدم تذهب لسلة محذوفات Drive.',
+  'Daily backup': 'نسخ يومي', 'On': 'مفعّل', 'Off': 'متوقف', 'Time (hour of the day)': 'الساعة (من اليوم)', 'Copies to keep': 'عدد النسخ المحفوظة',
+  'Save settings': 'حفظ الإعدادات', 'Back up now': 'انسخ الآن', 'Last copy': 'آخر نسخة', 'No copy yet': 'لا توجد نسخة بعد', 'Copies on Drive': 'النسخ على Drive',
+  'Saved. The daily backup is on.': 'تم الحفظ. النسخ اليومي مفعّل.', 'Saved. The daily backup is off.': 'تم الحفظ. النسخ اليومي متوقف.', 'Copy made': 'تم عمل النسخة',
+  'Last run failed': 'فشلت آخر محاولة', 'Daily trigger is not set': 'المنبّه اليومي غير مضبوط',
+  'First time only: open the Apps Script editor, choose the function bk_authorize and press Run, then allow Drive access. After that, press Save settings here.': 'أول مرة فقط: افتح محرر Apps Script، اختر الدالة bk_authorize واضغط تشغيل ثم وافق على الوصول إلى Drive. بعدها اضغط «حفظ الإعدادات» هنا.',
+  'Could not reach the backup service. Is Backup.gs installed on the server?': 'تعذّر الوصول لخدمة النسخ. هل ملف Backup.gs مرفوع على الخادم؟'
+}).map(([k, v]) => [k, v])));
+const G73 = { R: null, busy: false, err: '', f: null };
+async function g73Load() { if (G73.busy) return; G73.busy = true; try { G73.R = await srv('api_bkStatus'); G73.err = ''; G73.f = null } catch (e) { G73.err = 'x'; G73.R = G73.R || { files: [], missing: true } } finally { G73.busy = false; render() } }
+function g73Card() {
+  const R = G73.R;
+  if (!R) { g73Load(); return `<div class="card g73"><h3>${ic('down')} ${t('Automatic backup')}</h3><p class="msg">${t('Loading...')}</p></div>` }
+  const F = G73.f || { on: R.on, keep: R.keep, hour: R.hour };
+  const dt = ms => { try { return new Date(ms).toLocaleString() } catch (e) { return '' } };
+  const bad = R.err || (R.lastOk === false && R.lastErr) || R.missing;
+  const hint = R.err || R.lastOk === false || (R.on && R.trigger === false) ? `<p class="msg">${t('First time only: open the Apps Script editor, choose the function bk_authorize and press Run, then allow Drive access. After that, press Save settings here.')}</p>` : '';
+  return `<div class="card g73"><h3>${ic('down')} ${t('Automatic backup to Google Drive')} <span class="st ${R.on ? 'on' : 'off'}">${t(R.on ? 'On' : 'Off')}</span></h3>
+<p class="msg">${t('A full copy of the whole spreadsheet is saved every day into the Drive folder "SOP Backups" of the account that owns the script. Only that account can open the copies. The newest ones are kept; older ones go to the Drive trash.')}</p>
+${R.missing ? `<p class="msg"><span class="st bad">!</span> ${t('Could not reach the backup service. Is Backup.gs installed on the server?')}</p>` : ''}
+${R.lastOk === false && R.lastErr ? `<p class="msg"><span class="st bad">${t('Last run failed')}</span> ${esc(R.lastErr)}</p>` : ''}${R.err ? `<p class="msg"><span class="st bad">!</span> ${esc(R.err)}</p>` : ''}${R.on && R.trigger === false ? `<p class="msg"><span class="st bad">${t('Daily trigger is not set')}</span></p>` : ''}${hint}
+<div class="grid"><label>${t('Daily backup')}<select data-g73f="on"><option value="1"${F.on ? ' selected' : ''}>${t('On')}</option><option value="0"${F.on ? '' : ' selected'}>${t('Off')}</option></select></label>
+<label>${t('Time (hour of the day)')}<select data-g73f="hour">${Array.from({ length: 24 }, (_, h) => `<option value="${h}"${+F.hour == h ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></label>
+<label>${t('Copies to keep')}<input type="number" min="3" max="60" data-g73f="keep" value="${esc(String(F.keep))}"></label></div>
+<div class="row"><button class="b pri" data-g73a="save"${G73.busy ? ' disabled' : ''}>${ic('check')} ${t('Save settings')}</button><button class="b" data-g73a="now"${G73.busy ? ' disabled' : ''}>${ic('down')} ${t('Back up now')}</button></div>
+<p class="msg">${t('Last copy')}: <b>${R.last ? esc(R.last) : t('No copy yet')}</b></p>
+${R.files && R.files.length ? `<h4 style="margin:10px 0 2px">${t('Copies on Drive')} (${R.files.length})</h4><div class="fl">${R.files.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)} <small class="msg">${dt(f.at)}</small></a>`).join('')}</div>` : ''}</div>`;
+}
+const _g61s73 = g61Setup;
+g61Setup = function () { return _g61s73() + (S && S.role == 'admin' && GR.D && GR.D.mgr ? g73Card() : '') };
+document.addEventListener('input', e => { const x = e.target; if (!x.dataset || x.dataset.g73f === undefined || !G73.R) return; G73.f = G73.f || { on: G73.R.on, keep: G73.R.keep, hour: G73.R.hour }; G73.f[x.dataset.g73f] = x.dataset.g73f == 'on' ? x.value == '1' : x.value });
+document.addEventListener('change', e => { const x = e.target; if (x.dataset && x.dataset.g73f !== undefined && G73.R) { G73.f = G73.f || { on: G73.R.on, keep: G73.R.keep, hour: G73.R.hour }; G73.f[x.dataset.g73f] = x.dataset.g73f == 'on' ? x.value == '1' : x.value } });
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g73a]'); if (!b || !G73.R) return;
+  const F = G73.f || { on: G73.R.on, keep: G73.R.keep, hour: G73.R.hour };
+  try {
+    G73.busy = true; render();
+    if (b.dataset.g73a == 'save') { G73.R = await srv('api_bkSave', { on: !!F.on, keep: +F.keep, hour: +F.hour }); toast(t(G73.R.on ? 'Saved. The daily backup is on.' : 'Saved. The daily backup is off.')) }
+    else { G73.R = await srv('api_bkNow'); toast(t('Copy made') + ': ' + ((G73.R.made || {}).name || '')) }
+    G73.f = null;
+  } catch (x) { toast(String((x && x.message) || x)) } finally { G73.busy = false; render() }
+});
 </script>
 
 <script>
