@@ -11177,6 +11177,29 @@ document.addEventListener('click', e => {
 </style>
 
 <script>
+/* ---------- G81: the centred "Saving..." / "Loading..." screen belongs to what the person just asked for.
+   A server call shows it only if (a) the person pressed/typed/changed something in the last 4 seconds, (b) it is the first boot, or (c) a screen holds it on purpose (UX.hl).
+   Everything else (timers, message polling, refreshes after a render) runs silently. ---------- */
+UX.gest = 0; UX.fgN = 0;
+['pointerdown', 'keydown', 'change', 'submit', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { UX.gest = Date.now() }, true));
+const _show81 = UX.show;
+UX.show = function (txt) {
+  if (txt === '​') return;
+  if (UX.fgN <= 0 && UX.hl <= 0 && (txt === t('Saving...') || txt === t('Loading...') || txt === 'Saving...' || txt === 'Loading...')) return;
+  return _show81.apply(this, arguments);
+};
+const _srv81 = srv;
+srv = function (fn) {
+  const bg = /^api_(msg|notif)/.test(String(fn)),
+    fg = !bg && (UX.hl > 0 || fn == 'api_boot' || Date.now() - UX.gest < 4000);
+  if (fg) UX.fgN++;
+  let p; try { p = _srv81.apply(this, arguments) } catch (e) { if (fg) UX.fgN--; throw e }
+  if (fg) { const d = () => { UX.fgN-- }; Promise.resolve(p).then(d, d) }
+  return p;
+};
+</script>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 </body></html>
