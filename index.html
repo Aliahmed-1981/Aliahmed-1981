@@ -10506,6 +10506,476 @@ document.addEventListener('click', e => {
 });
 </script>
 
+<style id="g75css">
+/* G75: Soft UI look for the top bar, the page tabs and the second-level tabs (colours/shape only; behaviour untouched).
+   Switch off with  html.su-on  removed (window.G75_OFF=1 or localStorage su=off). Dark mode keeps the app's own colour tokens. */
+:root.su-on{--su-fu:linear-gradient(310deg,#7928ca,#ff0080);--su-cy:linear-gradient(310deg,#2152ff,#21d4fd);--su-li:linear-gradient(310deg,#17ad37,#98ec2d);--su-or:linear-gradient(310deg,#f53939,#fbcf33);--su-dk:linear-gradient(310deg,#141727,#3a416f);--su-sh:0 20px 27px 0 rgba(0,0,0,.05);--su-sh2:0 4px 7px -1px rgba(0,0,0,.11),0 2px 4px -1px rgba(0,0,0,.07)}
+:root.su-on header,:root.su-on[data-look] header{background:var(--su-dk);box-shadow:var(--su-sh2)}
+:root.su-on .pill,:root.su-on #g41nav .g41b{border-radius:.75rem;box-shadow:var(--su-sh)}
+:root.su-on .pill.on,:root.su-on #g41nav .g41b.on{background:var(--su-dk);color:#fff;box-shadow:var(--su-sh2)}
+:root.su-on[data-look] nav.tabs .pill .ic,:root.su-on #g41nav .g41b .ic{border-radius:.5rem;color:#fff}
+:root.su-on[data-look] nav.tabs .pill:nth-child(4n+1) .ic,:root.su-on #g41nav .g41b:nth-child(5n+1) .ic{background:var(--su-fu);color:#fff}
+:root.su-on[data-look] nav.tabs .pill:nth-child(4n+2) .ic,:root.su-on #g41nav .g41b:nth-child(5n+2) .ic{background:var(--su-cy);color:#fff}
+:root.su-on[data-look] nav.tabs .pill:nth-child(4n+3) .ic,:root.su-on #g41nav .g41b:nth-child(5n+3) .ic{background:var(--su-li);color:#fff}
+:root.su-on[data-look] nav.tabs .pill:nth-child(4n) .ic,:root.su-on #g41nav .g41b:nth-child(5n+4) .ic{background:var(--su-or);color:#fff}
+:root.su-on #g41nav .g41b:nth-child(5n) .ic{background:var(--su-dk);color:#fff}
+:root.su-on[data-look] nav.tabs .pill.on .ic,:root.su-on #g41nav .g41b.on .ic{background:rgba(255,255,255,.22);color:#fff}
+:root.su-on #g41nav .g41s,:root.su-on .g72tabs{border-radius:.75rem;box-shadow:var(--su-sh)}
+:root.su-on #g41nav .g41c,:root.su-on .g72tabs button{border-radius:.5rem}
+:root.su-on #g41nav .g41c.on,:root.su-on .g72tabs button.on{background:var(--su-dk);color:#fff;box-shadow:var(--su-sh2)}
+:root.su-on #g41nav .g41s{animation:none}
+:root.su-on .card,:root.su-on .kpi{border-radius:1rem;box-shadow:var(--su-sh)}
+/* phase 2: buttons, fields, tables, pills (colours / radius / shadow only; the timetable sheets .tt stay as the PDFs) */
+:root.su-on button.b{border-radius:.5rem;border-color:transparent;box-shadow:var(--su-sh2)}
+:root.su-on button.b:hover{box-shadow:0 8px 15px -3px rgba(0,0,0,.14)}
+:root.su-on button.pri{background:var(--su-fu);border-color:transparent;color:#fff}
+:root.su-on button.pri:hover{filter:brightness(1.07);background:var(--su-fu)}
+:root.su-on select,:root.su-on input[type=text],:root.su-on input[type=number],:root.su-on input[type=time],:root.su-on input[type=email],:root.su-on input[type=password],:root.su-on input:not([type]),:root.su-on textarea{border-radius:.5rem}
+:root.su-on select:focus,:root.su-on input:focus,:root.su-on textarea:focus{outline:0;border-color:#e293d3;box-shadow:0 0 0 2px rgba(203,12,159,.15)}
+:root.su-on .seg{border-radius:.5rem;border-color:transparent;box-shadow:var(--su-sh)}
+:root.su-on table.ed th,:root.su-on .g61t th,:root.su-on .tw th{font-size:11px;letter-spacing:.04em;color:var(--mut);font-weight:700}
+:root.su-on .tag{border-radius:.5rem}
+:root.su-on .kpi i{border-radius:.6rem;box-shadow:var(--su-sh2)}
+</style>
+<script>
+(function () { let off = !!window.G75_OFF; try { off = off || localStorage.getItem('su') == 'off' } catch (e) { } if (!off) document.documentElement.classList.add('su-on') })();
+</script>
+
+<script>
+/* G76: the teacher's own dashboard (Soft UI, same look as G74). Only what belongs to him: his lessons, his marks still to enter, his duties.
+   Nothing new on the server: timetable (already in the page), api_grBoot todo (his own), Today's duty loader. Replaces the "Today" page for a teacher. */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Dashboard': 'لوحة المتابعة', 'My lessons today': 'حصصي اليوم', 'Next lesson': 'الحصة القادمة', 'Waiting for your marks': 'ينتظر رصدك', 'Marks due now': 'درجات مستحقة الآن',
+  'My week': 'أسبوعي', 'Lessons in each day of my timetable': 'حصصي في كل يوم من الجدول', 'My classes': 'فصولي', 'My subjects': 'موادي', 'Lessons a week': 'حصة أسبوعيًا', 'Still to enter': 'متبقٍ للرصد',
+  'Hello': 'مرحبًا', 'No more lessons today': 'لا حصص أخرى اليوم', 'Open the timetables': 'افتح الجداول', 'Open my assessments': 'افتح تقييماتي', 'Enter marks': 'ارصد الدرجات',
+  'Today': 'اليوم', 'Coming up': 'قريبًا', 'Nothing scheduled in the next 7 days.': 'لا شيء مجدول في الأيام السبعة القادمة.', 'No lessons today.': 'لا حصص اليوم.', 'Enjoy the weekend': 'إجازة سعيدة',
+  'All your marks are entered': 'كل درجاتك مرصودة', 'Class': 'الفصل', 'Subject': 'المادة', 'Name': 'الاسم', 'Date': 'التاريخ', 'Missing': 'الناقص', 'Status': 'الحالة',
+  'Due: enter the marks': 'مستحق: ارصد الدرجات', 'Upcoming': 'قادم', 'No date yet': 'بلا تاريخ', 'Refresh': 'تحديث', 'items': 'بند', 'of': 'من', 'Next 7 days': 'الأيام السبعة القادمة', 'Exam duty': 'مراقبة'
+}).map(([k, v]) => [k, v])));
+const G76 = { todo: null, busy: false, landed: false, tm: 0, n: 0, sig: '' };
+const g76On = () => !window.G76_OFF && !!S && S.role === 'teacher' && (S.myTids || []).length > 0;
+const g76Todo = () => (GR && GR.D && !GR.D.mgr && GR.D.todo) || G76.todo;
+const g76Sig = () => [!!g76Todo(), !!(DU && DU.D)].join();
+function g76Paint() {
+  if (TAB != 'tdash') return; const v = document.getElementById('v'); if (!v) return;
+  const y = window.scrollY; G76.sig = g76Sig(); v.innerHTML = g76Html(); window.scrollTo(0, y);
+}
+async function g76Load() { if (G76.busy) return; G76.busy = true; try { const b = await srv('api_grBoot'); G76.todo = b.todo || [] } catch (e) { G76.todo = G76.todo || [] } finally { G76.busy = false; g76Paint() } }
+function g76Go(k) {
+  if (k == 'tt') TAB = 'tt'; else if (k == 'du') TAB = TABS.some(x => x[0] == 'du') ? 'du' : 'tt';
+  else if (k == 'gr') { TAB = 'gr'; GR.sub = 'ass'; GR.cur = null }
+  else if (k.startsWith('open:')) {
+    const key = k.slice(5); TAB = 'gr'; GR.sub = 'ass'; GR.cur = null; render();
+    let n = 0; const go = () => { const b = document.querySelector('[data-g68o="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]'); if (b) b.click(); else if (++n < 15) setTimeout(go, 300) }; setTimeout(go, 300); return;
+  } else return;
+  render();
+}
+function g76Html() {
+  const my = S.myTids || [], now = new Date(), dow = now.getDay(), ds = tdDate(now), school = I.days.includes(dow), nowMin = now.getHours() * 60 + now.getMinutes();
+  const mine = l => l.sl && !l.sl.brk && l.t.some(x => my.includes(x));
+  const all = S.lessons.filter(mine), L = all.filter(l => l.d == dow).sort((a, b) => a.sl.s - b.sl.s);
+  const next = school ? L.find(l => l.sl.e > nowMin) : null;
+  const TD0 = g76Todo(), todo = TD0 || [], due = todo.filter(x => x.state == 'due'), up = (() => { try { return typeof tdUpcoming == 'function' ? tdUpcoming(ds) : [] } catch (e) { return [] } })();
+  const name = (typeof PROF != 'undefined' && PROF && PROF.name) || '';
+  const stat = (go, label, val, sub, kind, g, ico) => `<button class="c st" data-g76="${go}"><span><small>${t(label)}</small><b>${val}<em class="${kind}">${sub}</em></b></span><i class="gi ${g}">${ic(ico)}</i></button>`;
+  let h = `<div class="su"><div class="top"><div><div class="crumb">${t('Home')} / ${t('Dashboard')}</div><h2>${t('Hello')}${name ? ' ' + esc(name) : ''}</h2></div><button class="refresh" data-g76="refresh">${ic('refresh')} ${t('Refresh')}</button></div>`;
+  h += `<div class="row r4">${stat('tt', 'My lessons today', school ? L.length : '–', school ? '' : t('No school today'), 'nu', 'g-cy', 'grid')}${stat('tt', 'Next lesson', next ? pt(next.sl.s) : '–', next ? esc(next.c) : (school && L.length ? t('No more lessons today') : ''), 'nu', 'g-li', 'clock')}${stat('gr', 'Waiting for your marks', TD0 ? todo.length : '…', TD0 && due.length ? due.length + ' ' + t('Marks due now') : '', due.length ? 'dn' : 'up', 'g-fu', 'book')}${stat('du', 'Next 7 days', up.length, up.length ? t('Exam duty') : '', 'nu', 'g-or', 'user')}</div>`;
+  h += `<div class="row rh"><div class="c hero"><div class="tx"><small>${esc(ds)} · ${esc((S.set && S.set.year) || '')}</small><h3>${next ? esc(next.s) + ' · ' + esc(next.c) : t(school ? 'No more lessons today' : 'Enjoy the weekend')}</h3><p>${next ? pt(next.sl.s) + '–' + pt(next.sl.e) + (next.r ? ' · ' + esc(next.r) : '') : ''}</p><button class="more" data-g76="tt">${t('Open the timetables')} &rarr;</button></div><div class="pan g-fu"><b>${TD0 ? due.length : '…'}</b><span>${t('Marks due now')}</span></div></div>
+  <div class="c dk"><h3>${t('Waiting for your marks')}</h3><p>${TD0 ? (todo.length ? todo.length + ' · ' + t('Still to enter') : t('All your marks are entered')) : ''}</p><button class="more" data-g76="gr">${t('Open my assessments')} &rarr;</button></div></div>`;
+  const days = I.days, per = days.map(d => all.filter(l => l.d == d).length), cls = new Set(all.map(l => l.c)).size, subs = new Set(all.map(l => l.s)).size;
+  const mini = (label, n, g, ico) => `<div><span class="l"><i class="${g}">${ic(ico)}</i>${t(label)}</span><b>${n}</b><div class="pb"><i style="width:${Math.min(100, n * 8)}%"></i></div></div>`;
+  const tl = [];
+  L.forEach(l => tl.push(['clock', l.sl.e <= nowMin ? '#8392ab' : '#2152ff', esc(l.s) + ' · ' + esc(l.c), pt(l.sl.s) + '–' + pt(l.sl.e) + (l.r ? ' · ' + esc(l.r) : '')]));
+  h += `<div class="row rc"><div class="c"><div class="barp">${days.length ? g74Bars(days.map(d => dayName(d).slice(0, 3)), per) : ''}</div><h4>${t('My week')}</h4><p class="sub">${t('Lessons in each day of my timetable')}</p><div class="mini">${mini('My classes', cls, 'g-fu', 'grid')}${mini('My subjects', subs, 'g-cy', 'book')}${mini('Lessons a week', all.length, 'g-li', 'clock')}${mini('Still to enter', TD0 ? todo.length : 0, 'g-or', 'alert')}</div></div>
+  <div class="c"><h4>${t('Today')}</h4><p class="sub">${L.length} ${t('items')}</p>${tl.length ? `<ul class="tl">${tl.map(x => `<li><span class="d" style="color:${x[1]}">${ic(x[0])}</span><div><b>${x[2]}</b><small>${x[3]}</small></div></li>`).join('')}</ul>` : `<p class="empty">${t(school ? 'No lessons today.' : 'Enjoy the weekend')}</p>`}</div></div>`;
+  const st = { due: t('Due: enter the marks'), soon: t('Upcoming'), nodate: t('No date yet') };
+  const rows = todo.slice(0, 10).map(x => `<tr><td>${esc(x.cls)}</td><td>${esc(x.subject)}</td><td>${esc(x.name)}</td><td>${esc(x.date || '')}</td><td>${x.missing}/${x.total}</td><td><b style="color:${x.state == 'due' ? 'var(--su-bad)' : 'inherit'}">${st[x.state] || ''}</b></td><td><button class="chip" data-g76="open:${esc(x.key)}">${t('Enter marks')}</button></td></tr>`).join('');
+  h += `<div class="row rt"><div class="c"><h4>${t('Waiting for your marks')}</h4><p class="sub">${TD0 ? todo.length : '…'}</p><div style="overflow:auto"><table class="tbl"><thead><tr><th>${t('Class')}</th><th>${t('Subject')}</th><th>${t('Name')}</th><th>${t('Date')}</th><th>${t('Missing')}</th><th>${t('Status')}</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="empty">${TD0 ? t('All your marks are entered') : t('Loading...')}</td></tr>`}</tbody></table></div></div>
+  <div class="c"><h4>${t('Coming up')}</h4><p class="sub">${t('Next 7 days')}</p>${up.length ? `<ul class="tl">${up.slice(0, 6).map(u => `<li><span class="d" style="color:#7928ca">${ic('user')}</span><div><b>${esc(u.title || '')}</b><small>${esc(u.date.slice(5))} ${esc(u.start || '')}${u.where ? ' · ' + esc(u.where) : ''}</small></div></li>`).join('')}</ul>` : `<p class="empty">${t('Nothing scheduled in the next 7 days.')}</p>`}</div></div></div>`;
+  return h;
+}
+const _r76 = render;
+render = function () {
+  if (!G76.landed && g76On() && typeof TABS != 'undefined') {
+    G76.landed = true;
+    const i = TABS.findIndex(x => x[0] == 'td'); if (i >= 0) TABS[i] = ['tdash', 'Dashboard', 'grid']; else if (!TABS.some(x => x[0] == 'tdash')) TABS.unshift(['tdash', 'Dashboard', 'grid']);
+    const home = G41.find(g => g[0] == 'home'); if (home) home[3] = home[3].map(x => x == 'td' ? 'tdash' : x);
+    if (TAB == 'tt' || TAB == 'td') TAB = 'tdash'
+  }
+  if (TAB != 'tdash') return _r76.apply(this, arguments);
+  let r; TAB = 'td'; try { r = _r76.apply(this, arguments) } finally { TAB = 'tdash' }
+  try {
+    if (typeof tdLoad == 'function') { tdLoad(); clearTimeout(G76.tm); G76.n = 0; const tick = () => { if (TAB != 'tdash' || ++G76.n > 6) return; if (g76Sig() != G76.sig) g76Paint(); G76.tm = setTimeout(tick, 1200) }; G76.tm = setTimeout(tick, 1200) }
+    document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === 'tdash'));
+    if (typeof g41Nav == 'function') g41Nav();
+    const v = document.getElementById('v'); if (v) { if (!G76.todo && !(GR && GR.D && GR.D.todo)) g76Load(); G76.sig = g76Sig(); v.innerHTML = g76Html() }
+  } catch (x) { console.error(x) }
+  return r;
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g76]'); if (!b) return;
+  if (b.dataset.g76 == 'refresh') { G76.todo = null; if (GR && GR.D) GR.D.todo = undefined; render(); return }
+  g76Go(b.dataset.g76);
+});
+</script>
+
+<script>
+/* G77: dashboard of a head of department / coordinator (Soft UI, same look as G74/G76). Everything comes from api_grMonitor, which the server already limits
+   to his own scope (HOD: his department's teachers; coordinator: his classes), so nothing outside his scope can appear here. No server change. Replaces "Today" for him. */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Teachers in my scope': 'مدرسو نطاقي', 'Assessments': 'التقييمات', 'Late assessments': 'تقييمات متأخرة', 'Marks missing': 'درجات ناقصة', 'Follow-up of my scope': 'متابعة نطاقي',
+  'Worst delay': 'أطول تأخير', 'days late': 'يوم تأخير', 'Open the follow-up': 'افتح المتابعة', 'Open exams': 'افتح الاختبارات', 'Results waiting for your decision': 'نتائج بانتظار قرارك',
+  'Assessments per teacher': 'التقييمات لكل مدرس', 'Only the teachers of your department and the classes you follow': 'مدرسو قسمك وفصولك فقط', 'Teacher follow-up': 'متابعة المدرسين',
+  'Teacher': 'المدرس', 'Classes': 'الفصول', 'Late': 'المتأخر', 'Completed': 'المكتمل', 'Late now': 'متأخر الآن', 'Nothing is late': 'لا شيء متأخر', 'Marks are entered on time': 'الدرجات تُرصد في موعدها',
+  'My lessons today': 'حصصي اليوم', 'Hello': 'مرحبًا', 'Dashboard': 'لوحة المتابعة', 'Refresh': 'تحديث', 'items': 'بند', 'Today': 'اليوم', 'Loading...': 'جارٍ التحميل...', 'Could not load the dashboard.': 'تعذّر تحميل اللوحة.',
+  'Head of department': 'رئيس قسم', 'Coordinator': 'منسق', 'No access to the follow-up report': 'لا صلاحية لتقرير المتابعة'
+}).map(([k, v]) => [k, v])));
+const G77 = { R: null, busy: false, err: false, landed: false, tm: 0, n: 0, sig: '' };
+const g77On = () => !window.G77_OFF && !!S && (S.role === 'hod' || S.role === 'coordinator');
+const g77Sig = () => [!!G77.R, G77.err].join();
+function g77Paint() {
+  if (TAB != 'sdash') return; const v = document.getElementById('v'); if (!v) return;
+  const y = window.scrollY; G77.sig = g77Sig(); v.innerHTML = g77Html(); window.scrollTo(0, y);
+}
+async function g77Load() { if (G77.busy) return; G77.busy = true; try { G77.R = await srv('api_grMonitor', ''); G77.err = false } catch (e) { G77.err = true } finally { G77.busy = false; g77Paint() } }
+function g77Go(k) {
+  if (k == 'tt') TAB = 'tt'; else if (k == 'ct') TAB = TABS.some(x => x[0] == 'ct') ? 'ct' : 'tt';
+  else if (k == 'mon') { TAB = 'gr'; GR.sub = 'monitor' } else return;
+  render();
+}
+function g77Html() {
+  const R = G77.R, now = new Date(), dow = now.getDay(), my = S.myTids || [], school = I.days.includes(dow);
+  const mineL = my.length ? S.lessons.filter(l => l.d == dow && l.sl && !l.sl.brk && l.t.some(x => my.includes(x))).length : null;
+  const name = (typeof PROF != 'undefined' && PROF && PROF.name) || '';
+  let h = `<div class="su"><div class="top"><div><div class="crumb">${t('Home')} / ${t('Dashboard')}</div><h2>${t('Hello')}${name ? ' ' + esc(name) : ''}</h2></div><button class="refresh" data-g77="refresh">${ic('refresh')} ${t('Refresh')}</button></div>`;
+  if (!R) return h + `<div class="c"><p class="empty">${G77.err ? t('Could not load the dashboard.') : t('Loading...')}</p></div></div>`;
+  const T = R.teachers || [], late = R.late || [], exams = T.reduce((a, x) => a + (x.exams || 0), 0), missing = T.reduce((a, x) => a + (x.missing || 0), 0), worst = late[0];
+  const stat = (go, label, val, sub, kind, g, ico) => `<button class="c st" data-g77="${go}"><span><small>${t(label)}</small><b>${val}<em class="${kind}">${sub}</em></b></span><i class="gi ${g}">${ic(ico)}</i></button>`;
+  h += `<div class="row r4">${stat('mon', 'Teachers in my scope', T.length, '', 'nu', 'g-cy', 'users')}${stat('mon', 'Assessments', exams, '', 'nu', 'g-li', 'book')}${stat('mon', 'Late assessments', late.length, late.length ? t('Late now') : t('Nothing is late'), late.length ? 'dn' : 'up', 'g-fu', 'alert')}${mineL != null ? stat('tt', 'My lessons today', school ? mineL : '–', '', 'nu', 'g-or', 'grid') : stat('mon', 'Marks missing', missing, '', missing ? 'dn' : 'up', 'g-or', 'clock')}</div>`;
+  h += `<div class="row rh"><div class="c hero"><div class="tx"><small>${esc(R.today || '')} · ${esc(R.year || '')}</small><h3>${t('Follow-up of my scope')}</h3><p>${worst ? esc(worst.teacher) + ' · ' + esc(worst.cls) + ' · ' + esc(worst.subject) + ' — ' + worst.daysLate + ' ' + t('days late') : t('Nothing is late')}</p><button class="more" data-g77="mon">${t('Open the follow-up')} &rarr;</button></div><div class="pan g-fu"><b>${late.length}</b><span>${t('Late assessments')}</span></div></div>
+  <div class="c dk"><h3>${t('Marks missing')}</h3><p>${missing}</p><button class="more" data-g77="mon">${t('Open the follow-up')} &rarr;</button></div></div>`;
+  const top = T.slice().sort((a, b) => b.exams - a.exams).slice(0, 8), lab = top.map(x => String(x.teacher || '?').split(/\s+/)[0].slice(0, 6)), V = top.map(x => x.exams);
+  const rows = T.slice().sort((a, b) => b.late - a.late || b.missing - a.missing || (a.teacher < b.teacher ? -1 : 1)).slice(0, 12).map(x => { const pc = x.due ? Math.round(x.complete / x.due * 100) : 100, col = x.late ? 'var(--su-or)' : 'var(--su-li)', ini = String(x.teacher || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase(); return `<tr><td><div class="nm"><span class="av">${esc(ini)}</span>${esc(x.teacher)}</div></td><td>${x.classes}</td><td>${x.exams}</td><td>${x.late ? `<b style="color:var(--su-bad)">${x.late}</b>` : '0'}</td><td><div class="pc"><span>${pc}%</span><div class="pb"><i style="width:${pc}%;background:${col}"></i></div></div></td></tr>` }).join('');
+  h += `<div class="row rc"><div class="c"><div class="barp">${V.length ? g74Bars(lab, V) : ''}</div><h4>${t('Assessments per teacher')}</h4><p class="sub">${t('Only the teachers of your department and the classes you follow')}</p></div>
+  <div class="c"><h4>${t('Late now')}</h4><p class="sub">${late.length} ${t('items')}</p>${late.length ? `<ul class="tl">${late.slice(0, 6).map(x => `<li><span class="d" style="color:#ea0606">${ic('alert')}</span><button data-g77="mon"><b>${esc(x.teacher)} · ${esc(x.cls)} · ${esc(x.subject)}</b><small>${esc(x.name || '')} — ${x.daysLate} ${t('days late')}, ${x.missing}/${x.total}</small></button></li>`).join('')}</ul>` : `<p class="empty">${t('Nothing is late')}</p>`}</div></div>`;
+  h += `<div class="row"><div class="c"><h4>${t('Teacher follow-up')}</h4><div style="overflow:auto"><table class="tbl"><thead><tr><th>${t('Teacher')}</th><th>${t('Classes')}</th><th>${t('Assessments')}</th><th>${t('Late')}</th><th>${t('Completed')}</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="empty">${t('Marks are entered on time')}</td></tr>`}</tbody></table></div></div></div></div>`;
+  return h;
+}
+const _r77 = render;
+render = function () {
+  if (!G77.landed && g77On() && typeof TABS != 'undefined') {
+    G77.landed = true;
+    const i = TABS.findIndex(x => x[0] == 'td'); if (i >= 0) TABS[i] = ['sdash', 'Dashboard', 'grid']; else if (!TABS.some(x => x[0] == 'sdash')) TABS.unshift(['sdash', 'Dashboard', 'grid']);
+    const home = G41.find(g => g[0] == 'home'); if (home) home[3] = home[3].map(x => x == 'td' ? 'sdash' : x);
+    if (TAB == 'tt' || TAB == 'td') TAB = 'sdash'
+  }
+  if (TAB != 'sdash') return _r77.apply(this, arguments);
+  let r; TAB = 'td'; try { r = _r77.apply(this, arguments) } finally { TAB = 'sdash' }
+  try {
+    document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === 'sdash'));
+    if (typeof g41Nav == 'function') g41Nav();
+    const v = document.getElementById('v'); if (v) { if (!G77.R && !G77.err) g77Load(); G77.sig = g77Sig(); v.innerHTML = g77Html() }
+  } catch (x) { console.error(x) }
+  return r;
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g77]'); if (!b) return;
+  if (b.dataset.g77 == 'refresh') { G77.R = null; G77.err = false; render(); return }
+  g77Go(b.dataset.g77);
+});
+</script>
+
+<style id="g78css">
+/* G78: Soft UI for the parent / student portal (same markup, new look + a row of three summary cards about HIS OWN results). */
+:root.su-on body.app-par{--navy:#141727}
+:root.su-on body.app-par header{background:var(--su-dk)!important;box-shadow:var(--su-sh2)}
+:root.su-on .g62 .chip{border:0;border-radius:.75rem;box-shadow:var(--su-sh)}
+:root.su-on .g62 .chip.on{background:var(--su-dk);color:#fff;box-shadow:var(--su-sh2)}
+:root.su-on .g62 .hero{background:var(--su-dk);border-radius:1rem;box-shadow:var(--su-sh2);position:relative;overflow:hidden}
+:root.su-on .g62 .hero::after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:radial-gradient(rgba(121,40,202,.55),transparent 65%);inset-inline-end:-60px;bottom:-110px;pointer-events:none}
+:root.su-on .g62 .hero>*{position:relative;z-index:1}
+:root.su-on .g62 .hero .lv{background:var(--su-fu);color:#fff}
+:root.su-on .g62 .say,:root.su-on .g62 .empty2{border-radius:1rem;box-shadow:var(--su-sh)}
+:root.su-on .g62 .sj{border-radius:1rem;box-shadow:var(--su-sh)}
+:root.su-on .g62 .su .r3{grid-template-columns:repeat(3,1fr);margin:0 0 14px}
+@media(max-width:640px){:root.su-on .g62 .su .r3{grid-template-columns:1fr}}
+.g62 .su{padding-bottom:0}.g62 .su .st{cursor:default}.g62 .su .st:hover{transform:none}
+</style>
+<script>
+Object.assign(AR, Object.fromEntries(Object.entries({ 'Subjects with results': 'مواد بها نتائج', 'Strongest subject': 'أقوى مادة' }).filter(([k]) => !(k in AR))));
+if (typeof g62Report == 'function') {
+  const _g62r = g62Report;
+  g62Report = function (R) {
+    let h = _g62r(R);
+    try {
+      const r = R.reports[0], S0 = (r && r.subjects || []).filter(s => !s.exempt && s.pct != null);
+      if (S0.length) {
+        const hi = S0.reduce((a, b) => b.pct > a.pct ? b : a), lo = S0.reduce((a, b) => b.pct < a.pct ? b : a);
+        const c = (label, val, sub, g, ico) => `<div class="c st"><span><small>${t(label)}</small><b>${val}<em class="nu">${sub}</em></b></span><i class="gi ${g}">${ic(ico)}</i></div>`;
+        const row = `<div class="su"><div class="row r3">${c('Subjects with results', S0.length, '', 'g-cy', 'book')}${c('Strongest subject', esc(hi.subject), hi.pct + '%', 'g-li', 'check')}${S0.length > 1 ? c('Needs practice', esc(lo.subject), lo.pct + '%', 'g-or', 'alert') : ''}</div></div>`;
+        h = h.replace('<div class="say">', row + '<div class="say">');
+      }
+    } catch (e) { }
+    return h;
+  };
+}
+</script>
+
+<style id="g79css">
+.g79{--wa:#34b7f1}
+.g79 .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.g79 .hd h2{margin:0;font-size:19px}
+.g79 .seg2{display:inline-flex;gap:4px;padding:4px;border-radius:.75rem;background:var(--sf);box-shadow:var(--su-sh,var(--sh))}
+.g79 .seg2 button{border:0;background:none;font:inherit;color:inherit;padding:7px 12px;border-radius:.5rem;cursor:pointer}
+.g79 .seg2 button.on{background:var(--su-dk,var(--navy));color:#fff}
+.g79 .w{display:grid;grid-template-columns:330px 1fr;gap:14px;align-items:stretch;min-height:520px}
+@media(max-width:820px){.g79 .w{grid-template-columns:1fr;min-height:0}.g79 .w.in .lst{display:none}.g79 .w:not(.in) .cv{display:none}}
+.g79 .box{background:var(--sf);border-radius:1rem;box-shadow:var(--su-sh,var(--sh));overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.g79 .lst .q{padding:10px;border-bottom:1px solid var(--ln)}.g79 .lst .q input{width:100%}
+.g79 .lst .it{display:flex;gap:10px;padding:10px 12px;border:0;background:none;width:100%;text-align:start;font:inherit;color:inherit;cursor:pointer;border-bottom:1px solid var(--ln)}
+.g79 .lst .it:hover,.g79 .lst .it.on{background:var(--hl)}
+.g79 .av{flex:none;width:40px;height:40px;border-radius:.7rem;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--su-cy,#2152ff)}
+.g79 .av.r-teacher{background:var(--su-fu,#7928ca)}.g79 .av.r-parent,.g79 .av.r-student{background:var(--su-li,#17ad37)}.g79 .av.r-admin{background:var(--su-dk,#141727)}.g79 .av.r-coordinator,.g79 .av.r-hod{background:var(--su-or,#f53939)}
+.g79 .it .m{min-width:0;flex:1}.g79 .it .n{display:flex;justify-content:space-between;gap:6px;font-weight:700;font-size:13.5px}.g79 .it .n span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g79 .it small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.g79 .it .tm{font-weight:400;color:var(--mut);font-size:11px;flex:none}
+.g79 .bd{background:var(--su-fu,#7928ca);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px;margin-inline-start:6px}
+.g79 .cvh{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ln)}
+.g79 .cvh .t{min-width:0;flex:1}.g79 .cvh b{display:block}.g79 .cvh small{color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g79 .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:6px;max-height:60vh;min-height:300px;background:var(--bg)}
+.g79 .day{align-self:center;font-size:11px;color:var(--mut);background:var(--sf);border-radius:999px;padding:2px 10px;margin:6px 0}
+.g79 .bub{max-width:78%;padding:8px 11px;border-radius:.9rem;background:var(--sf);box-shadow:var(--su-sh2,var(--sh));white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;line-height:1.55}
+.g79 .bub.me{align-self:flex-end;background:var(--su-dk,#141727);color:#fff}
+.g79 .bub .nm{display:block;font-size:11.5px;font-weight:700;opacity:.8;margin-bottom:2px}
+.g79 .bub .ft{display:flex;justify-content:flex-end;gap:5px;font-size:10.5px;opacity:.75;margin-top:3px}
+.g79 .tk{letter-spacing:-3px;font-weight:700}.g79 .tk.read{color:var(--wa);opacity:1}
+.g79 .cmp{display:flex;gap:8px;padding:10px;border-top:1px solid var(--ln);align-items:flex-end}
+.g79 .cmp textarea{flex:1;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ln);border-radius:.7rem;padding:8px 10px;resize:none;min-height:42px;max-height:140px}
+.g79 .empty{margin:auto;color:var(--mut);padding:30px;text-align:center}
+.g79 .back{display:none}@media(max-width:820px){.g79 .back{display:inline-flex}}
+.g79 .pad{padding:14px;display:flex;flex-direction:column;gap:12px}
+.g79 .pad label{display:flex;gap:8px;align-items:center}
+.g79 .chs{display:flex;gap:6px;flex-wrap:wrap}.g79 .ch{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:3px 6px 3px 10px;background:var(--hl);font-size:13px}.g79 .ch button{border:0;background:none;cursor:pointer;color:inherit;font-size:15px;line-height:1}
+.g79 .rl{max-height:240px;overflow:auto;border:1px solid var(--ln);border-radius:.7rem}
+.g79 .rl .rw{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--ln)}.g79 .rl .rw:last-child{border:0}
+.g79 .rl .rw span{flex:1;min-width:0}.g79 .rl small{color:var(--mut)}
+.g79 .note{background:rgba(245,158,11,.12);border-radius:.7rem;padding:8px 12px;font-size:13px}
+.g79b{background:#ea0606;color:#fff;border-radius:999px;font-size:10.5px;font-weight:700;padding:0 6px;margin-inline-start:5px}
+.g79 .gr2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+</style>
+<script>
+/* G79: M8 messages. A WhatsApp-like page: list of conversations, bubbles with ticks (sent / delivered / read), new message with optional Subject and CC.
+   Used in the staff app (tab "Messages") and in the parent / student portal. Plain text only (everything is escaped). All rules (who may write to whom, limits,
+   retention, review with a logged reason) are enforced on the server (Msg.gs); this page only shows what the server allows. */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Messages': 'الرسائل', 'New message': 'رسالة جديدة', 'Conversations': 'المحادثات', 'Search': 'بحث', 'Write a message': 'اكتب رسالة', 'Send': 'إرسال', 'Back': 'رجوع',
+  'No conversations yet': 'لا توجد محادثات بعد', 'Pick a conversation': 'اختر محادثة', 'To': 'إلى', 'CC': 'نسخة إلى', 'Subject (optional)': 'الموضوع (اختياري)', 'Add CC': 'إضافة نسخة',
+  'Choose who to write to': 'اختر من تراسله', 'Nobody to write to': 'لا أحد يمكنك مراسلته الآن', 'Add': 'إضافة', 'Cancel': 'إلغاء', 'Settings': 'الإعدادات', 'Review': 'الاطلاع',
+  'Messages are not enabled yet.': 'الرسائل غير مفعّلة بعد.', 'Messages settings': 'إعدادات الرسائل', 'Turn messages on': 'تفعيل الرسائل', 'Staff may use messages': 'من يستخدم الرسائل من الإدارة والمدرسين',
+  'Everyone': 'الجميع', 'Only those I allow in Users & links > permissions': 'من أمنحهم الصلاحية فقط', 'Students may write to their teachers': 'يسمح للطالب بمراسلة مدرسيه',
+  'A parent / student may write to': 'ولي الأمر / الطالب يراسل', 'Teachers of his children': 'مدرسو أبنائه', 'The coordinator of his class': 'منسق فصله', 'Heads of department of his teachers': 'رؤساء أقسام مدرسيه', 'The administration': 'الإدارة',
+  'Messages per minute (limit)': 'عدد الرسائل في الدقيقة (حد أقصى)', 'Keep messages': 'مدة الاحتفاظ بالرسائل', 'For ever': 'للأبد', '4 months (one term)': '4 أشهر (فترة)', '8 months (two terms)': '8 أشهر (فترتان)', '10 months (a school year)': '10 أشهر (عام دراسي)', '12 months': '12 شهرًا', '24 months': '24 شهرًا',
+  'Save': 'حفظ', 'Saved': 'تم الحفظ', 'Delete old messages now': 'احذف الرسائل الأقدم الآن', 'Delete the messages older than the chosen period? This cannot be undone.': 'حذف الرسائل الأقدم من المدة المختارة؟ لا يمكن التراجع.', 'Deleted': 'تم الحذف',
+  'Nobody reads other people\'s conversations. Only users who were given an audit permission can review, read only, and every reading is logged with its reason.': 'لا أحد يقرأ محادثات الآخرين. فقط من منحته صلاحية الاطلاع يستطيع ذلك (للقراءة فقط) ويُسجَّل كل اطلاع مع سببه.',
+  'Review conversations': 'الاطلاع على المحادثات', 'Why do you need to read this conversation?': 'لماذا تحتاج لقراءة هذه المحادثة؟', 'Read': 'اقرأ', 'Reading is logged. Read only.': 'الاطلاع مُسجَّل وللقراءة فقط.',
+  'people': 'أشخاص', 'messages': 'رسائل', 'Write the reason (at least 8 characters).': 'اكتب السبب (8 أحرف على الأقل).',
+  'Write a message first.': 'اكتب رسالة أولًا.', 'Too many messages. Please wait a minute.': 'رسائل كثيرة. انتظر دقيقة.', 'You can no longer write to this person.': 'لم يعد مسموحًا لك بمراسلة هذا الشخص.', 'Too many people in one conversation.': 'عدد الأشخاص في المحادثة كبير.',
+  'Messages (use)': 'استخدام الرسائل', 'Messages: write to parents of any class': 'الرسائل: مراسلة أولياء أمور أي فصل', 'Messages: write to parents of his own classes': 'الرسائل: مراسلة أولياء أمور فصوله', 'Messages: review all conversations (logged)': 'الرسائل: الاطلاع على كل المحادثات (مسجّل)', 'Messages: review his department\'s conversations': 'الرسائل: الاطلاع على محادثات قسمه', 'Messages: review his classes\' conversations': 'الرسائل: الاطلاع على محادثات فصوله',
+  'Yesterday': 'أمس', 'Today': 'اليوم', 'You': 'أنت', 'Loading...': 'جارٍ التحميل...'
+}).filter(([k]) => !(k in AR))));
+const MSG = { boot: null, thr: [], cur: null, curId: '', rec: null, draft: '', cmp: null, panel: 'chat', pol: null, aud: null, av: null, q: '', loaded: false, loading: false, sig: '', last: 0, unread: 0, tm: 0, started: false, saved: '' };
+const g79Host = () => (typeof PAR != 'undefined' && PAR.on) ? 'portal' : 'app';
+const g79Vis = () => !!document.getElementById('g79root') && document.visibilityState != 'hidden';
+const g79Err = e => toast(t(String((e && e.message) || e).replace(/^ERR:/, '')));
+function g79Time(at) {
+  const d = new Date(at), n = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (d.toDateString() == n.toDateString()) return hm; const y = new Date(n - 864e5); if (d.toDateString() == y.toDateString()) return t('Yesterday');
+  return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+const g79Ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const g79Av = p => `<span class="av r-${esc(p.role || '')}">${esc(g79Ini(p.name))}</span>`;
+const g79Tick = st => st ? `<span class="tk ${st == 'read' ? 'read' : ''}" title="${esc(st)}">${st == 'sent' ? '✓' : '✓✓'}</span>` : '';
+
+/* ---------- data ---------- */
+async function g79Boot(force) {
+  if (MSG.boot && !force) return MSG.boot;
+  try { MSG.boot = await srv('api_msgBoot') } catch (e) { MSG.boot = { canUse: false, on: false, unread: 0 } }
+  MSG.unread = MSG.boot.unread || 0; g79Badge(); return MSG.boot;
+}
+async function g79Threads() {
+  try { const r = await srv('api_msgThreads'); MSG.thr = r.threads || []; MSG.unread = r.unread || 0; MSG.loaded = true } catch (e) { MSG.loaded = true }
+  g79Badge(); g79Repaint();
+}
+async function g79Open(id, quiet) {
+  try { const v = await srv('api_msgOpen', id); const first = MSG.curId != id; MSG.cur = v; MSG.curId = id; if (first) MSG.cmp = null; if (!quiet) { MSG.draft = first ? '' : MSG.draft } } catch (e) { return g79Err(e) }
+  g79Repaint(true); if (!quiet) g79Threads();
+}
+async function g79Send() {
+  const ta = document.querySelector('#g79root [data-g79=body]'), text = ((ta && ta.value) || MSG.draft || '').trim(); if (!text) return toast(t('Write a message first.'));
+  try {
+    let r;
+    if (MSG.cmp) { const c = MSG.cmp; if (!c.to.length) return toast(t('Choose who to write to')); r = await srv('api_msgSend', '', c.to.map(x => x.id), c.cc.map(x => x.id), c.subject || '', text) }
+    else r = await srv('api_msgSend', MSG.cur.id, [], [], '', text);
+    MSG.draft = ''; MSG.cmp = null; await g79Open(r.thread, true); g79Threads();
+  } catch (e) { g79Err(e) }
+}
+async function g79Ping() {
+  if (!MSG.boot || !MSG.boot.canUse) return;
+  try {
+    const r = await srv('api_msgPing');
+    if (r.unread != MSG.unread || r.last != MSG.last) { MSG.unread = r.unread; MSG.last = r.last; g79Badge(); if (g79Vis()) g79Threads() }
+    if (g79Vis() && MSG.curId && !MSG.cmp && MSG.panel == 'chat') g79Open(MSG.curId, true);
+  } catch (e) { }
+}
+function g79Badge() {
+  const txt = MSG.unread > 99 ? '99+' : String(MSG.unread);
+  document.querySelectorAll('#tabs .pill[data-tab=msg],#g41nav [data-g41=msg]').forEach(b => { let s = b.querySelector('.g79b'); if (!MSG.unread) { if (s) s.remove(); return } if (!s) { s = document.createElement('b'); s.className = 'g79b'; b.appendChild(s) } if (s.textContent != txt) s.textContent = txt });
+}
+(function () { let tm = 0; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => { if (MSG.unread) g79Badge() }, 120) }).observe(document.body, { childList: true, subtree: true }) })();
+function g79Timer() {
+  if (MSG.started) return; MSG.started = true;
+  const tick = () => { g79Ping(); MSG.tm = setTimeout(tick, g79Vis() ? 15000 : 60000) }; MSG.tm = setTimeout(tick, 5000);
+}
+
+/* ---------- drawing ---------- */
+function g79Inner() {
+  const B = MSG.boot || {};
+  if (!B.on || !B.canUse) return `<div class="box"><p class="empty">${t('Messages are not enabled yet.')}</p>${B.isAdmin ? `<div class="pad"><button class="b pri" data-g79="panel:set">${t('Messages settings')}</button></div>` : ''}</div>` + (B.isAdmin && MSG.panel == 'set' ? g79Set() : '');
+  let h = `<div class="hd"><h2>${t('Messages')}</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${B.isAdmin || B.audit ? `<div class="seg2"><button class="${MSG.panel == 'chat' ? 'on' : ''}" data-g79="panel:chat">${t('Conversations')}</button>${B.isAdmin ? `<button class="${MSG.panel == 'set' ? 'on' : ''}" data-g79="panel:set">${t('Settings')}</button>` : ''}${B.audit ? `<button class="${MSG.panel == 'aud' ? 'on' : ''}" data-g79="panel:aud">${t('Review')}</button>` : ''}</div>` : ''}${B.canStart ? `<button class="b pri" data-g79="new">${ic('plus')} ${t('New message')}</button>` : ''}</div></div>`;
+  if (MSG.panel == 'set') return h + g79Set();
+  if (MSG.panel == 'aud') return h + g79Aud();
+  return h + g79Chat();
+}
+function g79Chat() {
+  const q = MSG.q.toLowerCase(), L = MSG.thr.filter(x => !q || (x.subject + ' ' + x.others.map(o => o.name).join(' ') + ' ' + x.last.body).toLowerCase().includes(q));
+  const names = x => x.others.map(o => o.name).join(', ') || t('You');
+  const list = L.length ? L.map(x => `<button class="it${MSG.curId == x.id && !MSG.cmp ? ' on' : ''}" data-g79="open:${esc(x.id)}">${g79Av(x.others[0] || {})}<span class="m"><span class="n"><span>${esc(x.subject ? x.subject + ' · ' : '')}${esc(names(x))}</span><span class="tm">${g79Time(x.last.at)}</span></span><small>${x.last.mine ? g79Tick(x.last.st) + ' ' : ''}${x.unread ? `<b>${esc(x.last.body)}</b>` : esc(x.last.body)}${x.unread ? `<span class="bd">${x.unread}</span>` : ''}</small></span></button>`).join('') : `<p class="empty">${MSG.loaded ? t('No conversations yet') : t('Loading...')}</p>`;
+  let cv;
+  if (MSG.cmp) cv = g79Compose();
+  else if (MSG.cur) {
+    const c = MSG.cur, others = c.people.filter(p => !(MSG.boot && MSG.boot.me && p.id == MSG.boot.me.id)); let lastDay = '';
+    const bub = c.messages.map(m => { const d = new Date(m.at).toDateString(), sep = d != lastDay ? `<span class="day">${esc(g79Time(m.at) == String(new Date(m.at).getHours()).padStart(2, '0') + ':' + String(new Date(m.at).getMinutes()).padStart(2, '0') ? t('Today') : new Date(m.at).toLocaleDateString())}</span>` : ''; lastDay = d; return sep + `<div class="bub${m.mine ? ' me' : ''}" dir="auto">${!m.mine && c.people.length > 2 ? `<span class="nm">${esc(m.name)}</span>` : ''}${esc(m.body)}<span class="ft">${esc(String(new Date(m.at).getHours()).padStart(2, '0') + ':' + String(new Date(m.at).getMinutes()).padStart(2, '0'))} ${m.mine ? g79Tick(m.st) : ''}</span></div>` }).join('');
+    cv = `<div class="cvh"><button class="b back" data-g79="close">&larr;</button>${g79Av(others[0] || {})}<div class="t"><b>${esc(c.subject || others.map(p => p.name).join(', '))}</b><small>${esc(others.map(p => p.name + ' (' + t(p.role) + ')').join(' · '))}</small></div></div><div class="msgs" id="g79msgs">${bub}</div><div class="cmp"><textarea data-g79="body" rows="1" maxlength="2000" placeholder="${esc(t('Write a message'))}">${esc(MSG.draft)}</textarea><button class="b pri" data-g79="send">${ic('share')} ${t('Send')}</button></div>`;
+  } else cv = `<p class="empty">${t('Pick a conversation')}</p>`;
+  return `<div class="w${MSG.cur || MSG.cmp ? ' in' : ''}"><div class="box lst"><div class="q"><input type="text" data-g79="q" value="${esc(MSG.q)}" placeholder="${esc(t('Search'))}"></div><div style="overflow:auto;max-height:64vh">${list}</div></div><div class="box cv">${cv}</div></div>`;
+}
+function g79Compose() {
+  const c = MSG.cmp, q = (c.q || '').toLowerCase(), chosen = new Set(c.to.concat(c.cc).map(x => x.id));
+  const R = (MSG.rec || []).filter(r => !chosen.has(r.id) && (!q || (r.name + ' ' + (r.cls || '')).toLowerCase().includes(q))).slice(0, 60);
+  const chs = (a, k) => a.length ? `<div class="chs">${a.map(x => `<span class="ch">${esc(x.name)}<button data-g79="rm:${k}:${esc(x.id)}" aria-label="remove">×</button></span>`).join('')}</div>` : '';
+  return `<div class="cvh"><button class="b back" data-g79="close">&larr;</button><div class="t"><b>${t('New message')}</b></div></div><div class="pad" style="overflow:auto">
+  <div><b>${t('To')}</b>${chs(c.to, 'to')}</div>${c.cc.length || c.showCc ? `<div><b>${t('CC')}</b>${chs(c.cc, 'cc')}</div>` : ''}
+  <input type="text" data-g79="rq" value="${esc(c.q || '')}" placeholder="${esc(t('Search'))}">
+  <div class="rl">${MSG.rec == null ? `<p class="empty">${t('Loading...')}</p>` : R.length ? R.map(r => `<div class="rw">${g79Av(r)}<span>${esc(r.name)}<br><small>${esc(t(r.role))}${r.cls ? ' · ' + esc(r.cls) : ''}</small></span><button class="b" data-g79="add:to:${esc(r.id)}">${t('To')}</button>${c.showCc ? `<button class="b" data-g79="add:cc:${esc(r.id)}">${t('CC')}</button>` : ''}</div>`).join('') : `<p class="empty">${t('Nobody to write to')}</p>`}</div>
+  ${c.showCc ? '' : `<button class="b" data-g79="showcc" style="align-self:flex-start">${t('Add CC')}</button>`}
+  <input type="text" data-g79="subj" maxlength="120" value="${esc(c.subject || '')}" placeholder="${esc(t('Subject (optional)'))}"></div>
+  <div class="cmp"><textarea data-g79="body" rows="2" maxlength="2000" placeholder="${esc(t('Write a message'))}">${esc(MSG.draft)}</textarea><button class="b pri" data-g79="send">${ic('share')} ${t('Send')}</button></div>`;
+}
+function g79Set() {
+  const P = MSG.pol; if (!P) { g79LoadPol(); return `<div class="box"><p class="empty">${t('Loading...')}</p></div>` }
+  const p = P.policy, ck = v => v ? 'checked' : '';
+  return `<div class="box"><div class="pad">
+  <label><input type="checkbox" data-g79p="on" ${ck(p.on)}> <b>${t('Turn messages on')}</b></label>
+  <div><b>${t('Staff may use messages')}</b><label><input type="radio" name="g79staff" data-g79p="staff" value="all" ${ck(p.staff == 'all')}> ${t('Everyone')}</label><label><input type="radio" name="g79staff" data-g79p="staff" value="perm" ${ck(p.staff != 'all')}> ${t('Only those I allow in Users & links > permissions')}</label></div>
+  <div><b>${t('A parent / student may write to')}</b><div class="gr2"><label><input type="checkbox" data-g79p="pt_teacher" ${ck(p.parentTo.teacher)}> ${t('Teachers of his children')}</label><label><input type="checkbox" data-g79p="pt_coordinator" ${ck(p.parentTo.coordinator)}> ${t('The coordinator of his class')}</label><label><input type="checkbox" data-g79p="pt_hod" ${ck(p.parentTo.hod)}> ${t('Heads of department of his teachers')}</label><label><input type="checkbox" data-g79p="pt_admin" ${ck(p.parentTo.admin)}> ${t('The administration')}</label></div></div>
+  <label><input type="checkbox" data-g79p="student" ${ck(p.student)}> ${t('Students may write to their teachers')}</label>
+  <div class="gr2"><label>${t('Messages per minute (limit)')} <input type="number" min="3" max="120" data-g79p="rate" value="${p.rate}" style="width:80px"></label>
+  <label>${t('Keep messages')} <select data-g79p="keep">${[[0, 'For ever'], [4, '4 months (one term)'], [8, '8 months (two terms)'], [10, '10 months (a school year)'], [12, '12 months'], [24, '24 months']].map(o => `<option value="${o[0]}" ${p.keepMonths == o[0] ? 'selected' : ''}>${t(o[1])}</option>`).join('')}</select></label></div>
+  <p class="note">${t('Nobody reads other people\'s conversations. Only users who were given an audit permission can review, read only, and every reading is logged with its reason.')}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b pri" data-g79="savepol">${t('Save')}</button>${p.keepMonths ? `<button class="b dng" data-g79="purge">${t('Delete old messages now')}</button>` : ''}<small style="align-self:center;color:var(--mut)">${P.threads} ${t('Conversations')} · ${P.messages} ${t('messages')}</small></div></div></div>`;
+}
+function g79Aud() {
+  if (!MSG.aud) { g79LoadAud(); return `<div class="box"><p class="empty">${t('Loading...')}</p></div>` }
+  if (MSG.av) { const v = MSG.av; return `<div class="box"><div class="cvh"><button class="b" data-g79="audback">&larr; ${t('Back')}</button><div class="t"><b>${esc(v.subject || v.people.map(p => p.name).join(', '))}</b><small>${t('Reading is logged. Read only.')}</small></div></div><div class="msgs">${v.messages.map(m => `<div class="bub" dir="auto"><span class="nm">${esc(m.name)}</span>${esc(m.body)}<span class="ft">${esc(new Date(m.at).toLocaleString())}</span></div>`).join('')}</div></div>` }
+  const ask = MSG.askId;
+  return `<div class="box"><div class="pad"><p class="note">${t('Reading is logged. Read only.')}</p>${MSG.aud.threads.length ? MSG.aud.threads.map(x => `<div class="rw" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--ln);padding:6px 0"><span style="flex:1;min-width:0"><b>${esc(x.subject || '')}</b> ${esc(x.people.map(p => p.name + ' (' + t(p.role) + ')').join(' · '))}<br><small style="color:var(--mut)">${x.count} ${t('messages')} · ${esc(new Date(x.last).toLocaleString())}</small>${ask == x.id ? `<div style="display:flex;gap:6px;margin-top:6px"><input type="text" data-g79="reason" style="flex:1" placeholder="${esc(t('Why do you need to read this conversation?'))}"><button class="b pri" data-g79="audread:${esc(x.id)}">${t('Read')}</button></div>` : ''}</span>${ask == x.id ? '' : `<button class="b" data-g79="ask:${esc(x.id)}">${t('Review')}</button>`}</div>`).join('') : `<p class="empty">${t('No conversations yet')}</p>`}</div></div>`;
+}
+async function g79LoadPol() { if (MSG.pol || MSG.polBusy) return; MSG.polBusy = true; try { MSG.pol = await srv('api_msgPolicy') } catch (e) { g79Err(e) } finally { MSG.polBusy = false } g79Repaint() }
+async function g79LoadAud() { if (MSG.aud || MSG.audBusy) return; MSG.audBusy = true; try { MSG.aud = await srv('api_msgAuditList') } catch (e) { g79Err(e); MSG.aud = { threads: [] } } finally { MSG.audBusy = false } g79Repaint() }
+function g79Panel() { setTimeout(g79Enter, 0); return `<div class="g79" id="g79root">${g79Inner()}</div>` }
+function g79Repaint(toBottom) {
+  const r = document.getElementById('g79root'); if (!r) return;
+  const a = document.activeElement, inRoot = a && r.contains(a), key = inRoot && a.dataset ? a.dataset.g79 : '', pos = inRoot && a.selectionStart != null ? a.selectionStart : null;
+  const m0 = r.querySelector('#g79msgs'), near = !m0 || m0.scrollHeight - m0.scrollTop - m0.clientHeight < 80, sy = window.scrollY;
+  const body = r.querySelector('textarea[data-g79=body]'); if (body) MSG.draft = body.value;
+  const sig = g79Inner(); r.innerHTML = sig;
+  const m1 = r.querySelector('#g79msgs'); if (m1 && (near || toBottom)) m1.scrollTop = m1.scrollHeight; else if (m1 && m0) m1.scrollTop = m0.scrollTop;
+  if (key) { const el = r.querySelector('[data-g79="' + key + '"]'); if (el) { el.focus(); if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos) } catch (e) { } } }
+  window.scrollTo(0, sy);
+}
+async function g79Enter() {
+  if (!document.getElementById('g79root')) return;
+  const B = await g79Boot(); if (!document.getElementById('g79root')) return; g79Repaint();
+  if (B.canUse) { if (!MSG.loaded && !MSG.loading) { MSG.loading = true; await g79Threads(); MSG.loading = false } g79Timer() }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.closest || !el.closest('#g79root')) return; const k = el.dataset.g79;
+  if (k == 'body') MSG.draft = el.value; else if (k == 'q') { MSG.q = el.value; g79Repaint() } else if (k == 'rq' && MSG.cmp) { MSG.cmp.q = el.value; g79Repaint() } else if (k == 'subj' && MSG.cmp) MSG.cmp.subject = el.value;
+});
+document.addEventListener('keydown', e => { const el = e.target; if (e.key == 'Enter' && !e.shiftKey && el.dataset && el.dataset.g79 == 'body' && el.closest('#g79root')) { e.preventDefault(); g79Send() } });
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('#g79root [data-g79]'); if (!b || b.tagName == 'TEXTAREA' || b.tagName == 'INPUT') return;
+  const [k, a1, a2] = b.dataset.g79.split(':'), id = b.dataset.g79.split(':').slice(a2 === undefined ? 1 : 2).join(':');
+  if (k == 'open') { MSG.panel = 'chat'; MSG.cmp = null; MSG.draft = ''; return g79Open(a1) }
+  if (k == 'close') { MSG.cur = null; MSG.curId = ''; MSG.cmp = null; return g79Repaint() }
+  if (k == 'panel') { MSG.panel = a1; if (a1 == 'aud') { MSG.aud = null; MSG.av = null; MSG.askId = '' } if (a1 == 'set') MSG.pol = null; return g79Repaint() }
+  if (k == 'send') return g79Send();
+  if (k == 'new') { MSG.cmp = { to: [], cc: [], subject: '', q: '', showCc: false }; MSG.cur = null; MSG.curId = ''; MSG.draft = ''; MSG.panel = 'chat'; g79Repaint(); if (MSG.rec == null) { try { MSG.rec = await srv('api_msgRecipients') } catch (x) { MSG.rec = []; g79Err(x) } g79Repaint() } return }
+  if (k == 'showcc' && MSG.cmp) { MSG.cmp.showCc = true; return g79Repaint() }
+  if (k == 'add' && MSG.cmp) { const r = (MSG.rec || []).find(x => x.id == id); if (r) MSG.cmp[a1].push(r); return g79Repaint() }
+  if (k == 'rm' && MSG.cmp) { MSG.cmp[a1] = MSG.cmp[a1].filter(x => x.id != id); return g79Repaint() }
+  if (k == 'savepol') {
+    const g = n => document.querySelector('#g79root [data-g79p="' + n + '"]'), c = n => !!(g(n) && g(n).checked);
+    try { MSG.pol = await srv('api_msgPolicySave', { on: c('on'), staff: (document.querySelector('#g79root [data-g79p=staff]:checked') || {}).value || 'perm', student: c('student'), parentTo: { teacher: c('pt_teacher'), coordinator: c('pt_coordinator'), hod: c('pt_hod'), admin: c('pt_admin') }, rate: +g('rate').value, keepMonths: +g('keep').value }); toast(t('Saved')); MSG.boot = null; await g79Boot(true); g79Repaint() } catch (x) { g79Err(x) }
+    return;
+  }
+  if (k == 'purge') { if (!confirm(t('Delete the messages older than the chosen period? This cannot be undone.'))) return; try { const r = await srv('api_msgPurge'); toast(t('Deleted') + ': ' + r.messages); MSG.pol = null; g79Repaint() } catch (x) { g79Err(x) } return }
+  if (k == 'ask') { MSG.askId = a1; return g79Repaint() }
+  if (k == 'audback') { MSG.av = null; return g79Repaint() }
+  if (k == 'audread') { const why = ((document.querySelector('#g79root [data-g79=reason]') || {}).value || '').trim(); if (why.length < 8) return toast(t('Write the reason (at least 8 characters).')); try { MSG.av = await srv('api_msgAuditRead', a1, why); g79Repaint(true) } catch (x) { g79Err(x) } return }
+});
+
+/* ---------- hosts ---------- */
+const _r79 = render;
+let g79Tab = false;
+render = function () {
+  if (typeof TABS != 'undefined' && S && S.role && S.role != 'parent' && S.role != 'student' && !MSG.boot && !MSG.booting) { MSG.booting = true; g79Boot().then(B => { MSG.booting = false; g79Tab = false; if (B.canUse && B.on) { g79AddTab(); g79Timer(); if (TAB != 'msg') _r79() } }) }
+  if (TAB != 'msg') { const r = _r79.apply(this, arguments); g79Badge(); return r }
+  let r; TAB = 'td'; try { r = _r79.apply(this, arguments) } finally { TAB = 'msg' }
+  try {
+    document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === 'msg'));
+    if (typeof g41Nav == 'function') g41Nav(); const v = document.getElementById('v'); if (v) v.innerHTML = g79Panel();
+  } catch (x) { console.error(x) }
+  return r;
+};
+/* the first render may come before the user is known: wait for it, then look whether messages are on for him (staff only) */
+(function () { let n = 0; const iv = setInterval(() => { if (++n > 60) return clearInterval(iv); if (typeof S == 'undefined' || !S || !S.role) return; clearInterval(iv); if (S.role == 'parent' || S.role == 'student' || MSG.boot || MSG.booting) return; MSG.booting = true; g79Boot().then(B => { MSG.booting = false; if (B.canUse && B.on) { g79AddTab(); g79Timer(); render() } }) }, 400) })();
+function g79AddTab() {
+  if (g79Tab || !MSG.boot || !MSG.boot.canUse) return; g79Tab = true;
+  if (!TABS.some(x => x[0] == 'msg')) TABS.push(['msg', 'Messages', 'qa']);
+  const home = typeof G41 != 'undefined' && G41.find(g => g[0] == 'home'); if (home && !home[3].includes('msg')) home[3].push('msg');
+}
+/* permission list (Users & links) */
+try { if (typeof PERM_GROUPS != 'undefined') PERM_GROUPS.push(['Messages', [['msg_use', 'Messages (use)'], ['msg_parents', 'Messages: write to parents of his own classes'], ['msg_any', 'Messages: write to parents of any class'], ['msg_audit_dept', 'Messages: review his department\'s conversations'], ['msg_audit_scope', 'Messages: review his classes\' conversations'], ['msg_audit_all', 'Messages: review all conversations (logged)']]]) } catch (e) { }
+/* parent / student portal: a Messages tab next to Results and My timetable */
+if (typeof g62Draw == 'function') {
+  const _d62 = g62Draw;
+  g62Draw = function () {
+    if (typeof PAR != 'undefined' && PAR.on && PAR.B && !MSG.boot && !MSG.booting) { MSG.booting = true; g79Boot().then(() => { MSG.booting = false; _d62() }) }
+    _d62.apply(this, arguments);
+    try {
+      if (!(PAR.on && MSG.boot && MSG.boot.canUse && MSG.boot.on)) { if (PAR.view == 'msg') { PAR.view = 'res'; return _d62() } return }
+      const ch = document.querySelector('.g62 .chips[role=tablist]:last-of-type') || [...document.querySelectorAll('.g62 .chips[role=tablist]')].pop();
+      const hasKids = PAR.B.kids && PAR.B.kids.length; if (!hasKids) return;
+      const tabs = [...document.querySelectorAll('.g62 .chips')].find(c => c.querySelector('[data-g62v]')); if (!tabs) return;
+      tabs.insertAdjacentHTML('beforeend', `<button class="chip${PAR.view == 'msg' ? ' on' : ''}" data-g62v="msg">${ic('qa')} ${t('Messages')}${MSG.unread ? `<b class="g79b">${MSG.unread}</b>` : ''}</button>`);
+      if (PAR.view == 'msg') { [...document.querySelectorAll('.g62 .chips')].filter(c => c !== tabs && !c.querySelector('[data-g62k]')).forEach(c => c.remove()); const g = document.querySelector('.g62'); [...g.children].forEach(c => { if (!c.classList.contains('top') && !c.classList.contains('chips')) c.remove() }); g.insertAdjacentHTML('beforeend', g79Panel()) }
+    } catch (x) { console.error(x) }
+  };
+}
+</script>
+
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
