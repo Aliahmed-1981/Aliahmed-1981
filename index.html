@@ -10770,7 +10770,7 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'Messages': 'الرسائل', 'New message': 'رسالة جديدة', 'Conversations': 'المحادثات', 'Search': 'بحث', 'Write a message': 'اكتب رسالة', 'Send': 'إرسال', 'Back': 'رجوع',
   'No conversations yet': 'لا توجد محادثات بعد', 'Pick a conversation': 'اختر محادثة', 'To': 'إلى', 'CC': 'نسخة إلى', 'Subject (optional)': 'الموضوع (اختياري)', 'Add CC': 'إضافة نسخة',
   'Choose who to write to': 'اختر من تراسله', 'Nobody to write to': 'لا أحد يمكنك مراسلته الآن', 'Add': 'إضافة', 'Cancel': 'إلغاء', 'Settings': 'الإعدادات', 'Review': 'الاطلاع',
-  'Messages are not enabled yet.': 'الرسائل غير مفعّلة بعد.', 'Messages settings': 'إعدادات الرسائل', 'Turn messages on': 'تفعيل الرسائل', 'Staff may use messages': 'من يستخدم الرسائل من الإدارة والمدرسين',
+  'Messages are not enabled yet.': 'الرسائل غير مفعّلة بعد.', 'The messages service did not answer': 'خدمة الرسائل لم تستجب', 'Add Msg.gs, Core.gs and Roles.new.gs to Apps Script and deploy a new version.': 'أضف Msg.gs وCore.gs وRoles.new.gs في Apps Script وانشر إصدارًا جديدًا.', 'Messages are on, but you do not have permission. Ask the administrator for the Messages (use) permission.': 'الرسائل مفعّلة لكن ليس لديك صلاحية. اطلب من الأدمن صلاحية «استخدام الرسائل».', 'Messages settings': 'إعدادات الرسائل', 'Turn messages on': 'تفعيل الرسائل', 'Staff may use messages': 'من يستخدم الرسائل من الإدارة والمدرسين',
   'Everyone': 'الجميع', 'Only those I allow in Users & links > permissions': 'من أمنحهم الصلاحية فقط', 'Students may write to their teachers': 'يسمح للطالب بمراسلة مدرسيه',
   'A parent / student may write to': 'ولي الأمر / الطالب يراسل', 'Teachers of his children': 'مدرسو أبنائه', 'The coordinator of his class': 'منسق فصله', 'Heads of department of his teachers': 'رؤساء أقسام مدرسيه', 'The administration': 'الإدارة',
   'Messages per minute (limit)': 'عدد الرسائل في الدقيقة (حد أقصى)', 'Keep messages': 'مدة الاحتفاظ بالرسائل', 'For ever': 'للأبد', '4 months (one term)': '4 أشهر (فترة)', '8 months (two terms)': '8 أشهر (فترتان)', '10 months (a school year)': '10 أشهر (عام دراسي)', '12 months': '12 شهرًا', '24 months': '24 شهرًا',
@@ -10782,6 +10782,9 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'Messages (use)': 'استخدام الرسائل', 'Messages: write to parents of any class': 'الرسائل: مراسلة أولياء أمور أي فصل', 'Messages: write to parents of his own classes': 'الرسائل: مراسلة أولياء أمور فصوله', 'Messages: review all conversations (logged)': 'الرسائل: الاطلاع على كل المحادثات (مسجّل)', 'Messages: review his department\'s conversations': 'الرسائل: الاطلاع على محادثات قسمه', 'Messages: review his classes\' conversations': 'الرسائل: الاطلاع على محادثات فصوله',
   'Yesterday': 'أمس', 'Today': 'اليوم', 'You': 'أنت', 'Loading...': 'جارٍ التحميل...'
 }).filter(([k]) => !(k in AR))));
+/* background calls must not pop the global "Saving..." overlay: the label is replaced by a marker that UX.show ignores */
+const _show79 = UX.show; UX.show = function (txt) { if (txt === '\u200b') return; return _show79.apply(this, arguments) };
+const g79S = (fn, ...a) => { const p = srv(fn, ...a); UX.label = '\u200b'; return p };
 const MSG = { boot: null, thr: [], cur: null, curId: '', rec: null, draft: '', cmp: null, panel: 'chat', pol: null, aud: null, av: null, q: '', loaded: false, loading: false, sig: '', last: 0, unread: 0, tm: 0, started: false, saved: '' };
 const g79Host = () => (typeof PAR != 'undefined' && PAR.on) ? 'portal' : 'app';
 const g79Vis = () => !!document.getElementById('g79root') && document.visibilityState != 'hidden';
@@ -10798,30 +10801,30 @@ const g79Tick = st => st ? `<span class="tk ${st == 'read' ? 'read' : ''}" title
 /* ---------- data ---------- */
 async function g79Boot(force) {
   if (MSG.boot && !force) return MSG.boot;
-  try { MSG.boot = await srv('api_msgBoot') } catch (e) { MSG.boot = { canUse: false, on: false, unread: 0 } }
+  try { MSG.boot = await g79S('api_msgBoot') } catch (e) { MSG.boot = { canUse: false, on: false, unread: 0, err: String((e && e.message) || e).replace(/^ERR:/, '') } }
   MSG.unread = MSG.boot.unread || 0; g79Badge(); return MSG.boot;
 }
 async function g79Threads() {
-  try { const r = await srv('api_msgThreads'); MSG.thr = r.threads || []; MSG.unread = r.unread || 0; MSG.loaded = true } catch (e) { MSG.loaded = true }
+  try { const r = await g79S('api_msgThreads'); MSG.thr = r.threads || []; MSG.unread = r.unread || 0; MSG.loaded = true } catch (e) { MSG.loaded = true }
   g79Badge(); g79Repaint();
 }
 async function g79Open(id, quiet) {
-  try { const v = await srv('api_msgOpen', id); const first = MSG.curId != id; MSG.cur = v; MSG.curId = id; if (first) MSG.cmp = null; if (!quiet) { MSG.draft = first ? '' : MSG.draft } } catch (e) { return g79Err(e) }
+  try { const v = await g79S('api_msgOpen', id); const first = MSG.curId != id; MSG.cur = v; MSG.curId = id; if (first) MSG.cmp = null; if (!quiet) { MSG.draft = first ? '' : MSG.draft } } catch (e) { return g79Err(e) }
   g79Repaint(true); if (!quiet) g79Threads();
 }
 async function g79Send() {
   const ta = document.querySelector('#g79root [data-g79=body]'), text = ((ta && ta.value) || MSG.draft || '').trim(); if (!text) return toast(t('Write a message first.'));
   try {
     let r;
-    if (MSG.cmp) { const c = MSG.cmp; if (!c.to.length) return toast(t('Choose who to write to')); r = await srv('api_msgSend', '', c.to.map(x => x.id), c.cc.map(x => x.id), c.subject || '', text) }
-    else r = await srv('api_msgSend', MSG.cur.id, [], [], '', text);
+    if (MSG.cmp) { const c = MSG.cmp; if (!c.to.length) return toast(t('Choose who to write to')); r = await g79S('api_msgSend', '', c.to.map(x => x.id), c.cc.map(x => x.id), c.subject || '', text) }
+    else r = await g79S('api_msgSend', MSG.cur.id, [], [], '', text);
     MSG.draft = ''; MSG.cmp = null; await g79Open(r.thread, true); g79Threads();
   } catch (e) { g79Err(e) }
 }
 async function g79Ping() {
   if (!MSG.boot || !MSG.boot.canUse) return;
   try {
-    const r = await srv('api_msgPing');
+    const r = await g79S('api_msgPing');
     if (r.unread != MSG.unread || r.last != MSG.last) { MSG.unread = r.unread; MSG.last = r.last; g79Badge(); if (g79Vis()) g79Threads() }
     if (g79Vis() && MSG.curId && !MSG.cmp && MSG.panel == 'chat') g79Open(MSG.curId, true);
   } catch (e) { }
@@ -10833,13 +10836,14 @@ function g79Badge() {
 (function () { let tm = 0; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => { if (MSG.unread) g79Badge() }, 120) }).observe(document.body, { childList: true, subtree: true }) })();
 function g79Timer() {
   if (MSG.started) return; MSG.started = true;
-  const tick = () => { g79Ping(); MSG.tm = setTimeout(tick, g79Vis() ? 15000 : 60000) }; MSG.tm = setTimeout(tick, 5000);
+  const tick = () => { g79Ping(); MSG.tm = setTimeout(tick, g79Vis() ? (MSG.curId ? 5000 : 10000) : 60000) }; MSG.tm = setTimeout(tick, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible') g79Ping() }); window.addEventListener('focus', () => g79Ping());
 }
 
 /* ---------- drawing ---------- */
 function g79Inner() {
   const B = MSG.boot || {};
-  if (!B.on || !B.canUse) return `<div class="box"><p class="empty">${t('Messages are not enabled yet.')}</p>${B.isAdmin ? `<div class="pad"><button class="b pri" data-g79="panel:set">${t('Messages settings')}</button></div>` : ''}</div>` + (B.isAdmin && MSG.panel == 'set' ? g79Set() : '');
+  if (!B.on || !B.canUse) return `<div class="box"><p class="empty">${B.err ? t('The messages service did not answer') + ': ' + esc(B.err) + '. ' + t('Add Msg.gs, Core.gs and Roles.new.gs to Apps Script and deploy a new version.') : B.on ? t('Messages are on, but you do not have permission. Ask the administrator for the Messages (use) permission.') : t('Messages are not enabled yet.')}</p>${B.isAdmin ? `<div class="pad"><button class="b pri" data-g79="panel:set">${t('Messages settings')}</button></div>` : ''}</div>` + (B.isAdmin && MSG.panel == 'set' ? g79Set() : '');
   let h = `<div class="hd"><h2>${t('Messages')}</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${B.isAdmin || B.audit ? `<div class="seg2"><button class="${MSG.panel == 'chat' ? 'on' : ''}" data-g79="panel:chat">${t('Conversations')}</button>${B.isAdmin ? `<button class="${MSG.panel == 'set' ? 'on' : ''}" data-g79="panel:set">${t('Settings')}</button>` : ''}${B.audit ? `<button class="${MSG.panel == 'aud' ? 'on' : ''}" data-g79="panel:aud">${t('Review')}</button>` : ''}</div>` : ''}${B.canStart ? `<button class="b pri" data-g79="new">${ic('plus')} ${t('New message')}</button>` : ''}</div></div>`;
   if (MSG.panel == 'set') return h + g79Set();
   if (MSG.panel == 'aud') return h + g79Aud();
@@ -10889,8 +10893,8 @@ function g79Aud() {
   const ask = MSG.askId;
   return `<div class="box"><div class="pad"><p class="note">${t('Reading is logged. Read only.')}</p>${MSG.aud.threads.length ? MSG.aud.threads.map(x => `<div class="rw" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--ln);padding:6px 0"><span style="flex:1;min-width:0"><b>${esc(x.subject || '')}</b> ${esc(x.people.map(p => p.name + ' (' + t(p.role) + ')').join(' · '))}<br><small style="color:var(--mut)">${x.count} ${t('messages')} · ${esc(new Date(x.last).toLocaleString())}</small>${ask == x.id ? `<div style="display:flex;gap:6px;margin-top:6px"><input type="text" data-g79="reason" style="flex:1" placeholder="${esc(t('Why do you need to read this conversation?'))}"><button class="b pri" data-g79="audread:${esc(x.id)}">${t('Read')}</button></div>` : ''}</span>${ask == x.id ? '' : `<button class="b" data-g79="ask:${esc(x.id)}">${t('Review')}</button>`}</div>`).join('') : `<p class="empty">${t('No conversations yet')}</p>`}</div></div>`;
 }
-async function g79LoadPol() { if (MSG.pol || MSG.polBusy) return; MSG.polBusy = true; try { MSG.pol = await srv('api_msgPolicy') } catch (e) { g79Err(e) } finally { MSG.polBusy = false } g79Repaint() }
-async function g79LoadAud() { if (MSG.aud || MSG.audBusy) return; MSG.audBusy = true; try { MSG.aud = await srv('api_msgAuditList') } catch (e) { g79Err(e); MSG.aud = { threads: [] } } finally { MSG.audBusy = false } g79Repaint() }
+async function g79LoadPol() { if (MSG.pol || MSG.polBusy) return; MSG.polBusy = true; try { MSG.pol = await g79S('api_msgPolicy') } catch (e) { g79Err(e) } finally { MSG.polBusy = false } g79Repaint() }
+async function g79LoadAud() { if (MSG.aud || MSG.audBusy) return; MSG.audBusy = true; try { MSG.aud = await g79S('api_msgAuditList') } catch (e) { g79Err(e); MSG.aud = { threads: [] } } finally { MSG.audBusy = false } g79Repaint() }
 function g79Panel() { setTimeout(g79Enter, 0); return `<div class="g79" id="g79root">${g79Inner()}</div>` }
 function g79Repaint(toBottom) {
   const r = document.getElementById('g79root'); if (!r) return;
@@ -10921,19 +10925,19 @@ document.addEventListener('click', async e => {
   if (k == 'close') { MSG.cur = null; MSG.curId = ''; MSG.cmp = null; return g79Repaint() }
   if (k == 'panel') { MSG.panel = a1; if (a1 == 'aud') { MSG.aud = null; MSG.av = null; MSG.askId = '' } if (a1 == 'set') MSG.pol = null; return g79Repaint() }
   if (k == 'send') return g79Send();
-  if (k == 'new') { MSG.cmp = { to: [], cc: [], subject: '', q: '', showCc: false }; MSG.cur = null; MSG.curId = ''; MSG.draft = ''; MSG.panel = 'chat'; g79Repaint(); if (MSG.rec == null) { try { MSG.rec = await srv('api_msgRecipients') } catch (x) { MSG.rec = []; g79Err(x) } g79Repaint() } return }
+  if (k == 'new') { MSG.cmp = { to: [], cc: [], subject: '', q: '', showCc: false }; MSG.cur = null; MSG.curId = ''; MSG.draft = ''; MSG.panel = 'chat'; g79Repaint(); if (MSG.rec == null) { try { MSG.rec = await g79S('api_msgRecipients') } catch (x) { MSG.rec = []; g79Err(x) } g79Repaint() } return }
   if (k == 'showcc' && MSG.cmp) { MSG.cmp.showCc = true; return g79Repaint() }
   if (k == 'add' && MSG.cmp) { const r = (MSG.rec || []).find(x => x.id == id); if (r) MSG.cmp[a1].push(r); return g79Repaint() }
   if (k == 'rm' && MSG.cmp) { MSG.cmp[a1] = MSG.cmp[a1].filter(x => x.id != id); return g79Repaint() }
   if (k == 'savepol') {
     const g = n => document.querySelector('#g79root [data-g79p="' + n + '"]'), c = n => !!(g(n) && g(n).checked);
-    try { MSG.pol = await srv('api_msgPolicySave', { on: c('on'), staff: (document.querySelector('#g79root [data-g79p=staff]:checked') || {}).value || 'perm', student: c('student'), parentTo: { teacher: c('pt_teacher'), coordinator: c('pt_coordinator'), hod: c('pt_hod'), admin: c('pt_admin') }, rate: +g('rate').value, keepMonths: +g('keep').value }); toast(t('Saved')); MSG.boot = null; await g79Boot(true); g79Repaint() } catch (x) { g79Err(x) }
+    try { MSG.pol = await g79S('api_msgPolicySave', { on: c('on'), staff: (document.querySelector('#g79root [data-g79p=staff]:checked') || {}).value || 'perm', student: c('student'), parentTo: { teacher: c('pt_teacher'), coordinator: c('pt_coordinator'), hod: c('pt_hod'), admin: c('pt_admin') }, rate: +g('rate').value, keepMonths: +g('keep').value }); toast(t('Saved')); MSG.boot = null; await g79Boot(true); g79Repaint() } catch (x) { g79Err(x) }
     return;
   }
-  if (k == 'purge') { if (!confirm(t('Delete the messages older than the chosen period? This cannot be undone.'))) return; try { const r = await srv('api_msgPurge'); toast(t('Deleted') + ': ' + r.messages); MSG.pol = null; g79Repaint() } catch (x) { g79Err(x) } return }
+  if (k == 'purge') { if (!confirm(t('Delete the messages older than the chosen period? This cannot be undone.'))) return; try { const r = await g79S('api_msgPurge'); toast(t('Deleted') + ': ' + r.messages); MSG.pol = null; g79Repaint() } catch (x) { g79Err(x) } return }
   if (k == 'ask') { MSG.askId = a1; return g79Repaint() }
   if (k == 'audback') { MSG.av = null; return g79Repaint() }
-  if (k == 'audread') { const why = ((document.querySelector('#g79root [data-g79=reason]') || {}).value || '').trim(); if (why.length < 8) return toast(t('Write the reason (at least 8 characters).')); try { MSG.av = await srv('api_msgAuditRead', a1, why); g79Repaint(true) } catch (x) { g79Err(x) } return }
+  if (k == 'audread') { const why = ((document.querySelector('#g79root [data-g79=reason]') || {}).value || '').trim(); if (why.length < 8) return toast(t('Write the reason (at least 8 characters).')); try { MSG.av = await g79S('api_msgAuditRead', a1, why); g79Repaint(true) } catch (x) { g79Err(x) } return }
 });
 
 /* ---------- hosts ---------- */
