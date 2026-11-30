@@ -8267,7 +8267,7 @@ function rGrades() {
 const g61User = () => { try { return (typeof PROF != 'undefined' && PROF.name) || '' } catch (e) { return '' } };
 function g61Top() {
   const D = GR.D;
-  return `<div class="g61top"><button class="g61back" data-g61a="exit">${'←'} ${t('Timetable app')}</button>
+  return `<div class="g61top"><button class="g61back" data-g61a="exit">${'←'} ${t('Home')}</button>
 <div class="g61brand">${ic('book')}<div><b>Exams &amp; Grades</b><small>${esc((D && D.year) || '')} · ${esc(GR.term || '')}</small></div></div>
 <div class="g61user"><span>${esc(g61User())}</span><button class="b" data-g61a="copylink" title="${esc(t('Copy a direct link to this app'))}">${ic('link')} ${t('Direct link')}</button><button class="b" data-g61a="signout">${t('Sign out')}</button></div></div>`;
 }
@@ -10940,7 +10940,7 @@ document.addEventListener('click', async e => {
 const _r79 = render;
 let g79Tab = false;
 render = function () {
-  if (typeof TABS != 'undefined' && S && S.role && S.role != 'parent' && S.role != 'student' && !MSG.boot && !MSG.booting) { MSG.booting = true; g79Boot().then(B => { MSG.booting = false; g79Tab = false; if (B.canUse && B.on) { g79AddTab(); g79Timer(); if (TAB != 'msg') _r79() } }) }
+  if (typeof TABS != 'undefined' && S && S.role && S.role != 'parent' && S.role != 'student' && !MSG.boot && !MSG.booting) { MSG.booting = true; g79Boot().then(B => { MSG.booting = false; g79Tab = false; if ((B.canUse && B.on) || B.isAdmin) { g79AddTab(); if (B.canUse) g79Timer(); if (TAB != 'msg') _r79() } }) }
   if (TAB != 'msg') { const r = _r79.apply(this, arguments); g79Badge(); return r }
   let r; TAB = 'td'; try { r = _r79.apply(this, arguments) } finally { TAB = 'msg' }
   try {
@@ -10950,9 +10950,9 @@ render = function () {
   return r;
 };
 /* the first render may come before the user is known: wait for it, then look whether messages are on for him (staff only) */
-(function () { let n = 0; const iv = setInterval(() => { if (++n > 60) return clearInterval(iv); if (typeof S == 'undefined' || !S || !S.role) return; clearInterval(iv); if (S.role == 'parent' || S.role == 'student' || MSG.boot || MSG.booting) return; MSG.booting = true; g79Boot().then(B => { MSG.booting = false; if (B.canUse && B.on) { g79AddTab(); g79Timer(); render() } }) }, 400) })();
+(function () { let n = 0; const iv = setInterval(() => { if (++n > 60) return clearInterval(iv); if (typeof S == 'undefined' || !S || !S.role) return; clearInterval(iv); if (S.role == 'parent' || S.role == 'student' || MSG.boot || MSG.booting) return; MSG.booting = true; g79Boot().then(B => { MSG.booting = false; if ((B.canUse && B.on) || B.isAdmin) { g79AddTab(); if (B.canUse) g79Timer(); render() } }) }, 400) })();
 function g79AddTab() {
-  if (g79Tab || !MSG.boot || !MSG.boot.canUse) return; g79Tab = true;
+  if (g79Tab || !MSG.boot || !(MSG.boot.canUse || MSG.boot.isAdmin)) return; g79Tab = true;
   if (!TABS.some(x => x[0] == 'msg')) TABS.push(['msg', 'Messages', 'qa']);
   const home = typeof G41 != 'undefined' && G41.find(g => g[0] == 'home'); if (home && !home[3].includes('msg')) home[3].push('msg');
 }
@@ -10975,6 +10975,202 @@ if (typeof g62Draw == 'function') {
   };
 }
 </script>
+
+<script>
+/* G80: the Home page, one layout for every role. No repeated blocks:
+   1) the four number cards on top are filters (Late assessments filters the follow-up list below);
+   2) ONE follow-up card: who finished, who is pending, who is late (admin: everybody, head of department: his teachers, coordinator: his classes - the server already limits api_grMonitor to the caller's scope; teacher: his own marks);
+   3) an interactive month calendar (a dot on every day with something) and the "Coming up" summary under it. The Calendar tab stays for adding / editing;
+   4) the old per-teacher bar chart and the duplicated cards are gone. Admin keeps a clearly labelled weekly chart.
+   Also: "Home" in Exams & Grades (it said "Timetable app"). No server change. Kill switch: window.G80_OFF = 1. */
+Object.assign(AR, {
+  'Follow-up': 'المتابعة', 'Who finished, who is pending, who is late': 'من أنجز ومن لم ينجز ومن تأخر', 'Full report': 'التقرير الكامل', 'All': 'الكل', 'Pending': 'قيد الإنجاز', 'Done': 'أنجز',
+  'assessments completed': 'تقييم مكتمل', 'No assessment date has passed yet': 'لم يحلّ موعد أي تقييم بعد', 'without a date': 'بدون تاريخ', 'days late': 'يوم تأخير', 'Show all': 'عرض الكل', 'Show less': 'عرض أقل',
+  'Nothing in this list': 'لا شيء في هذه القائمة', 'Could not load the follow-up.': 'تعذّر تحميل المتابعة.', 'Calendar': 'التقويم', 'Open the calendar': 'افتح التقويم', 'Nothing on this day': 'لا شيء في هذا اليوم',
+  'Today': 'اليوم', 'Coming up': 'القادم', 'Nothing coming up': 'لا شيء قادم', 'Waiting for your action': 'بانتظار إجراء منك', 'Home': 'الرئيسية', 'Back to Home': 'العودة للرئيسية',
+  'Holiday': 'إجازة', 'Exam': 'اختبار', 'Trip / activity': 'رحلة / نشاط', 'Other': 'أخرى', 'Exam or invigilation': 'اختبار أو مراقبة',
+  'Weekly activity': 'النشاط الأسبوعي', 'Number of assessments dated in the week, and teacher absences. The label is the first day of the week.': 'عدد التقييمات المؤرخة في الأسبوع وغيابات المدرسين. العنوان هو أول يوم في الأسبوع.',
+  'Assessments': 'التقييمات', 'Absences': 'الغياب', 'Today\'s lessons': 'حصص اليوم', 'Waiting for your marks': 'ينتظر رصدك', 'Enter marks': 'رصد الدرجات', 'All your marks are entered': 'كل درجاتك مرصودة',
+  'Due: enter the marks': 'مستحق: ارصد الدرجات', 'Upcoming': 'قادم', 'No date yet': 'بلا تاريخ', 'No lessons today.': 'لا حصص اليوم.', 'Loading...': 'جارٍ التحميل...', 'missing': 'ناقص', 'Teacher': 'المدرس'
+});
+const G80 = { M: null, busy: false, err: false, f: 'all', open: '', all: false, cm: '', day: '' };
+const g80On = () => !window.G80_OFF && !!S && S.role && S.role !== 'parent' && S.role !== 'student';
+const g80Mon = () => !!S && (S.role === 'admin' || S.role === 'hod' || S.role === 'coordinator');
+const g80P2 = n => String(n).padStart(2, '0');
+function g80Land() { return !S ? 'tt' : S.role === 'admin' ? 'dash' : (S.role === 'hod' || S.role === 'coordinator') ? 'sdash' : S.role === 'teacher' ? 'tdash' : 'tt' }
+function g80Home() { TAB = TABS.some(x => x[0] == g80Land()) ? g80Land() : 'tt'; try { history.replaceState(null, '', location.pathname + location.search) } catch (x) { } render() }
+function g80Paint() {
+  const f = { dash: 'g74Paint', sdash: 'g77Paint', tdash: 'g76Paint' }[TAB]; if (f && typeof window[f] == 'function') window[f]()
+}
+async function g80Load() {
+  if (G80.busy || !g80Mon()) return; G80.busy = true;
+  try { G80.M = await srv('api_grMonitor', ''); G80.err = false } catch (e) { G80.err = true } finally { G80.busy = false; g80Paint() }
+}
+const g80Ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const g80St = x => x.late ? 'late' : x.due && x.complete >= x.due ? 'done' : x.due ? 'pend' : 'none';
+const g80Col = { late: '#ea0606', done: '#17ad37', pend: '#2152ff', none: '#8392ab' };
+
+/* ---- the follow-up card (admin / head of department / coordinator) ---- */
+function g80Follow() {
+  const M = G80.M;
+  const head = `<div class="g80h"><div><h4>${t('Follow-up')}</h4><p class="sub">${t('Who finished, who is pending, who is late')}</p></div><button class="chip" data-g80="mon">${t('Full report')} &rarr;</button></div>`;
+  if (!M) return `<div class="c">${head}<p class="empty">${G80.err ? t('Could not load the follow-up.') : t('Loading...')}</p></div>`;
+  const T = (M.teachers || []).filter(x => x.teacher && x.teacher !== '–'), L = M.late || [];
+  const worst = {}; L.forEach(l => String(l.teacher).split(', ').forEach(n => { worst[n] = Math.max(worst[n] || 0, l.daysLate || 0) }));
+  const cnt = { all: T.length, late: 0, pend: 0, done: 0 }; T.forEach(x => { const s = g80St(x); if (cnt[s] != null) cnt[s]++ });
+  let rows = T.filter(x => G80.f == 'all' || g80St(x) == G80.f);
+  rows.sort((a, b) => (worst[b.teacher] || 0) - (worst[a.teacher] || 0) || b.late - a.late || b.missing - a.missing || (a.teacher < b.teacher ? -1 : 1));
+  const lim = G80.all ? rows.length : 8, shown = rows.slice(0, lim);
+  const fc = (k, l) => `<button class="chip${G80.f == k ? ' on' : ''}" data-g80="f:${k}">${t(l)} · ${cnt[k]}</button>`;
+  const item = x => {
+    const s = g80St(x), pc = x.due ? Math.round(x.complete / x.due * 100) : 0, op = G80.open === x.teacher;
+    const txt = x.due ? `${x.complete}/${x.due} ${t('assessments completed')}` : t('No assessment date has passed yet');
+    const badge = s == 'late' ? `<b class="g80b" style="background:#fde8e8;color:#ea0606">${x.late} ${t('Late')}${worst[x.teacher] ? ' · ' + worst[x.teacher] + ' ' + t('days late') : ''}</b>` : s == 'done' ? `<b class="g80b" style="background:#e3f6e8;color:#17ad37">✓ ${t('Done')}</b>` : s == 'pend' ? `<b class="g80b" style="background:#e7edff;color:#2152ff">${x.due - x.complete} ${t('Pending')}</b>` : '';
+    let det = '';
+    if (op) {
+      const mine = L.filter(l => String(l.teacher).split(', ').includes(x.teacher));
+      det = `<div class="g80d">${mine.length ? mine.slice(0, 10).map(l => `<button data-g80="mon"><b>${esc(l.cls)} · ${esc(l.subject)} · ${esc(l.name || '')}</b><small>${l.daysLate} ${t('days late')} · ${l.missing}/${l.total} ${t('missing')}</small></button>`).join('') : `<p class="empty">${x.noDate ? x.noDate + ' ' + t('without a date') : t('Nothing in this list')}</p>`}</div>`;
+    }
+    return `<li><button class="g80t" data-g80="o:${esc(x.teacher)}"><span class="av">${esc(g80Ini(x.teacher))}</span><span class="g80n"><b>${esc(x.teacher)}</b><small>${txt}${x.noDate && x.due ? ' · ' + x.noDate + ' ' + t('without a date') : ''}</small><span class="g80p"><i style="width:${pc}%;background:${g80Col[s]}"></i></span></span>${badge}</button>${det}</li>`;
+  };
+  return `<div class="c">${head}<div class="g80f">${fc('all', 'All')}${fc('late', 'Late')}${fc('pend', 'Pending')}${fc('done', 'Done')}</div>${shown.length ? `<ul class="g80l">${shown.map(item).join('')}</ul>` : `<p class="empty">${t('Nothing in this list')}</p>`}${rows.length > 8 ? `<button class="chip" data-g80="all">${t(G80.all ? 'Show less' : 'Show all')} (${rows.length})</button>` : ''}</div>`;
+}
+
+/* ---- calendar + coming up ---- */
+const g80EvCol = { holiday: '#ea0606', exam: '#cb0c9f', trip: '#17ad37', other: '#8392ab', ses: '#7928ca' };
+function g80Events() { try { const mine = calAdmin() ? null : calMine(); return calAll().filter(e => calRel(e, mine)) } catch (e) { return [] } }
+function g80Ses() { try { return typeof tdUpcoming == 'function' ? tdUpcoming(tdDate()) : [] } catch (e) { return [] } }
+function g80Cal() {
+  const today = tdDate(); if (!G80.cm) G80.cm = today.slice(0, 7); if (!G80.day) G80.day = today;
+  const [Y, M] = G80.cm.split('-').map(Number), ev = g80Events(), ses = g80Ses(), lead = new Date(Y, M - 1, 1).getDay(), n = new Date(Y, M, 0).getDate();
+  const loc = typeof HL != 'undefined' && HL == 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
+  let cells = ''; for (let i = 0; i < lead; i++) cells += '<span></span>';
+  for (let d = 1; d <= n; d++) {
+    const ds = Y + '-' + g80P2(M) + '-' + g80P2(d), es = ev.filter(e => calCover(e, ds)), ss = ses.filter(u => u.date == ds);
+    const dots = es.slice(0, 3).map(e => g80EvCol[e.type] || g80EvCol.other).concat(ss.length ? [g80EvCol.ses] : []).slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('');
+    cells += `<button class="g80c${ds == today ? ' now' : ''}${ds == G80.day ? ' sel' : ''}" data-g80="day:${ds}"><b>${d}</b><span class="g80dots">${dots}</span></button>`;
+  }
+  const wk = [0, 1, 2, 3, 4, 5, 6].map(d => `<small>${esc(dayName(d).slice(0, 3))}</small>`).join('');
+  const dayEv = ev.filter(e => calCover(e, G80.day)), dayS = ses.filter(u => u.date == G80.day);
+  const dl = new Date(G80.day + 'T00:00').toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+  const line = (c, a, b) => `<li><span class="d" style="color:${c}">${ic('cal')}</span><button data-g80="open:cal"><b>${esc(a)}</b><small>${esc(b)}</small></button></li>`;
+  const det = dayEv.map(e => line(g80EvCol[e.type] || g80EvCol.other, e.name, t(CAL_LB[e.type] || 'Other') + (e.scope ? ' · ' + e.scope : ''))).concat(dayS.map(u => line(g80EvCol.ses, u.title || '', (u.start || '') + (u.where ? ' · ' + u.where : '')))).join('');
+  const end = (() => { const d = new Date(); d.setDate(d.getDate() + 14); return tdDate(d) })();
+  const soon = ev.filter(e => e.e >= today && e.s <= end).map(e => ({ d: e.s < today ? today : e.s, c: g80EvCol[e.type] || g80EvCol.other, a: e.name, b: t(CAL_LB[e.type] || 'Other') + (e.scope ? ' · ' + e.scope : '') }))
+    .concat(ses.map(u => ({ d: u.date, c: g80EvCol.ses, a: u.title || '', b: t('Exam or invigilation') + ' · ' + (u.start || '') + (u.where ? ' · ' + u.where : '') }))).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).slice(0, 6);
+  const cal = `<div class="c"><div class="g80h"><div><h4>${t('Calendar')}</h4></div><button class="chip" data-g80="open:cal">${t('Open the calendar')} &rarr;</button></div>
+  <div class="g80m"><button data-g80="cm:-1" aria-label="prev">&lsaquo;</button><b>${new Date(Y, M - 1, 1).toLocaleDateString(loc, { month: 'long', year: 'numeric' })}</b><button data-g80="cm:1" aria-label="next">&rsaquo;</button><button class="chip" data-g80="cm:0">${t('Today')}</button></div>
+  <div class="g80g">${wk}${cells}</div>
+  <div class="g80day"><b>${esc(dl)}</b>${det ? `<ul class="tl">${det}</ul>` : `<p class="empty">${t('Nothing on this day')}</p>`}</div></div>`;
+  const up = `<div class="c"><h4>${t('Coming up')}</h4>${soon.length ? `<ul class="tl">${soon.map(x => `<li><span class="d" style="color:${x.c}">${ic('clock')}</span><button data-g80="day:${x.d}"><b>${esc(x.a)}</b><small>${esc(x.d.slice(5))} · ${esc(x.b)}</small></button></li>`).join('')}</ul>` : `<p class="empty">${t('Nothing coming up')}</p>`}</div>`;
+  return `<div class="g80col">${cal}${up}</div>`;
+}
+
+/* ---- admin extras ---- */
+function g80Attn() {
+  const R = G74.R; if (!R) return '';
+  const A = R.attention, k = (S.conflicts && S.conflicts.counts) || { error: 0, warning: 0 }, conf = (k.error || 0) + (k.warning || 0);
+  const items = [['join', A.join, 'Join requests'], ['resets', A.resets, 'Password reset requests'], ['locked', A.locked, 'Locked accounts'], ['conf', conf, 'Timetable conflicts'], ['abs', A.absences, 'Absences waiting for a decision'], ['values', A.values, 'New list values waiting'], ['pub', A.pub, 'Results waiting to be shown to parents']].filter(x => x[1]);
+  if (!items.length) return '';
+  return `<div class="c g80a"><h4>${t('Waiting for your action')}</h4><div class="g80f">${items.map(x => `<button class="chip${x[0] == 'conf' && k.error ? ' b' : ''}" data-g74="${x[0]}">${x[1]} · ${t(x[2])}</button>`).join('')}</div></div>`;
+}
+function g80Weeks() {
+  const W = (G74.R && G74.R.weeks) || []; if (W.length < 2) return '';
+  const mx = Math.max(1, ...W.map(w => Math.max(w.exams || 0, w.abs || 0)));
+  const col = w => `<div class="g80w"><div class="g80bars"><span><em>${w.exams || 0}</em><i style="height:${Math.round((w.exams || 0) / mx * 100)}%;background:#cb0c9f"></i></span><span><em>${w.abs || 0}</em><i style="height:${Math.round((w.abs || 0) / mx * 100)}%;background:#3a416f"></i></span></div><small>${esc(w.from)}</small></div>`;
+  return `<div class="c g80a"><h4>${t('Weekly activity')}</h4><p class="sub">${t('Number of assessments dated in the week, and teacher absences. The label is the first day of the week.')}</p><p class="sub"><span style="color:#cb0c9f">&#9679;</span> ${t('Assessments')} &nbsp; <span style="color:#3a416f">&#9679;</span> ${t('Absences')}</p><div class="g80wk">${W.map(col).join('')}</div></div>`;
+}
+
+/* ---- teacher: his own marks (card) + today's lessons ---- */
+function g80Mine() {
+  const TD = typeof g76Todo == 'function' ? g76Todo() : null, todo = TD || [];
+  const st = { due: t('Due: enter the marks'), soon: t('Upcoming'), nodate: t('No date yet') }, col = { due: '#ea0606', soon: '#2152ff', nodate: '#8392ab' };
+  const rows = todo.slice(0, 8).map(x => `<li><button class="g80t" data-g76="open:${esc(x.key)}"><span class="av">${esc(String(x.cls || '?').slice(0, 3))}</span><span class="g80n"><b>${esc(x.subject)} · ${esc(x.name)}</b><small>${esc(x.date || '')} · ${x.missing}/${x.total} ${t('missing')}</small></span><b class="g80b" style="background:#f2f4f8;color:${col[x.state] || '#8392ab'}">${st[x.state] || ''}</b></button></li>`).join('');
+  return `<div class="c"><div class="g80h"><div><h4>${t('Waiting for your marks')}</h4><p class="sub">${TD ? todo.length : '…'}</p></div><button class="chip" data-g76="gr">${t('Enter marks')} &rarr;</button></div>${rows ? `<ul class="g80l">${rows}</ul>` : `<p class="empty">${TD ? t('All your marks are entered') : t('Loading...')}</p>`}</div>`;
+}
+function g80Today() {
+  const my = S.myTids || [], now = new Date(), dow = now.getDay(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const L = (S.lessons || []).filter(l => l.d == dow && l.sl && !l.sl.brk && l.t.some(x => my.includes(x))).sort((a, b) => a.sl.s - b.sl.s);
+  return `<div class="c"><h4>${t('Today\'s lessons')}</h4>${L.length ? `<ul class="tl">${L.map(l => `<li><span class="d" style="color:${l.sl.e <= nowMin ? '#8392ab' : '#2152ff'}">${ic('clock')}</span><div><b>${esc(l.s)} · ${esc(l.c)}</b><small>${pt(l.sl.s)}–${pt(l.sl.e)}${l.r ? ' · ' + esc(l.r) : ''}</small></div></li>`).join('')}</ul>` : `<p class="empty">${t('No lessons today.')}</p>`}</div>`;
+}
+
+/* ---- wrap the three dashboards: keep their header + number cards, replace everything below ---- */
+const g80Cut = h => { const i = h.indexOf('<div class="row rh">'); return i < 0 ? null : h.slice(0, i) };
+const g80Late = (h, tag) => h.replace('class="c st" data-' + tag + '="late"', 'class="c st" data-g80="f:late"');
+const _h74 = g74Html;
+g74Html = function () {
+  const h = _h74.apply(this, arguments); if (!g80On() || window.G80_OFF) return h; const c = g80Cut(h); if (c == null || !G74.R) return h;
+  if (!G80.M && !G80.busy && !G80.err) setTimeout(g80Load, 0);
+  return g80Late(c, 'g74') + g80Attn() + `<div class="g80r">${g80Follow()}${g80Cal()}</div>` + g80Weeks() + '</div>';
+};
+const _h77 = g77Html;
+g77Html = function () {
+  const h = _h77.apply(this, arguments); if (!g80On() || window.G80_OFF) return h; const c = g80Cut(h); if (c == null) return h;
+  if (!G80.M && !G80.busy && !G80.err) setTimeout(g80Load, 0);
+  const lbl = '<span><small>' + t('Late assessments') + '</small>';
+  return c.replace('class="c st" data-g77="mon">' + lbl, 'class="c st" data-g80="f:late">' + lbl) + `<div class="g80r">${g80Follow()}${g80Cal()}</div></div>`;
+};
+const _h76 = g76Html;
+g76Html = function () {
+  const h = _h76.apply(this, arguments); if (!g80On() || window.G80_OFF) return h; const c = g80Cut(h); if (c == null) return h;
+  return c + `<div class="g80r"><div class="g80col">${g80Mine()}${g80Today()}</div>${g80Cal()}</div></div>`;
+};
+
+document.addEventListener('click', e => {
+  const r = e.target.closest && e.target.closest('[data-g74="refresh"],[data-g77="refresh"],[data-g76="refresh"]'); if (r) { G80.M = null; G80.err = false }
+  const b = e.target.closest && e.target.closest('[data-g80]'); if (!b) return;
+  const a = b.dataset.g80, y = window.scrollY;
+  if (a == 'mon') { TAB = 'gr'; GR.sub = 'monitor'; GR.cur = null; return render() }
+  if (a == 'open:cal') { if (TABS.some(x => x[0] == 'cal')) { TAB = 'cal'; return render() } return }
+  if (a.startsWith('f:')) { G80.f = a.slice(2); G80.all = false; g80Paint(); const el = document.querySelector('.g80l,.g80f'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return }
+  if (a.startsWith('o:')) { const n = a.slice(2); G80.open = G80.open === n ? '' : n }
+  else if (a == 'all') G80.all = !G80.all;
+  else if (a.startsWith('day:')) { G80.day = a.slice(4); G80.cm = G80.day.slice(0, 7) }
+  else if (a.startsWith('cm:')) {
+    const v = a.slice(3), today = tdDate(); if (v == '0') { G80.cm = today.slice(0, 7); G80.day = today } else { const [Y, M] = (G80.cm || today.slice(0, 7)).split('-').map(Number), d = new Date(Y, M - 1 + (v == '1' ? 1 : -1), 1); G80.cm = d.getFullYear() + '-' + g80P2(d.getMonth() + 1) }
+  }
+  g80Paint(); window.scrollTo(0, y);
+});
+/* Exams & Grades: the exit button says Home and goes to the person's own dashboard */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g61a="exit"]'); if (!b || window.G80_OFF) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  (async () => { if (typeof g61Ask == 'function' && !(await g61Ask())) return; if (typeof g61Reset == 'function') g61Reset(); g80Home() })();
+}, true);
+</script>
+<style>
+.su .g80r{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin:0 0 18px;align-items:start}
+.su .g80col{display:grid;gap:18px;align-content:start;min-width:0}
+.su .g80a{margin:0 0 18px}
+.su .g80h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.su .g80h h4,.su .g80a h4{margin:0}
+.su .g80f{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.su .g80f .chip.on{background:var(--su-dk,#344767);color:#fff;border-color:transparent}
+.su .g80l{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
+.su .g80t{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;padding:8px;border-radius:12px}
+.su .g80t:hover{background:var(--hl)}
+.su .g80n{flex:1;min-width:0;display:grid;gap:2px}.su .g80n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.su .g80n small{color:var(--mut)}
+.su .g80p{display:block;height:6px;border-radius:99px;background:var(--hl);overflow:hidden;margin-top:3px}.su .g80p i{display:block;height:100%;border-radius:99px}
+.su .g80b{font-size:12px;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.su .g80d{margin:0 8px 8px 8px;padding:6px 10px;border-radius:12px;background:var(--hl);display:grid;gap:2px}
+.su .g80d button{display:grid;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;padding:6px 4px;border-radius:8px}.su .g80d button small{color:var(--mut)}
+.su .g80m{display:flex;align-items:center;gap:8px;margin:0 0 8px}.su .g80m b{flex:1;text-align:center}
+.su .g80m button:not(.chip){border:0;background:var(--hl);border-radius:10px;width:34px;height:34px;font-size:20px;cursor:pointer;color:inherit}
+.su .g80g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.su .g80g>small{color:var(--mut);font-size:11px;padding:2px 0}
+.su .g80c{border:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:12px;padding:6px 0 4px;min-height:44px;display:grid;align-content:space-between;justify-items:center}
+.su .g80c:hover{background:var(--hl)}
+.su .g80c.now b{color:#fff;background:linear-gradient(135deg,#cb0c9f,#7928ca);border-radius:99px;padding:0 7px}
+.su .g80c.sel{outline:2px solid #7928ca;outline-offset:-2px}
+.su .g80dots{display:flex;gap:3px;height:6px}.su .g80dots i{width:6px;height:6px;border-radius:50%;display:block}
+.su .g80day{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}
+.su .g80wk{display:flex;gap:10px;overflow-x:auto;padding:6px 0 2px}
+.su .g80w{flex:1;min-width:54px;text-align:center}.su .g80w small{color:var(--mut);font-size:11px}
+.su .g80bars{display:flex;gap:4px;align-items:flex-end;height:110px;justify-content:center}
+.su .g80bars span{flex:1;max-width:22px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.su .g80bars em{font-style:normal;font-size:11px;font-weight:700}.su .g80bars i{display:block;width:100%;border-radius:6px 6px 2px 2px;min-height:2px}
+@media(max-width:1100px){.su .g80r{grid-template-columns:1fr}}
+</style>
 
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
