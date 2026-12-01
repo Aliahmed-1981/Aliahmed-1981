@@ -10747,7 +10747,8 @@ if (typeof g62Report == 'function') {
 .g79 .bub.me{align-self:flex-end;background:var(--su-dk,#141727);color:#fff}
 .g79 .bub .nm{display:block;font-size:11.5px;font-weight:700;opacity:.8;margin-bottom:2px}
 .g79 .bub .ft{display:flex;justify-content:flex-end;gap:5px;font-size:10.5px;opacity:.75;margin-top:3px}
-.g79 .tk{letter-spacing:-3px;font-weight:700}.g79 .tk.read{color:var(--wa);opacity:1}
+.g79 .tk{letter-spacing:-3px;font-weight:700;font-size:13px}.g79 .tk.read{color:#4fc3f7;opacity:1}.g79 .tl{font-size:10.5px;margin-inline-start:3px}.g79 .tl.read{color:#4fc3f7;font-weight:700}.g79 .bub:not(.me) .tk.read,.g79 .bub:not(.me) .tl.read{color:#0288d1}
+.g79 .rcp{padding:6px 14px;font-size:12px;border-bottom:1px solid var(--ln);background:var(--hl)}.g79 .rcp b{font-weight:700}.g79 .ccb{display:inline-block;background:#fff3cd;color:#7a5b00;border:1px solid #f1d98a;border-radius:10px;padding:0 7px;font-size:10.5px;font-weight:700;margin-inline-start:6px}.g79 .ccn{padding:8px 14px;background:#fff8e1;color:#7a5b00;font-size:12.5px;border-bottom:1px solid #f1d98a}
 .g79 .cmp{display:flex;gap:8px;padding:10px;border-top:1px solid var(--ln);align-items:flex-end}
 .g79 .cmp textarea{flex:1;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ln);border-radius:.7rem;padding:8px 10px;resize:none;min-height:42px;max-height:140px}
 .g79 .empty{margin:auto;color:var(--mut);padding:30px;text-align:center}
@@ -10786,6 +10787,8 @@ Object.assign(AR, Object.fromEntries(Object.entries({
 const _show79 = UX.show; UX.show = function (txt) { if (txt === '\u200b') return; return _show79.apply(this, arguments) };
 const g79S = (fn, ...a) => { const p = srv(fn, ...a); UX.label = '\u200b'; return p };
 const MSG = { boot: null, thr: [], cur: null, curId: '', rec: null, draft: '', cmp: null, panel: 'chat', pol: null, aud: null, av: null, q: '', loaded: false, loading: false, sig: '', last: 0, unread: 0, tm: 0, started: false, saved: '' };
+
+Object.assign(AR, { 'Sent': 'تم الإرسال', 'Delivered': 'وصلت', 'Seen': 'تمت القراءة', 'From': 'من', 'To': 'إلى', 'You': 'أنت', 'You are in CC (a copy for your information) on this conversation.': 'أنت في نسخة (CC) من هذه المحادثة: للعلم فقط، وتقدر ترد فيها.' });
 const g79Host = () => (typeof PAR != 'undefined' && PAR.on) ? 'portal' : 'app';
 const g79Vis = () => !!document.getElementById('g79root') && document.visibilityState != 'hidden';
 const g79Err = e => toast(t(String((e && e.message) || e).replace(/^ERR:/, '')));
@@ -10796,7 +10799,14 @@ function g79Time(at) {
 }
 const g79Ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const g79Av = p => `<span class="av r-${esc(p.role || '')}">${esc(g79Ini(p.name))}</span>`;
-const g79Tick = st => st ? `<span class="tk ${st == 'read' ? 'read' : ''}" title="${esc(st)}">${st == 'sent' ? '✓' : '✓✓'}</span>` : '';
+const g79Rcp = c => {
+  const P = {}; c.people.forEach(p => P[p.id] = p); const me = MSG.boot && MSG.boot.me ? MSG.boot.me.id : '';
+  const nm = i => esc((P[i] || { name: 'User' }).name) + (i == me ? ' (' + esc(t('You')) + ')' : ''), cc = c.cc || [];
+  if (!cc.length) return '';
+  const to = c.people.map(p => p.id).filter(i => i != c.by && cc.indexOf(i) < 0);
+  return (c.meCc ? `<div class="ccn">${esc(t('You are in CC (a copy for your information) on this conversation.'))}</div>` : '') + `<div class="rcp"><b>${esc(t('From'))}:</b> ${nm(c.by)} &nbsp; <b>${esc(t('To'))}:</b> ${to.map(nm).join(', ') || '-'} &nbsp; <b>CC:</b> ${cc.map(nm).join(', ')}</div>`;
+};
+const g79Tick = (st, c, full) => { if (!st) return ''; const n = c && c.n > 1, rd = st == 'read', lb = rd ? t('Seen') : st == 'delivered' ? t('Delivered') : t('Sent'), cnt = n ? ` ${rd ? c.n : (st == 'delivered' ? c.d : c.r)}/${c.n}` : ''; const lab = n && st != 'read' ? (c.r ? `${t('Seen')} ${c.r}/${c.n}` : lb + ` ${c.d}/${c.n}`) : lb + (n ? ` ${c.n}/${c.n}` : ''); return `<span class="tk ${rd ? 'read' : ''}" title="${esc(lab)}">${st == 'sent' ? '✓' : '✓✓'}</span>${full ? `<span class="tl${rd ? ' read' : ''}">${esc(lab)}</span>` : ''}` };
 
 /* ---------- data ---------- */
 async function g79Boot(force) {
@@ -10852,13 +10862,13 @@ function g79Inner() {
 function g79Chat() {
   const q = MSG.q.toLowerCase(), L = MSG.thr.filter(x => !q || (x.subject + ' ' + x.others.map(o => o.name).join(' ') + ' ' + x.last.body).toLowerCase().includes(q));
   const names = x => x.others.map(o => o.name).join(', ') || t('You');
-  const list = L.length ? L.map(x => `<button class="it${MSG.curId == x.id && !MSG.cmp ? ' on' : ''}" data-g79="open:${esc(x.id)}">${g79Av(x.others[0] || {})}<span class="m"><span class="n"><span>${esc(x.subject ? x.subject + ' · ' : '')}${esc(names(x))}</span><span class="tm">${g79Time(x.last.at)}</span></span><small>${x.last.mine ? g79Tick(x.last.st) + ' ' : ''}${x.unread ? `<b>${esc(x.last.body)}</b>` : esc(x.last.body)}${x.unread ? `<span class="bd">${x.unread}</span>` : ''}</small></span></button>`).join('') : `<p class="empty">${MSG.loaded ? t('No conversations yet') : t('Loading...')}</p>`;
+  const list = L.length ? L.map(x => `<button class="it${MSG.curId == x.id && !MSG.cmp ? ' on' : ''}" data-g79="open:${esc(x.id)}">${g79Av(x.others[0] || {})}<span class="m"><span class="n"><span>${esc(x.subject ? x.subject + ' · ' : '')}${esc(names(x))}${x.meCc ? `<span class="ccb">CC</span>` : ''}</span><span class="tm">${g79Time(x.last.at)}</span></span><small>${x.last.mine ? g79Tick(x.last.st, x.last.cnt) + ' ' : ''}${x.unread ? `<b>${esc(x.last.body)}</b>` : esc(x.last.body)}${x.unread ? `<span class="bd">${x.unread}</span>` : ''}</small></span></button>`).join('') : `<p class="empty">${MSG.loaded ? t('No conversations yet') : t('Loading...')}</p>`;
   let cv;
   if (MSG.cmp) cv = g79Compose();
   else if (MSG.cur) {
     const c = MSG.cur, others = c.people.filter(p => !(MSG.boot && MSG.boot.me && p.id == MSG.boot.me.id)); let lastDay = '';
-    const bub = c.messages.map(m => { const d = new Date(m.at).toDateString(), sep = d != lastDay ? `<span class="day">${esc(g79Time(m.at) == String(new Date(m.at).getHours()).padStart(2, '0') + ':' + String(new Date(m.at).getMinutes()).padStart(2, '0') ? t('Today') : new Date(m.at).toLocaleDateString())}</span>` : ''; lastDay = d; return sep + `<div class="bub${m.mine ? ' me' : ''}" dir="auto">${!m.mine && c.people.length > 2 ? `<span class="nm">${esc(m.name)}</span>` : ''}${esc(m.body)}<span class="ft">${esc(String(new Date(m.at).getHours()).padStart(2, '0') + ':' + String(new Date(m.at).getMinutes()).padStart(2, '0'))} ${m.mine ? g79Tick(m.st) : ''}</span></div>` }).join('');
-    cv = `<div class="cvh"><button class="b back" data-g79="close">&larr;</button>${g79Av(others[0] || {})}<div class="t"><b>${esc(c.subject || others.map(p => p.name).join(', '))}</b><small>${esc(others.map(p => p.name + ' (' + t(p.role) + ')').join(' · '))}</small></div></div><div class="msgs" id="g79msgs">${bub}</div><div class="cmp"><textarea data-g79="body" rows="1" maxlength="2000" placeholder="${esc(t('Write a message'))}">${esc(MSG.draft)}</textarea><button class="b pri" data-g79="send">${ic('share')} ${t('Send')}</button></div>`;
+    const bub = c.messages.map(m => { const d = new Date(m.at).toDateString(), sep = d != lastDay ? `<span class="day">${esc(g79Time(m.at) == String(new Date(m.at).getHours()).padStart(2, '0') + ':' + String(new Date(m.at).getMinutes()).padStart(2, '0') ? t('Today') : new Date(m.at).toLocaleDateString())}</span>` : ''; lastDay = d; return sep + `<div class="bub${m.mine ? ' me' : ''}" dir="auto">${!m.mine && c.people.length > 2 ? `<span class="nm">${esc(m.name)}</span>` : ''}${esc(m.body)}<span class="ft">${esc(String(new Date(m.at).getHours()).padStart(2, '0') + ':' + String(new Date(m.at).getMinutes()).padStart(2, '0'))} ${m.mine ? g79Tick(m.st, m.cnt, true) : ''}</span></div>` }).join('');
+    cv = `<div class="cvh"><button class="b back" data-g79="close">&larr;</button>${g79Av(others[0] || {})}<div class="t"><b>${esc(c.subject || others.map(p => p.name).join(', '))}</b><small>${esc(others.map(p => p.name + ' (' + t(p.role) + ')').join(' · '))}</small></div></div>${g79Rcp(c)}<div class="msgs" id="g79msgs">${bub}</div><div class="cmp"><textarea data-g79="body" rows="1" maxlength="2000" placeholder="${esc(t('Write a message'))}">${esc(MSG.draft)}</textarea><button class="b pri" data-g79="send">${ic('share')} ${t('Send')}</button></div>`;
   } else cv = `<p class="empty">${t('Pick a conversation')}</p>`;
   return `<div class="w${MSG.cur || MSG.cmp ? ' in' : ''}"><div class="box lst"><div class="q"><input type="text" data-g79="q" value="${esc(MSG.q)}" placeholder="${esc(t('Search'))}"></div><div style="overflow:auto;max-height:64vh">${list}</div></div><div class="box cv">${cv}</div></div>`;
 }
@@ -11197,6 +11207,60 @@ srv = function (fn) {
   if (fg) { const d = () => { UX.fgN-- }; Promise.resolve(p).then(d, d) }
   return p;
 };
+</script>
+
+<style id="g82css">
+.g82 .fl{display:inline-block;border-radius:999px;padding:0 8px;font-size:11px;font-weight:700;margin-inline-end:4px;background:var(--hl)}
+.g82 .fl.w{background:#fff3cd;color:#7a5b00}.g82 .fl.b{background:#fde2e0;color:#a3201a}.g82 .fl.g{background:#dff3e6;color:#1f6b3d}
+.g82 .kp{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 10px}.g82 .kp div{background:var(--hl);border-radius:.7rem;padding:8px 12px}.g82 .kp b{display:block;font-size:18px}
+.g82 .hx td,.g82 .hx th{text-align:center;padding:6px 8px}.g82 .hx td{min-width:74px}.g82 .hx small{display:block;color:var(--mut)}.g82 .hx .c0{background:#fde2e0}.g82 .hx .c1{background:#fff3cd}.g82 .hx .c2{background:#e3f2e8}.g82 .hx .c3{background:#c9ebd6}
+.g82 .th{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.g82 .th input{width:100%}
+</style>
+<script>
+/* G82: automatic item analysis under the question analysis of an assessment: difficulty p, discrimination D (top 27% - bottom 27%), point-biserial r, and KR-20 for the whole test.
+   Everything is computed on the server from the scores (api_grItems); thresholds come from Settings (itemTh) and only the administrator changes them.
+   Sources: University of Arizona College of Medicine - Phoenix, Item Analysis; BYU Assessment Basics, Item Statistics (see ANALYSIS_MEASURES_REF.md 1.6). Shown to staff only, never to parents. */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Item analysis': 'تحليل بنود الاختبار', 'Difficulty (p)': 'الصعوبة (p)', 'Discrimination (D)': 'التمييز (D)', 'Point-biserial': 'الارتباط بالدرجة الكلية', 'Reliability (KR-20)': 'الثبات (KR-20)',
+  'Students counted': 'عدد الطلاب المحسوبين', 'Mean': 'المتوسط', 'Std. deviation': 'الانحراف المعياري', 'Easy': 'سهل', 'Hard': 'صعب', 'Check the item': 'راجع السؤال', 'Weak discrimination': 'تمييز ضعيف', 'Low correlation': 'ارتباط منخفض', 'OK': 'مقبول',
+  'Few students: read the numbers as a hint only.': 'عدد الطلاب قليل: اقرأ الأرقام كمؤشر إرشادي فقط.', 'Only students with a score for every question are counted.': 'يُحسب فقط الطلاب الذين لهم درجة في كل سؤال.',
+  'Reliability is low: the test may not measure consistently (few questions or students also lower it).': 'الثبات منخفض: قد لا يقيس الاختبار بثبات (قلة الأسئلة أو الطلاب تخفضه أيضًا).',
+  'Thresholds': 'الحدود', 'Cognitive rigor matrix (Hess)': 'مصفوفة الصرامة المعرفية (Hess)', 'Bloom level': 'مستوى Bloom', 'questions': 'أسئلة', 'of the marks': 'من الدرجات', 'class result': 'نتيجة الفصل', 'Questions without a Bloom level or DOK are not in the matrix': 'أسئلة بلا مستوى Bloom أو DOK غير مدرجة في المصفوفة', 'Rows: Bloom (Anderson & Krathwohl 2001). Columns: Webb DOK (Hess et al. 2009). Each cell: questions, share of the marks, class result.': 'الصفوف: Bloom (Anderson & Krathwohl 2001). الأعمدة: Webb DOK (Hess et al. 2009). في كل خلية: عدد الأسئلة، حصتها من الدرجات، ونتيجة الفصل.', 'Easy from p': 'سهل من p', 'Hard below p': 'صعب أقل من p', 'Min D': 'أدنى D', 'Min r': 'أدنى r', 'Min KR-20': 'أدنى KR-20', 'Min students': 'أدنى عدد طلاب', 'Low': 'منخفض', 'Save': 'حفظ', 'Saved': 'تم الحفظ',
+  'Values are computed from the marks. Source: University of Arizona College of Medicine - Phoenix (Item Analysis); BYU Assessment Basics.': 'القيم محسوبة من الدرجات. المصدر: University of Arizona College of Medicine - Phoenix (Item Analysis) وBYU Assessment Basics.'
+}).filter(([k]) => !(k in AR))));
+const G82 = { open: false };
+const g82N = (v, d) => v == null ? '–' : (Math.round(v * 100) / 100).toFixed(d == null ? 2 : d);
+const g82Flag = f => f == 'easy' ? `<span class="fl w">${t('Easy')}</span>` : f == 'hard' ? `<span class="fl w">${t('Hard')}</span>` : f == 'check' ? `<span class="fl b">${t('Check the item')}</span>` : f == 'lowD' ? `<span class="fl w">${t('Weak discrimination')}</span>` : f == 'lowR' ? `<span class="fl w">${t('Low correlation')}</span>` : '';
+function g82Hess(H) {
+  if (!H || !H.cells || !H.cells.some(r => r.some(c => c.q))) return '';
+  const cls = p => p == null ? '' : p < 50 ? ' c0' : p < 70 ? ' c1' : p < 85 ? ' c2' : ' c3';
+  const rows = H.cells.map((r, i) => r.some(c => c.q) ? `<tr><th>${esc(H.blooms[i])}</th>${r.map(c => c.q ? `<td class="${cls(c.pct).trim()}"><b>${g82N(c.pct, 0)}%</b><small>${c.q} ${t('questions')} · ${g82N(c.share, 0)}% ${t('of the marks')}</small></td>` : '<td></td>').join('')}</tr>` : '').join('');
+  return `<div class="card g82"><h3>${t('Cognitive rigor matrix (Hess)')}</h3><div class="tw"><table class="g59t hx"><tr><th>${t('Bloom level')}</th>${H.dok.map(k => `<th>DOK ${k}</th>`).join('')}</tr>${rows}</table></div>${H.unplaced ? `<p class="msg">${t('Questions without a Bloom level or DOK are not in the matrix')}: ${H.unplaced} (${g82N(H.unplacedShare, 0)}% ${t('of the marks')})</p>` : ''}<p class="msg">${t('Rows: Bloom (Anderson & Krathwohl 2001). Columns: Webb DOK (Hess et al. 2009). Each cell: questions, share of the marks, class result.')}</p></div>`;
+}
+function g82Card(R) {
+  const ST = R.stats; if (!ST || !R.items.length || R.items[0].p === undefined) return '';
+  const isAdm = typeof S != 'undefined' && !!S && S.role == 'admin';
+  const th = ST.th || {};
+  const rows = R.items.map((q, i) => `<tr><td class="n">Q${i + 1}</td><td class="n">${g82N(q.p)}</td><td class="n">${g82N(q.d)}</td><td class="n">${g82N(q.rpb)}</td><td>${(q.flags || []).length ? q.flags.map(g82Flag).join('') : (q.p == null ? '' : `<span class="fl g">${t('OK')}</span>`)}</td></tr>`).join('');
+  const kr = ST.kr20 == null ? '–' : g82N(ST.kr20);
+  return `<div class="card g82"><h3>${t('Item analysis')}</h3>
+  <div class="kp"><div>${t('Students counted')}<b>${ST.n}</b></div><div>${t('Mean')}<b>${ST.mean == null ? '–' : ST.mean}</b></div><div>${t('Std. deviation')}<b>${ST.sd == null ? '–' : ST.sd}</b></div><div>${t('Reliability (KR-20)')}<b>${kr}</b>${ST.krFlag == 'low' ? `<span class="fl w">${t('Low')}</span>` : ST.krFlag == 'ok' ? `<span class="fl g">${t('OK')}</span>` : ''}</div></div>
+  ${ST.small ? `<p class="msg">${t('Few students: read the numbers as a hint only.')}</p>` : ''}${ST.krFlag == 'low' ? `<p class="msg">${t('Reliability is low: the test may not measure consistently (few questions or students also lower it).')}</p>` : ''}
+  <div class="tw"><table class="g59t"><tr><th>#</th><th class="n">${t('Difficulty (p)')}</th><th class="n">${t('Discrimination (D)')}</th><th class="n">${t('Point-biserial')}</th><th></th></tr>${rows}</table></div>
+  <p class="msg">${t('Only students with a score for every question are counted.')} ${t('Values are computed from the marks. Source: University of Arizona College of Medicine - Phoenix (Item Analysis); BYU Assessment Basics.')}</p>
+  ${isAdm ? `<details ${G82.open ? 'open' : ''} data-g82d><summary>${t('Thresholds')}</summary><div class="th">${[['pEasy', 'Easy from p'], ['pHard', 'Hard below p'], ['dMin', 'Min D'], ['rMin', 'Min r'], ['kr', 'Min KR-20'], ['minN', 'Min students']].map(x => `<label>${t(x[1])}<input type="number" step="0.05" data-g82t="${x[0]}" value="${th[x[0]]}"></label>`).join('')}</div><button class="b pri" data-g82="save" style="margin-top:8px">${t('Save')}</button></details>` : ''}</div>`;
+}
+const _g82Res = g61ResTab;
+g61ResTab = function (e) {
+  const h = _g82Res.apply(this, arguments), R = GR.res && GR.res.key == GR.cur + '|' + GR.cls ? GR.res.R : null;
+  return R && R.it ? h + g82Card(R.it) + g82Hess(R.it.hess) : h;
+};
+document.addEventListener('toggle', e => { if (e.target && e.target.matches && e.target.matches('[data-g82d]')) G82.open = e.target.open }, true);
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g82=save]'); if (!b) return;
+  const v = {}; document.querySelectorAll('[data-g82t]').forEach(i => { v[i.dataset.g82t] = i.value });
+  try { await srv('api_grItemTh', v); toast(t('Saved')); GR.res = { key: '', R: null, busy: false }; render() } catch (x) { }
+});
 </script>
 
 <script>
