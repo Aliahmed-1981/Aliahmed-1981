@@ -8439,13 +8439,13 @@ function g61Bp() {
   const secs = [...new Set(G61_SECS.concat(B.qs.map(q => q.section).filter(Boolean)))];
   const others = (GR.ass.list || []).filter(x => x.mode == 'Q' && x.key != GR.cur);
   return `<div class="card" style="background:var(--hl)"><h3>${t('Exam paper')}</h3><p class="msg">${t('The paper is made of sections. For each question: its section, the strand and substrand, the target skill, the standard it belongs to, its mark, the Bloom level and the question type. Choose from the lists; if a value is missing, choose "+ Add new..." at the bottom of the list. New values are remembered.')}</p>
-<datalist id="g61dl-sec">${secs.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
-<div class="tw"><table class="g61t g61bp"><tr><th>#</th><th>${t('Section')}</th><th>${t('Strand')}</th><th>${t('Substrand')}</th><th>${t('Target skill')}</th><th>${t('Standard')}</th><th>${t('Mark')}</th><th>Bloom</th><th>${t('Question type')}</th><th></th></tr>
+<datalist id="g61dl-sec">${secs.map(s => `<option value="${esc(s)}">`).join('')}</datalist>${typeof g83Bar == 'function' ? g83Bar() : ''}
+<div class="tw"><table class="g61t g61bp"><tr><th>#</th><th>${t('Section')}</th><th>${t('Strand')}</th><th>${t('Substrand')}</th><th>${t('Target skill')}</th><th>${t('Standard')}</th><th>${t('Mark')}</th>${typeof g83Head == 'function' ? g83Head() : '<th>Bloom</th>'}<th>${t('Question type')}</th><th></th></tr>
 ${B.qs.map((q, i) => `<tr><td class="no">${i + 1}</td><td><input type="text" list="g61dl-sec" data-g61b="${i}.section" value="${esc(q.section)}" style="min-width:92px"></td>
 <td style="min-width:130px">${g61Sel(i, 'strand', q.strand)}</td><td style="min-width:130px">${g61Sel(i, 'sub', q.sub)}</td>
 <td style="min-width:130px">${g61Sel(i, 'skill', q.skill)}</td><td style="min-width:110px">${g61Sel(i, 'std', q.std)}</td>
 <td style="width:62px"><input type="text" data-g61b="${i}.max" value="${esc(q.max)}" inputmode="decimal" dir="ltr"></td>
-<td style="min-width:105px"><select data-g61b="${i}.bloom"><option value=""></option>${(GR.D.bloom || []).map(x => `<option value="${x}"${x == q.bloom ? ' selected' : ''}>${x}</option>`).join('')}</select></td>
+${typeof g83Cells == 'function' ? g83Cells(i, q) : `<td style="min-width:105px"><select data-g61b="${i}.bloom"><option value=""></option>${(GR.D.bloom || []).map(x => `<option value="${x}"${x == q.bloom ? ' selected' : ''}>${x}</option>`).join('')}</select></td>`}
 <td style="min-width:130px">${g61Sel(i, 'type', q.type)}</td>
 <td><button class="b" data-g61a="bprm" data-i="${i}" title="${t('Remove')}" aria-label="${t('Remove')}">${ic('trash')}</button></td></tr>`).join('')}</table></div>
 <div class="row"><button class="b" data-g61a="bpadd">${ic('plus')} ${t('Add question')}</button><button class="b" data-g61a="bpadd5">+5</button><button class="b" data-g61a="bpdup">${t('Copy last row')}</button>
@@ -11250,16 +11250,99 @@ function g82Card(R) {
   <p class="msg">${t('Only students with a score for every question are counted.')} ${t('Values are computed from the marks. Source: University of Arizona College of Medicine - Phoenix (Item Analysis); BYU Assessment Basics.')}</p>
   ${isAdm ? `<details ${G82.open ? 'open' : ''} data-g82d><summary>${t('Thresholds')}</summary><div class="th">${[['pEasy', 'Easy from p'], ['pHard', 'Hard below p'], ['dMin', 'Min D'], ['rMin', 'Min r'], ['kr', 'Min KR-20'], ['minN', 'Min students']].map(x => `<label>${t(x[1])}<input type="number" step="0.05" data-g82t="${x[0]}" value="${th[x[0]]}"></label>`).join('')}</div><button class="b pri" data-g82="save" style="margin-top:8px">${t('Save')}</button></details>` : ''}</div>`;
 }
+function g82DimX(X) {
+  const ks = Object.keys(X || {}); if (!ks.length) return '';
+  return ks.map(k => { const m = X[k]; if (!m.list || !m.list.length) return ''; const nm = k == 'knowledge' ? t('Knowledge dimension') : k == 'cefr' ? t('CEFR level') : (HL == 'ar' && m.nameAr ? m.nameAr : m.name);
+    return `<div class="card g82"><h3>${t('By measure')}: ${esc(nm)}</h3><div class="tw"><table class="g59t"><tr><th>${esc(nm)}</th><th class="n">%</th></tr>${m.list.map(r => `<tr><td>${esc(r.k)}</td><td class="n">${g82N(r.pct, 0)}%</td></tr>`).join('')}</table></div></div>`; }).join('');
+}
 const _g82Res = g61ResTab;
 g61ResTab = function (e) {
   const h = _g82Res.apply(this, arguments), R = GR.res && GR.res.key == GR.cur + '|' + GR.cls ? GR.res.R : null;
-  return R && R.it ? h + g82Card(R.it) + g82Hess(R.it.hess) : h;
+  return R && R.it ? h + g82Card(R.it) + g82Hess(R.it.hess) + g82DimX(R.it.dimsX) : h;
 };
 document.addEventListener('toggle', e => { if (e.target && e.target.matches && e.target.matches('[data-g82d]')) G82.open = e.target.open }, true);
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-g82=save]'); if (!b) return;
   const v = {}; document.querySelectorAll('[data-g82t]').forEach(i => { v[i.dataset.g82t] = i.value });
   try { await srv('api_grItemTh', v); toast(t('Saved')); GR.res = { key: '', R: null, busy: false }; render() } catch (x) { }
+});
+</script>
+
+<style id="g83css">
+.g83bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:13px}.g83bar label{display:inline-flex;gap:5px;align-items:center}
+.g83mo{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9000;display:grid;place-items:center;padding:14px}
+.g83mo .bx{background:var(--sf);border-radius:1rem;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.g83mo h3{margin:0 0 8px}.g83mo .ms{border:1px solid var(--ln);border-radius:.7rem;padding:8px 10px;margin:6px 0}.g83mo .ms small{color:var(--mut);display:block}
+.g83mo input[type=text],.g83mo select{width:100%;box-sizing:border-box}.g83mo .rw{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+<script>
+/* G83: Measures registry on the exam paper. The columns of the paper follow the measures the administrator switched on for the subject (default Bloom + DOK); a teacher may hide some for himself.
+   Built in: Bloom, Webb DOK, Knowledge dimension, CEFR level (each with its source). The administrator may add measures (name, values, SOURCE is required) and choose per subject.
+   Tags of the extra measures are saved with the question (q.x). Everything is checked again on the server (Grades.gs). */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Measures': 'المقاييس', 'Columns': 'الأعمدة', 'Manage measures': 'إدارة المقاييس', 'Source': 'المصدر', 'Add a measure': 'إضافة مقياس', 'Name': 'الاسم', 'Name (Arabic)': 'الاسم بالعربية', 'Values (comma separated)': 'القيم (مفصولة بفاصلة)',
+  'Source (book, article or official document)': 'المصدر (كتاب أو مقال أو وثيقة رسمية)', 'Shown for': 'يظهر في', 'All subjects (default)': 'كل المواد (الافتراضي)', 'Built in': 'مدمج', 'Custom': 'مخصص', 'Remove': 'حذف', 'Close': 'إغلاق', 'Save': 'حفظ', 'Saved': 'تم الحفظ',
+  'A measure needs a name, at least two values and its source.': 'المقياس يحتاج اسمًا وقيمتين على الأقل ومصدره.', 'Webb DOK': 'عمق المعرفة (DOK)', 'Knowledge dimension': 'بُعد المعرفة', 'CEFR level': 'مستوى CEFR', 'By measure': 'حسب المقياس',
+  'Switch a measure on for a subject to see its column on the exam paper.': 'فعّل المقياس لمادة ليظهر عموده في ورقة الأسئلة.'
+}).filter(([k]) => !(k in AR))));
+const G83 = { M: null, subj: null, busy: false, modal: null };
+const g83Hide = () => { try { return JSON.parse(localStorage.getItem('g83hide') || '[]') } catch (e) { return [] } };
+const g83SetHide = a => { try { localStorage.setItem('g83hide', JSON.stringify(a)) } catch (e) { } };
+async function g83Load(force) {
+  if (G83.busy || (!force && G83.M && G83.subj == GR.subj)) return; G83.busy = true;
+  try { G83.M = await srv('api_grMeasures', GR.subj); G83.subj = GR.subj } catch (e) { G83.M = null } finally { G83.busy = false }
+  if (GR.bp) render();
+}
+function g83Active() {
+  const M = G83.M; if (!M) { if (GR.bp) g83Load(); return [{ key: 'bloom', col: 'bloom', name: 'Bloom', values: GR.D.bloom || [] }, { key: 'dok', col: 'dok', name: 'DOK', values: ['1', '2', '3', '4'] }] }
+  const hide = g83Hide(), by = {}; M.all.forEach(m => by[m.key] = m);
+  return (M.now || M.def || ['bloom', 'dok']).filter(k => by[k] && !hide.includes(k)).map(k => by[k]);
+}
+const g83Name = m => m.key == 'dok' ? t('Webb DOK') : m.key == 'knowledge' ? t('Knowledge dimension') : m.key == 'cefr' ? t('CEFR level') : (HL == "ar" && m.nameAr ? m.nameAr : m.name);
+function g83Head() { return g83Active().map(m => `<th>${esc(g83Name(m))}</th>`).join('') }
+function g83Cells(i, q) {
+  return g83Active().map(m => {
+    const cur = m.col ? (q[m.col] == null ? '' : String(q[m.col])) : ((q.x || {})[m.key] || ''), at = m.col ? `data-g61b="${i}.${m.col}"` : `data-g83x="${i}.${esc(m.key)}"`;
+    return `<td style="min-width:92px"><select ${at}><option value=""></option>${(m.values || []).map(x => `<option value="${esc(x)}"${String(x) == cur ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></td>`;
+  }).join('');
+}
+function g83Bar() {
+  const M = G83.M; if (!M) return ''; const on = (M.now || M.def || []), hide = g83Hide(), by = {}; M.all.forEach(m => by[m.key] = m);
+  return `<div class="g83bar"><b>${t('Columns')}:</b>${on.filter(k => by[k]).map(k => `<label><input type="checkbox" data-g83h="${esc(k)}" ${hide.includes(k) ? '' : 'checked'}> ${esc(g83Name(by[k]))}</label>`).join('')}${M.canEdit ? `<button class="b" data-g83="manage">${t('Manage measures')}</button>` : ''}</div>`;
+}
+/* the tags of the extra measures */
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('[data-g83x]'); if (s && GR.bp) { const [i, k] = s.dataset.g83x.split('.'), q = GR.bp.qs[+i]; if (q) { q.x = Object.assign({}, q.x || {}); if (s.value) q.x[k] = s.value; else delete q.x[k] } return }
+  const h = e.target.closest && e.target.closest('[data-g83h]'); if (h) { const a = g83Hide().filter(x => x != h.dataset.g83h); if (!h.checked) a.push(h.dataset.g83h); g83SetHide(a); render() }
+}, true);
+/* ---- administrator: manage measures ---- */
+function g83Modal() {
+  const D = G83.modal, M = D.cfg, subj = D.subj, cur = (M.use[subj] || M.use['*'] || M.def), subjects = (GR.D && GR.D.subjects) || [];
+  const row = m => `<div class="ms"><label><input type="checkbox" data-g83u="${esc(m.key)}" ${cur.includes(m.key) ? 'checked' : ''}> <b>${esc(g83Name(m))}</b> <small>${m.builtin ? t('Built in') : t('Custom')} · ${(m.values || []).map(esc).join(', ')}</small></label><small>${t('Source')}: ${esc(m.source || '')}</small>${m.builtin ? '' : `<button class="b" data-g83="rmc:${esc(m.key)}">${t('Remove')}</button>`}</div>`;
+  return `<div class="bx"><h3>${t('Measures')}</h3><p class="msg">${t('Switch a measure on for a subject to see its column on the exam paper.')}</p>
+  <label>${t('Shown for')}<select data-g83s="1"><option value="*"${subj == '*' ? ' selected' : ''}>${t('All subjects (default)')}</option>${subjects.map(x => `<option${x == subj ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+  ${M.all.map(row).join('')}
+  <h4>${t('Add a measure')}</h4><div class="ms"><label>${t('Name')}<input type="text" data-g83n="name" maxlength="40"></label><label>${t('Name (Arabic)')}<input type="text" data-g83n="nameAr" maxlength="40"></label><label>${t('Values (comma separated)')}<input type="text" data-g83n="values"></label><label>${t('Source (book, article or official document)')}<input type="text" data-g83n="source" maxlength="200"></label><div class="rw"><button class="b" data-g83="addc">${t('Add a measure')}</button></div></div>
+  <div class="rw"><button class="b pri" data-g83="saveM">${t('Save')}</button><button class="b" data-g83="closeM">${t('Close')}</button></div></div>`;
+}
+function g83Paint() { let o = document.getElementById('g83mo'); if (!G83.modal) { if (o) o.remove(); return } if (!o) { o = document.createElement('div'); o.id = 'g83mo'; o.className = 'g83mo'; document.body.appendChild(o) } o.innerHTML = g83Modal() }
+function g83Sync() { const D = G83.modal; if (!D) return; const l = [...document.querySelectorAll('#g83mo [data-g83u]')].filter(x => x.checked).map(x => x.dataset.g83u); D.cfg.use[D.subj] = l }
+document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('#g83mo [data-g83s]'); if (s && G83.modal) { g83Sync(); G83.modal.subj = s.value; g83Paint() } });
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g83]'); if (!b) return; const [a, arg] = b.dataset.g83.split(':'), D = G83.modal;
+  if (a == 'manage') { G83.modal = { cfg: JSON.parse(JSON.stringify(G83.M)), subj: '*' }; return g83Paint() }
+  if (a == 'closeM') { G83.modal = null; return g83Paint() }
+  if (!D) return;
+  if (a == 'rmc') { g83Sync(); D.cfg.all = D.cfg.all.filter(m => m.key != arg); Object.keys(D.cfg.use).forEach(k => D.cfg.use[k] = D.cfg.use[k].filter(x => x != arg)); return g83Paint() }
+  if (a == 'addc') {
+    g83Sync(); const g = n => ((document.querySelector('#g83mo [data-g83n="' + n + '"]') || {}).value || '').trim(), vals = g('values').split(/[,،;\n]+/).map(x => x.trim()).filter((x, i, z) => x && z.indexOf(x) == i);
+    if (!g('name') || vals.length < 2 || !g('source')) return toast(t('A measure needs a name, at least two values and its source.'), 1);
+    D.cfg.all.push({ key: 'c_' + Date.now().toString(36) + Math.floor(Math.random()*1296).toString(36), name: g('name'), nameAr: g('nameAr'), values: vals, source: g('source'), builtin: false }); return g83Paint();
+  }
+  if (a == 'saveM') {
+    g83Sync(); const custom = D.cfg.all.filter(m => !m.builtin).map(m => ({ key: m.key, name: m.name, nameAr: m.nameAr, values: m.values, source: m.source }));
+    try { const r = await srv('api_grMeasuresSave', { custom, use: D.cfg.use }); G83.M = Object.assign(r, { now: null }); G83.subj = null; G83.modal = null; g83Paint(); toast(t('Saved')); await g83Load(true) } catch (x) { }
+  }
 });
 </script>
 
