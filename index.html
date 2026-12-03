@@ -1013,9 +1013,11 @@ function printMerge(sl, sig) {
 }
 function classTab(c) {
   const g = stageOf(c), W = gW(g); let h = `<table class="tt">${colgroup(['cd'], W)}`;
+  let prevSig = null;
   I.days.forEach(d => {
     const sl = slotsOf(g, d, W); if (!sl.length) return;
-    h += `<tr class="h">${dayTh(d, g, 2)}${sl.map(hCell).join('')}</tr><tr class="ct">` +
+    const sig = sl.map(z => z.x.label + z.x.s + z.x.e + z.sp + (z.x.brk ? 'b' : '')).join('|'), same = sig === prevSig; prevSig = sig;
+    h += (same ? '' : `<tr class="h">${dayTh(d, g, 2)}${sl.map(hCell).join('')}</tr>`) + `<tr class="ct">${same ? dayTh(d, g, 1) : ''}` +
       printMerge(sl, z => cellL(c, d, z.k).map(l => l.s + '|' + l.t.join(',') + '|' + (l.g || '')).sort().join(';')).map(z => z.x.brk ? `<td class="bk" colspan="${z.sp}">${t('BREAK')}</td>` : `<td class="${PRINT ? '' : 'sel'}" colspan="${z.sp}" data-c="${c}" data-d="${d}" data-p="${z.k}">${cellEntries(c, d, z.k)}</td>`).join('') + '</tr>';
   });
   return h + '</table>' + abNote(g);
@@ -1024,12 +1026,14 @@ function classTab(c) {
 function ownerTab(match) {
   const ls = S.lessons.filter(l => l.sl && !l.sl.brk && match(l)), gs = [...new Set(ls.map(l => stageOf(l.c)))].sort(natural);
   if (!gs.length) return `<div class="empty">${t('No lessons')}</div>`;
-  const W = Math.max(...gs.map(gW)); let h = `<table class="tt">${colgroup(['cd', 'cl'], W)}`;
+  const W = Math.max(...gs.map(gW)); let h = `<table class="tt">${colgroup(['cd', 'cl'], W)}`, prevO = null;
   I.days.forEach(d => {
     const here = gs.filter(g => ls.some(l => l.d == d && stageOf(l.c) == g)), use = here.length ? here : [gs[0]];
     use.forEach((g, i) => {
       const sl = slotsOf(g, d, W); if (!sl.length) return;
-      h += `<tr class="h">${i == 0 ? dayTh(d, use.length == 1 && isG12(g) ? g : '', use.length * 2) : ''}<th class="lv" rowspan="2">${esc(g.replace(/^G(\d+)-G(\d+)$/, 'G$1–G$2'))}</th>${sl.map(hCell).join('')}</tr><tr class="ct">` +
+      const sig = use.length + '#' + g + '#' + sl.map(z => z.x.label + z.x.s + z.x.e + z.sp + (z.x.brk ? 'b' : '')).join('|'), same = use.length == 1 && sig === prevO; if (i == use.length - 1) prevO = sig;
+      const lvTh = `<th class="lv" rowspan="${same ? 1 : 2}">${esc(g.replace(/^G(\d+)-G(\d+)$/, 'G$1–G$2'))}</th>`;
+      h += (same ? '' : `<tr class="h">${i == 0 ? dayTh(d, use.length == 1 && isG12(g) ? g : '', use.length * 2) : ''}${lvTh}${sl.map(hCell).join('')}</tr>`) + `<tr class="ct">${same ? dayTh(d, isG12(g) ? g : '', 1) + lvTh : ''}` +
         printMerge(sl, z => ls.filter(l => l.d == d && stageOf(l.c) == g && l.p == z.k).map(l => l.c + '|' + l.s + '|' + (l.g || '')).sort().join(';')).map(z => z.x.brk ? `<td class="bk" colspan="${z.sp}">${t('BREAK')}</td>` : `<td colspan="${z.sp}">${ls.filter(l => l.d == d && stageOf(l.c) == g && l.p == z.k).map(l => enH(l, 'o')).join('')}</td>`).join('') + '</tr>';
     });
   });
@@ -5348,7 +5352,7 @@ function g22Tag(){
    Old holidays have no type / scope: they stay whole-school holidays. Only the admin edits; everybody reads what concerns him. */
 Object.assign(AR, {
   'Calendar': 'التقويم', 'School calendar': 'تقويم المدرسة', 'Holiday': 'عطلة', 'Exam': 'امتحان', 'Trip / activity': 'رحلة أو نشاط', 'Other': 'أخرى', 'All': 'الكل',
-  'Add event': 'إضافة حدث', 'Edit event': 'تعديل الحدث', 'Event name': 'اسم الحدث', 'From': 'من', 'To (optional)': 'إلى (اختياري)', 'Type': 'النوع', 'Applies to': 'يسري على',
+  'Add event': 'إضافة حدث', 'choose one or more': 'اختر واحداً أو أكثر', 'Edit event': 'تعديل الحدث', 'Event name': 'اسم الحدث', 'From': 'من', 'To (optional)': 'إلى (اختياري)', 'Type': 'النوع', 'Applies to': 'يسري على',
   'The whole school': 'كل المدرسة', 'Stage': 'المرحلة', 'Grade': 'الصف', 'Class': 'الفصل', 'Note': 'ملاحظة', 'Notify the people concerned': 'إشعار المعنيين بالتغيير',
   'Import from Excel': 'استيراد من Excel', 'Excel template': 'قالب Excel', 'Export (.ics)': 'تصدير (.ics)', 'Print': 'طباعة', 'Only what concerns me': 'ما يخصني فقط',
   'No events this month.': 'لا توجد أحداث في هذا الشهر.', 'Today': 'اليوم', 'day': 'يوم', 'days': 'أيام', 'Enter a name and a start date.': 'اكتب اسم الحدث وتاريخ البداية.',
@@ -5433,18 +5437,24 @@ function calScopes(cur) {
   const o = (v, l) => `<option value="${esc(v)}"${v == cur ? ' selected' : ''}>${esc(l)}</option>`;
   return o('', t('The whole school')) + `<optgroup label="${esc(t('Stage'))}">${stages().map(s => o(s, s)).join('')}</optgroup><optgroup label="${esc(t('Grade'))}">${grades.map(g => o(g, g)).join('')}</optgroup><optgroup label="${esc(t('Class'))}">${I.classes.map(c => o(c, c)).join('')}</optgroup>`;
 }
+function calMulti() {
+  const grades = [...new Set(I.classes.map(c => (/^G(\d+)/i.exec(c) || [])[0]).filter(Boolean))].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+  const g = (lbl, arr) => arr.length ? `<div class="cmg"><b>${esc(lbl)}</b>${arr.map(x => `<label><input type="checkbox" class="cm1" value="${esc(x)}"> ${esc(x)}</label>`).join('')}</div>` : '';
+  return `<div class="cmw"><span>${t('Applies to')} <small>(${t('choose one or more')})</small></span><div id="cal-cm" class="cm"><label class="cmall"><input type="checkbox" class="cm1" value="" checked> <b>${t('The whole school')}</b></label>${g(t('Stage'), stages())}${g(t('Grade'), grades)}${g(t('Class'), I.classes)}</div></div>`;
+}
 function calForm(e) {
   e = e || {};
   return `<div class="cfm"><label>${t('Event name')}<input id="cal-n" maxlength="80" value="${esc(e.name || '')}"></label>
 <div class="two"><label>${t('From')}<input id="cal-s" type="date" value="${esc(e.s || '')}"></label><label>${t('To (optional)')}<input id="cal-e" type="date" value="${esc(e.e && e.e != e.s ? e.e : '')}"></label></div>
-<div class="two"><label>${t('Type')}<select id="cal-t">${CAL_TY.map(k => `<option value="${k}"${(e.type || 'holiday') == k ? ' selected' : ''}>${esc(t(CAL_LB[k]))}</option>`).join('')}</select></label><label>${t('Applies to')}<select id="cal-c">${calScopes(e.scope || '')}</select></label></div>
+<div class="two"><label>${t('Type')}<select id="cal-t">${CAL_TY.map(k => `<option value="${k}"${(e.type || 'holiday') == k ? ' selected' : ''}>${esc(t(CAL_LB[k]))}</option>`).join('')}</select></label>${e.id ? `<label>${t('Applies to')}<select id="cal-c">${calScopes(e.scope || '')}</select></label>` : calMulti()}</div>
 <label>${t('Note')}<input id="cal-o" maxlength="160" value="${esc(e.note || '')}"></label>
 <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input id="cal-x" type="checkbox" checked style="width:auto"> ${t('Notify the people concerned')}</label></div>`;
 }
 function calRead() {
   const v = id => (document.getElementById(id) || {}).value || '', n = v('cal-n').trim(), s = v('cal-s'), e = v('cal-e') || s;
   const x = document.getElementById('cal-x');
-  return { name: n, s, e, type: v('cal-t') || 'holiday', scope: v('cal-c'), note: v('cal-o').trim(), notify: !x || x.checked };
+  const cm = document.getElementById('cal-cm'), sc = cm ? [...cm.querySelectorAll('.cm1:checked')].map(i => i.value) : null;
+  return { name: n, s, e, type: v('cal-t') || 'holiday', scope: sc ? (sc.includes('') || !sc.length ? '' : sc[0]) : v('cal-c'), scopes: sc && sc.length && !sc.includes('') ? sc : null, note: v('cal-o').trim(), notify: !x || x.checked };
 }
 function calCheck(o) {
   if (!o.name || !o.s) return t('Enter a name and a start date.');
@@ -5459,7 +5469,7 @@ async function calDialog(title, e) {
 }
 async function calAdd(ds) {
   const o = await calDialog(t('Add event'), ds ? { s: ds } : null); if (!o) return;
-  const list = calRaw(); list.push({ id: '', name: o.name, s: o.s, e: o.e, type: o.type, scope: o.scope, note: o.note });
+  const list = calRaw(); (o.scopes || [o.scope]).forEach(sc => list.push({ id: '', name: o.name, s: o.s, e: o.e, type: o.type, scope: sc, note: o.note }));
   if (await calSave(list, t('Event added'), o.notify)) { CAL.m = o.s.slice(0, 7); render() }
 }
 async function calEdit(id) {
@@ -6447,7 +6457,8 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'Type the time of each period under its day, like 08:00-08:55. Leave a cell empty when there is no period that day. Enter = next row, Ctrl+D = fill down, Ctrl+R = fill right, and you can paste cells from Excel.': 'اكتب وقت كل حصة تحت يومها بالشكل 08:00-08:55. اترك الخانة فارغة إذا لا توجد حصة في ذلك اليوم. Enter = الصف التالي، Ctrl+D = نسخ لأسفل، Ctrl+R = نسخ لليمين، ويمكنك لصق خلايا من Excel.',
   'Time format: 08:00-08:55': 'صيغة الوقت غير صحيحة: 08:00-08:55', 'Remove this period': 'حذف هذه الحصة', 'Schedule': 'الجدول الزمني'
 }).filter(([k]) => !(k in AR))));
-const G36 = { view: 'grid', sched: '', extra: {}, names: [], bad: {} };
+const G36 = { view: 'grid', sched: '', extra: {}, names: [], bad: {}, meta: {} };
+const g36M = (sc, k) => ((G36.meta[sc] = G36.meta[sc] || {})[k] = (G36.meta[sc] || {})[k] || {});
 const g36Days = () => ((S.set && S.set.days) || [0, 1, 2, 3, 4]).map(Number).sort((a, b) => a - b);
 const g36Names = () => [...new Set([...schedNames(), ...G36.names])];
 const g36Rows = () => ed('Schedules');
@@ -6459,8 +6470,8 @@ function g36Range(v) {
   const a = exNormTime(p[0]), b = exNormTime(p[1]); return /^\d\d:\d\d$/.test(a) && /^\d\d:\d\d$/.test(b) && a < b ? a + '-' + b : null;
 }
 const g36Get = (sc, d, k) => { const r = g36Find(sc, d, k); return r && r[4] && r[5] ? r[4] + '-' + r[5] : '' };
-const g36Label = (sc, k) => { const r = g36Rows().find(r => String(r[0]) == sc && +r[2] == k && String(r[3]).trim()); return r ? r[3] : '' };
-const g36Brk = (sc, k) => g36Rows().some(r => String(r[0]) == sc && +r[2] == k && r[6] == 'Y');
+const g36Label = (sc, k) => { const r = g36Rows().find(r => String(r[0]) == sc && +r[2] == k && String(r[3]).trim()); return r ? r[3] : (g36M(sc, k).label || '') };
+const g36Brk = (sc, k) => g36Rows().some(r => String(r[0]) == sc && +r[2] == k && r[6] == 'Y') || !!g36M(sc, k).brk;
 function g36Set(sc, d, k, v) {                  // v = '08:00-08:55' or ''
   const R = g36Rows(), r = g36Find(sc, d, k);
   if (!v) { if (r) R.splice(R.indexOf(r), 1); return }
@@ -6468,10 +6479,16 @@ function g36Set(sc, d, k, v) {                  // v = '08:00-08:55' or ''
   if (r) { r[4] = s; r[5] = e; return }
   R.push([sc, d, k, g36Label(sc, k) || ('P' + k), s, e, g36Brk(sc, k) ? 'Y' : 'N']);
 }
+function g36LabelSel(sc, k, ri) {
+  const cur = g36Label(sc, k), brk = g36Brk(sc, k), cur2 = brk ? 'Break' : (cur || 'P' + k), opts = []; for (let i = 1; i <= 12; i++) opts.push('P' + i);
+  ['Assembly', 'Break'].forEach(x => opts.push(x)); if (cur2 && !opts.includes(cur2)) opts.push(cur2);
+  return `<select data-g36c="${ri}|0">${opts.map(o => `<option value="${esc(o)}"${o == cur2 ? ' selected' : ''}>${esc(o == 'Break' ? t('Break') : /^P\d+$/.test(o) ? t('Period') + ' ' + o.slice(1) : o)}</option>`).join('')}</select>`;
+}
 function g36Edit(sc) {
+  if (!g36Slots(sc).length) (G36.extra[sc] = G36.extra[sc] || []).push(1);
   const D = g36Days(), K = g36Slots(sc);
-  const head = `<tr><th class="no">#</th><th>${t('Label')}</th><th>${t('Break')}</th>${D.map(d => `<th>${esc(dayName(d))}</th>`).join('')}<th></th></tr>`;
-  const body = K.map((k, ri) => `<tr${g36Brk(sc, k) ? ' class="brk"' : ''}><td class="no">${k}</td><td class="lb"><input type="text" data-g36c="${ri}|0" value="${esc(g36Label(sc, k))}" placeholder="P${k}"></td><td class="bk"><input type="checkbox" data-g36b="${k}"${g36Brk(sc, k) ? ' checked' : ''}></td>${D.map((d, ci) => `<td${G36.bad[sc + '|' + d + '|' + k] ? ' class="bad"' : ''}><input type="text" data-g36c="${ri}|${ci + 1}" data-g36k="${k}|${d}" value="${esc(g36Get(sc, d, k))}" placeholder="08:00-08:55"></td>`).join('')}<td class="bk"><button class="b dng" data-g36a="delp" data-k="${k}" title="${esc(t('Remove this period'))}">×</button></td></tr>`).join('');
+  const head = `<tr><th class="no">#</th><th>${t('Label')}</th>${D.map(d => `<th>${esc(dayName(d))}</th>`).join('')}<th></th></tr>`;
+  const body = K.map((k, ri) => `<tr${g36Brk(sc, k) ? ' class="brk"' : ''}><td class="no">${k}</td><td class="lb">${g36LabelSel(sc, k, ri)}</td>${D.map((d, ci) => `<td${G36.bad[sc + '|' + d + '|' + k] ? ' class="bad"' : ''}><input type="text" data-g36c="${ri}|${ci + 1}" data-g36k="${k}|${d}" value="${esc(g36Get(sc, d, k))}" placeholder="08:00-08:55"></td>`).join('')}<td class="bk"><button class="b dng" data-g36a="delp" data-k="${k}" title="${esc(t('Remove this period'))}">×</button></td></tr>`).join('');
   return `<div class="sc2"><table>${head}${body}</table></div>`;
 }
 const _g36Slots = sSlots;
@@ -6485,7 +6502,7 @@ sSlots = function () {
   return `<div class="g36"><div class="bar2">${tog}<label>${t('Schedule')} <select data-g36="sched">${g36Names().map(x => `<option value="${esc(x)}"${x == sc ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label><button class="b" data-g36a="newsch">${t('New schedule')}</button></div>
 <p class="msg">${t('Type the time of each period under its day, like 08:00-08:55. Leave a cell empty when there is no period that day. Enter = next row, Ctrl+D = fill down, Ctrl+R = fill right, and you can paste cells from Excel.')}</p>
 ${g36Edit(sc)}
-<div class="bar2" style="margin-top:10px"><button class="b" data-g36a="addp">${ic('plus')} ${t('Add period')}</button><button class="b" data-g36a="fill">${t('Fill all days from the first day')}</button><button class="b pri" data-a="tsave" data-n="Schedules">${ic('check')} ${t('Save Time slots')}</button></div></div>`;
+<div class="bar2" style="margin-top:10px"><button class="b" data-g36a="addp">${ic('plus')} ${t('Add row')}</button><button class="b" data-g36a="fill">${t('Fill all days from the first day')}</button><button class="b pri" data-a="tsave" data-n="Schedules">${ic('check')} ${t('Save Time slots')}</button></div></div>`;
 };
 const g36Cell = (ri, ci) => document.querySelector('[data-g36c="' + ri + '|' + ci + '"]');
 function g36Focus(ri, ci) { setTimeout(() => { const c = g36Cell(ri, ci); if (c) { c.focus(); try { c.select() } catch (x) { } } }, 0) }
@@ -6494,7 +6511,7 @@ function g36Commit(el) {                         // write one input into the dra
   if (d.g36b !== undefined) { const k = +d.g36b; g36Rows().forEach(r => { if (String(r[0]) == sc && +r[2] == k) r[6] = el.checked ? 'Y' : 'N' }); return }
   const [ri, ci] = (d.g36c || '').split('|').map(Number); if (isNaN(ri)) return;
   const K = g36Slots(sc), k = K[ri];
-  if (ci == 0) { g36Rows().forEach(r => { if (String(r[0]) == sc && +r[2] == k) r[3] = el.value }); return }
+  if (ci == 0) { const v = el.value, isB = v == 'Break'; g36M(sc, k).label = isB ? 'Break' : v; g36M(sc, k).brk = isB; g36Rows().forEach(r => { if (String(r[0]) == sc && +r[2] == k) { r[3] = v; r[6] = isB ? 'Y' : 'N' } }); return render() }
   const day = g36Days()[ci - 1], key = sc + '|' + day + '|' + k, v = g36Range(el.value);
   if (v === null) { G36.bad[key] = 1; el.parentElement.classList.add('bad'); return }
   delete G36.bad[key]; el.parentElement.classList.remove('bad'); el.value = v; g36Set(sc, day, k, v);
@@ -6536,7 +6553,7 @@ document.addEventListener('paste', e => {
     const k = K[ri];
     cells.forEach((v, cj) => {
       const ci = p[1] + cj; if (ci > D.length) return; v = v.trim();
-      if (ci == 0) { g36Rows().forEach(r => { if (String(r[0]) == sc && +r[2] == k) r[3] = v }); return }
+      if (ci == 0) { const isB = /^break$/i.test(v) || v == 'استراحة'; g36M(sc, k).label = isB ? 'Break' : v; g36M(sc, k).brk = isB; g36Rows().forEach(r => { if (String(r[0]) == sc && +r[2] == k) { r[3] = isB ? 'Break' : v; r[6] = isB ? 'Y' : 'N' } }); return }
       const x = g36Range(v); if (x === null) { G36.bad[sc + '|' + D[ci - 1] + '|' + k] = 1; return } delete G36.bad[sc + '|' + D[ci - 1] + '|' + k]; g36Set(sc, D[ci - 1], k, x);
     });
   });
@@ -8508,7 +8525,7 @@ function g61ResTab(e) {
     const dim = (d, l) => R.it.dims[d] && R.it.dims[d].length ? `<h4>${t(l)}</h4><table class="g61t"><tr><th>${t(l)}</th><th style="width:40%">${t('Class result')}</th><th class="n">%</th></tr>${R.it.dims[d].map(x => `<tr><td>${esc(x.k)}</td><td>${bar(x.pct)}</td><td class="n"><b>${g61Fmt(x.pct)}</b></td></tr>`).join('')}</table>` : '';
     h += `<h4>${t('Question analysis')}</h4><div class="tw"><table class="g61t"><tr><th>#</th><th>${t('Section')}</th><th>${t('Target skill')}</th><th>${t('Standard')}</th><th>Bloom</th><th>${t('Question type')}</th><th class="n">${t('Answered')}</th><th style="width:22%">${t('Class result')}</th><th class="n">%</th></tr>${R.it.items.map(q => `<tr><td class="n">Q${q.no}</td><td>${esc(q.section)}</td><td>${esc(q.skill)}</td><td dir="ltr">${esc(q.std)}</td><td>${esc(q.bloom)}</td><td>${esc(q.type)}</td><td class="n">${q.n}</td><td>${bar(q.pct)}</td><td class="n"><b>${g61Fmt(q.pct)}</b></td></tr>`).join('')}</table></div>${dim('section', 'Section')}${dim('skill', 'Target skill')}${dim('standard', 'Standard')}${dim('bloom', 'Bloom level')}${dim('substrand', 'Substrand')}${dim('type', 'Question type')}`;
   }
-  return h;
+  return typeof g84ResTabs == 'function' ? g84ResTabs(h) : h;
 }
 const g61Bars = lv => { const n = lv.reduce((a, b) => a + b, 0) || 1; return `<div class="g61bar2" title="${lv.join(' / ')}">${lv.map(x => `<i style="width:${x / n * 100}%"></i>`).join('')}</div><div class="g61lg">${GR.D.cfg.lv.map((p, i) => `<span><i class="g61c${i}"></i>${esc(p[0])}: ${lv[i]}</span>`).join('')}</div>` };
 async function g61LoadRes(k, e) {
@@ -8771,7 +8788,7 @@ ${[0, 1, 2].map(i => `<label>${esc(t(c.lv[i + 1][0]))} ${t('from (%)')}<input ty
 <div class="row"><button class="b pri" data-g61a="cfg">${ic('check')} ${t('Save')}</button></div></div>`;
   const rows = (D.cat || []).slice().sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]) || a[3].localeCompare(b[3]));
   h += `<div class="card"><h3>${t('Pick-lists for questions')}</h3><p class="msg">${t('Strands, substrands, skills and standards that teachers can choose from. Teachers can also type new ones; they are added here automatically. Subject: leave empty for all, or write Math / English / Science.')}</p>
-<div class="row"><label>${t('Type')}<select id="g61nk">${['strand', 'substrand', 'skill', 'standard', 'qtype'].map(k => `<option value="${k}">${k == 'qtype' ? t('Question type') : t(k[0].toUpperCase() + k.slice(1))}</option>`).join('')}</select></label>
+<div class="row"><label>${t('Type')}<select id="g61nk">${['strand', 'substrand', 'skill', 'standard', 'qtype'].map(k => `<option value="${k}">${k == 'qtype' ? t('Question type') : t(k[0].toUpperCase() + k.slice(1))}</option>`).join('')}<option value="__new__">+ ${t('Add other...')}</option></select></label>
 <label>${t('Subject')}<select id="g61ns"><option value="">${t('All subjects')}</option>${(D.subjects || []).slice().sort().map(x => `<option>${esc(x)}</option>`).join('')}<option value="__new__">+ ${t('Add new...')}</option></select></label><label>${t('Value')}<input type="text" id="g61nv" list="g61nvl" style="width:220px" autocomplete="off"><datalist id="g61nvl">${[...new Set(rows.map(r => r[3]))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></label><label>${t('Description')}<input type="text" id="g61nd" style="width:240px"></label><button class="b" data-g61a="catadd">${ic('plus')} ${t('Add')}</button></div>
 <details><summary>${t('Paste many (one per line: type, subject, value, description — tab separated)')}</summary>${g61Xg('cat')}<div class="row"><button class="b" data-g61a="catpaste">${t('Add these')}</button></div></details>
 <div class="tw" style="max-height:340px;overflow:auto"><table class="g61t"><tr><th>${t('Type')}</th><th>${t('Subject')}</th><th>${t('Value')}</th><th>${t('Description')}</th><th></th></tr>${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td><button class="b" data-g61a="catrm" data-k="${esc(r[0] + '|' + r[1] + '|' + r[3])}" aria-label="${t('Remove')}" title="${t('Remove')}">${ic('trash')}</button></td></tr>`).join('')}</table></div></div>`;
@@ -11344,6 +11361,247 @@ document.addEventListener('click', async e => {
     try { const r = await srv('api_grMeasuresSave', { custom, use: D.cfg.use }); G83.M = Object.assign(r, { now: null }); G83.subj = null; G83.modal = null; g83Paint(); toast(t('Saved')); await g83Load(true) } catch (x) { }
   }
 });
+</script>
+
+<style id="g84css">
+/* G84: one Excel-style filter for every table (search box + check boxes + sort), bigger arrows. */
+.xfb{border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;border-radius:8px;min-width:30px;min-height:30px;padding:2px 6px;margin-inline-start:4px;font:inherit;font-size:15px;line-height:1;vertical-align:middle;display:inline-flex;align-items:center;justify-content:center}
+.xfb:hover{background:rgba(127,127,127,.18)}.xfb.on{background:var(--coral,#e11d8f);color:#fff}
+.xfb svg{width:15px;height:15px;pointer-events:none}
+.g61hf{min-width:30px!important;min-height:30px!important;font-size:15px!important;border:1px solid var(--ln)!important}
+.g61hf.on{background:var(--coral,#e11d8f)!important;color:#fff!important}
+.xfp{position:fixed;z-index:9500;width:280px;max-width:94vw;background:var(--sf);color:var(--tx,inherit);border:1px solid var(--ln);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.28);padding:10px}
+.xfp .row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.xfp .b{min-height:34px;padding:4px 10px;font-size:12.5px}
+.xfp .xq{width:100%;box-sizing:border-box;margin:4px 0}
+.xfp .xl{max-height:240px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:4px 6px;margin-top:4px}
+.xfp .xl label{display:flex;gap:8px;align-items:center;padding:5px 2px;font-size:13px;cursor:pointer;font-weight:400}
+.xfp .xl label span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xfp .xl label small{color:var(--mut)}
+.xfp .xl input{width:18px;height:18px;flex:none}
+.xfbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:12.5px;color:var(--mut)}
+@media(max-width:640px){.xfp{inset-inline:0;top:auto!important;bottom:0;left:0!important;width:auto;max-width:none;border-radius:18px 18px 0 0;padding:14px 16px 20px}.xfp .xl{max-height:45vh}.xfp .xl label{min-height:44px}.xfb{min-width:40px;min-height:40px}}
+.g84two{display:grid;gap:14px;align-items:start}
+@media(min-width:1100px){.g84two{grid-template-columns:minmax(340px,430px) 1fr}}
+.g84pvc{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:10px;min-width:0}
+.g84pvh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.g84pvh b{flex:1}
+.g84pv{overflow:hidden;background:#e9edf3;border-radius:10px;padding:8px}
+.g84pv .sheet{box-sizing:border-box;width:1062px;min-height:300px;font-size:10.7px;color:#111;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);padding:10px;transform-origin:top left}
+[dir=rtl] .g84pv .sheet{transform-origin:top right}
+.g84pv .tt{font-size:1em;margin:0}.g84pv .en{cursor:default}.g84pv .more{display:none}
+#nsv{inset-inline-end:78px!important}
+.g84tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.g84tabs button{border:1px solid var(--ln);background:var(--sf);color:inherit;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer;min-height:40px}
+.g84tabs button.on{background:var(--da,#0B2A4A);color:#fff;border-color:transparent}
+.g84mx{overflow:auto;max-height:70vh}.g84mx table{border-collapse:collapse}.g84mx th,.g84mx td{border:1px solid var(--ln);padding:4px 6px;text-align:center}
+.g84mx th{position:sticky;top:0;background:var(--sf);z-index:2}.g84mx td:first-child,.g84mx th:first-child{position:sticky;inset-inline-start:0;background:var(--sf);text-align:start;font-weight:600;white-space:nowrap;z-index:1}
+.g84mx input{width:56px;text-align:center;box-sizing:border-box;margin:0}
+.g42x td:first-child input{min-width:220px}
+.cmw{display:flex;flex-direction:column;gap:4px;text-align:start}.cm{max-height:150px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:6px 8px}
+.cm label{display:inline-flex;gap:5px;align-items:center;margin:2px 10px 2px 0;font-weight:400}.cm input{width:auto!important;margin:0}.cmg{margin-top:6px;border-top:1px dashed var(--ln);padding-top:4px}.cmg>b{display:block;font-size:12px;color:var(--mut)}
+</style>
+<script>
+Object.assign(AR, {
+  'Sort A → Z': 'ترتيب أ ← ي', 'Sort Z → A': 'ترتيب ي ← أ', 'Select all': 'تحديد الكل', 'Clear filters': 'مسح الفلاتر', 'Filter': 'فلتر', '(empty)': '(فارغ)', 'Search': 'بحث', 'Filters on:': 'فلاتر مفعّلة:', 'Clear': 'مسح', 'No match': 'لا توجد نتائج'
+});
+const X84 = { st: {}, pop: null, busy: false, T: null };
+const X84_SEL = 'table.ex:not(.xg), table.tbl, table.ut, table.rs, table.g59t:not(.hx), table.ed.rm, table.gr, table.g61t';
+const x84Svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
+function x84Cell(td) { return (td.innerText || td.textContent || '').replace(/\s+/g, ' ').trim() }
+function x84Key(tb) {
+  const ths = [...tb.tHead ? tb.tHead.rows[0].cells : []].map(c => (c.getAttribute('data-xfl') || c.textContent).replace(/[▾▴●⏷]/g, '').trim());
+  const sec = tb.closest('[id]'); return (sec ? sec.id : '') + '|' + ths.join('¦');
+}
+function x84Eligible(tb) {
+  if (tb.closest('[data-noxf],.pvbox,#prv,.g84pv') || tb.querySelector('th .g61hf')) return false;
+  if (!tb.tHead || tb.tHead.rows.length != 1) return false;
+  const n = tb.tHead.rows[0].cells.length; if (n < 2) return false;
+  const rows = [...tb.tBodies].flatMap(b => [...b.rows]); if (rows.length < 3) return false;
+  const bad = rows.filter(r => r.cells.length != n || [...r.cells].some(c => c.colSpan > 1 || c.rowSpan > 1)).length;
+  return bad <= rows.length * 0.2;
+}
+function x84Rows(tb) { return [...tb.tBodies].flatMap(b => [...b.rows]).filter(r => r.cells.length == tb.tHead.rows[0].cells.length) }
+function x84Apply(tb) {
+  const s = X84.st[x84Key(tb)]; if (!s) return;
+  X84.busy = true;
+  const rows = x84Rows(tb);
+  rows.forEach(r => {
+    let ok = true;
+    for (const c in s.f) { if (s.f[c] && !s.f[c].has(x84Cell(r.cells[c]))) { ok = false; break } }
+    r.style.display = ok ? '' : 'none';
+  });
+  if (s.sk) {
+    const c = s.sk.c, d = s.sk.d, body = rows[0].parentNode;
+    const num = v => { const m = String(v).replace(/,/g, '').match(/^-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN };
+    [...rows].sort((a, b) => { const x = x84Cell(a.cells[c]), y = x84Cell(b.cells[c]), nx = num(x), ny = num(y);
+      const r = (!isNaN(nx) && !isNaN(ny)) ? nx - ny : x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' }); return r * d }).forEach(r => body.appendChild(r));
+  }
+  [...tb.tHead.rows[0].cells].forEach((th, i) => { const b = th.querySelector('.xfb'); if (b) b.classList.toggle('on', !!((s.f[i]) || (s.sk && s.sk.c == i))) });
+  x84Bar(tb, s);
+  setTimeout(() => { X84.busy = false }, 0);
+}
+function x84Bar(tb, s) {
+  let bar = tb.previousElementSibling && tb.previousElementSibling.classList && tb.previousElementSibling.classList.contains('xfbar') ? tb.previousElementSibling : null;
+  const act = Object.keys(s.f).filter(c => s.f[c]);
+  if (!act.length) { if (bar) bar.remove(); return }
+  if (!bar) { bar = document.createElement('div'); bar.className = 'xfbar'; tb.parentNode.insertBefore(bar, tb) }
+  const ths = tb.tHead.rows[0].cells;
+  bar.innerHTML = t('Filters on:') + ' ' + act.map(c => '<b>' + esc((ths[c].getAttribute('data-xfl') || ths[c].textContent).replace(/[▾▴●]/g, '').trim()) + '</b>').join(' · ') + ' <button class="b" data-xfa="clear" type="button">' + t('Clear filters') + '</button>';
+  bar.dataset.k = x84Key(tb);
+}
+function x84Scan() {
+  document.querySelectorAll(X84_SEL).forEach(tb => {
+    if (!tb.tHead || !tb.tHead.rows[0]) return;
+    if (tb.dataset.xf == '1' && tb.tHead.querySelector('.xfb')) return;
+    if (!x84Eligible(tb)) return;
+    X84.busy = true;
+    [...tb.tHead.rows[0].cells].forEach((th, i) => {
+      if (th.querySelector('.xfb')) return;
+      if (!th.getAttribute('data-xfl')) th.setAttribute('data-xfl', th.textContent.trim());
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'xfb'; b.dataset.xfc = i; b.setAttribute('aria-label', t('Filter') + ': ' + th.textContent.trim()); b.innerHTML = x84Svg; th.appendChild(b);
+    });
+    tb.dataset.xf = '1';
+    if (X84.st[x84Key(tb)]) x84Apply(tb);
+    setTimeout(() => { X84.busy = false }, 0);
+  });
+}
+function x84Close() { if (X84.pop) { X84.pop.remove(); X84.pop = null } }
+function x84Open(btn) {
+  x84Close();
+  const th = btn.closest('th'), tb = th.closest('table'), c = +btn.dataset.xfc, key = x84Key(tb);
+  const s = X84.st[key] = X84.st[key] || { f: {}, sk: null };
+  const vals = {}; x84Rows(tb).forEach(r => { const v = x84Cell(r.cells[c]); vals[v] = (vals[v] || 0) + 1 });
+  const list = Object.keys(vals).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+  const cur = s.f[c];
+  const p = document.createElement('div'); p.className = 'xfp'; p.setAttribute('role', 'dialog'); p.dataset.key = key; p.dataset.c = c;
+  p.innerHTML = '<div class="row"><button class="b' + (s.sk && s.sk.c == c && s.sk.d == 1 ? ' pri' : '') + '" data-xfa="sort" data-d="1" type="button">' + t('Sort A → Z') + '</button><button class="b' + (s.sk && s.sk.c == c && s.sk.d == -1 ? ' pri' : '') + '" data-xfa="sort" data-d="-1" type="button">' + t('Sort Z → A') + '</button></div>'
+    + '<input class="xq" type="text" data-xfq placeholder="' + esc(t('Search')) + '" autocomplete="off">'
+    + '<div class="row"><button class="b" data-xfa="all" type="button">' + t('Select all') + '</button><button class="b" data-xfa="none" type="button">' + t('Clear filters') + '</button></div>'
+    + '<div class="xl">' + list.map(v => '<label><input type="checkbox" data-xfv="' + esc(v) + '"' + (!cur || cur.has(v) ? ' checked' : '') + '><span>' + esc(v || t('(empty)')) + '</span><small>' + vals[v] + '</small></label>').join('') + '</div>';
+  document.body.appendChild(p); X84.pop = p;
+  const r = btn.getBoundingClientRect(); const w = p.offsetWidth, h = p.offsetHeight;
+  let left = document.documentElement.dir == 'rtl' ? r.right - w : r.left; left = Math.max(8, Math.min(left, innerWidth - w - 8));
+  let top = r.bottom + 4; if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
+  p.style.left = left + 'px'; p.style.top = top + 'px';
+  const q = p.querySelector('[data-xfq]'); if (q && innerWidth > 640) q.focus();
+}
+function x84FromPop() {
+  const p = X84.pop; if (!p) return; const key = p.dataset.key, c = +p.dataset.c;
+  const tb = [...document.querySelectorAll(X84_SEL)].find(x => x.tHead && x84Key(x) == key); if (!tb) return;
+  const s = X84.st[key], boxes = [...p.querySelectorAll('[data-xfv]')], all = boxes.every(b => b.checked);
+  s.f[c] = all ? null : new Set(boxes.filter(b => b.checked).map(b => b.dataset.xfv));
+  x84Apply(tb);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.xfb'); if (b) { e.preventDefault(); e.stopPropagation(); if (X84.pop && X84.pop.dataset.c == b.dataset.xfc && X84.pop.dataset.key == x84Key(b.closest('table'))) return x84Close(); return x84Open(b) }
+  const a = e.target.closest('[data-xfa]');
+  if (a) {
+    const act = a.dataset.xfa;
+    if (act == 'clear') { const k = a.closest('.xfbar').dataset.k; const s = X84.st[k]; if (s) { s.f = {} } const tb = [...document.querySelectorAll(X84_SEL)].find(x => x.tHead && x84Key(x) == k); if (tb) { x84Rows(tb).forEach(r => r.style.display = ''); x84Apply(tb) } return }
+    const p = X84.pop; if (!p) return; const key = p.dataset.key, c = +p.dataset.c, s = X84.st[key];
+    if (act == 'sort') { s.sk = { c, d: +a.dataset.d }; const tb = [...document.querySelectorAll(X84_SEL)].find(x => x.tHead && x84Key(x) == key); if (tb) x84Apply(tb); return x84Close() }
+    if (act == 'all') { p.querySelectorAll('[data-xfv]').forEach(x => x.checked = true); return x84FromPop() }
+    if (act == 'none') { p.querySelectorAll('[data-xfv]').forEach(x => x.checked = true); s.f[c] = null; s.sk = null; x84FromPop(); const tb = [...document.querySelectorAll(X84_SEL)].find(x => x.tHead && x84Key(x) == key); if (tb) x84Rows(tb).forEach(r => r.style.display = ''); return x84Close() }
+  }
+  if (X84.pop && !e.target.closest('.xfp')) x84Close();
+}, true);
+document.addEventListener('change', e => { if (e.target.closest('.xfp') && e.target.dataset.xfv !== undefined) x84FromPop() });
+document.addEventListener('input', e => {
+  const q = e.target.closest('[data-xfq]'); if (!q) return; const v = q.value.trim().toLowerCase();
+  q.closest('.xfp').querySelectorAll('.xl label').forEach(l => { l.style.display = !v || l.innerText.toLowerCase().includes(v) ? '' : 'none' });
+});
+document.addEventListener('keydown', e => { if (e.key == 'Escape') x84Close() });
+new MutationObserver(() => { if (X84.busy) return; clearTimeout(X84.T); X84.T = setTimeout(x84Scan, 120) }).observe(document.body, { childList: true, subtree: true });
+setTimeout(x84Scan, 500);
+
+/* ---- print preview inside the page (notes 21, 73, 74) ---- */
+Object.assign(AR, { 'Preview': 'معاينة', 'Sheet': 'ورقة', 'of': 'من', 'This is how the page will look when printed.': 'هكذا ستظهر الورقة عند الطباعة.', 'Previous': 'السابق', 'Next': 'التالي' });
+const G84P = { i: 0 };
+function g84Sheets(k) {
+  const out = [];
+  if (k == 'conf') return [conflictsReport()];
+  if (k == 'master') {
+    PRINT = true; const was = I.classes;
+    try { const sub = t('Weekly timetable'); g44MasterPlan().forEach(([s, cs]) => { I.classes = cs; g44Days().forEach(d => out.push(sheet(t('Master grid') + ' – ' + s + ' – ' + dayName(d), dayDate(d), masterTab(s, d)))) }) } finally { I.classes = was; PRINT = false }
+    return out;
+  }
+  return g44Ids(k).map(id => buildPrint(k, [id]));
+}
+function g84Fit() {
+  document.querySelectorAll('.g84pv').forEach(pv => {
+    const sh = pv.querySelector('.sheet'); if (!sh) return; const z = Math.min(1, (pv.clientWidth - 16) / 1062);
+    sh.style.zoom = z.toFixed(3);
+  });
+}
+const g84r0 = rReports;
+rReports = function () {
+  const base = g84r0(); const k = (typeof PP != 'undefined' && PP.k) || 'class';
+  let sheets = []; try { sheets = g84Sheets(k) } catch (e) { sheets = [] }
+  if (G84P.i >= sheets.length) G84P.i = 0; if (G84P.i < 0) G84P.i = 0;
+  const i = G84P.i, nav = sheets.length > 1 ? `<button class="b" data-g84pv="-1" type="button">${t('Previous')}</button><span>${t('Sheet')} ${i + 1} ${t('of')} ${sheets.length}</span><button class="b" data-g84pv="1" type="button">${t('Next')}</button>` : '';
+  const pv = `<div class="g84pvc"><div class="g84pvh"><b>${t('Preview')}</b>${nav}</div>${sheets.length ? `<div class="g84pv pv">${sheets[i]}</div>` : `<p class="msg">${t('Nothing matches these filters.')}</p>`}<small style="color:var(--mut)">${t('This is how the page will look when printed.')}</small></div>`;
+  /* head (buttons) stays on top; the filters card and the preview sit side by side */
+  const cut = base.indexOf('<div class="card">');
+  if (cut < 0) return base + pv;
+  return base.slice(0, cut) + `<div class="g84two"><div>${base.slice(cut)}</div>${pv}</div>`;
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-g84pv]'); if (!b) return; G84P.i += +b.dataset.g84pv; render() });
+new MutationObserver(() => { if (document.querySelector('.g84pv')) requestAnimationFrame(g84Fit) }).observe(document.body, { childList: true, subtree: true });
+window.addEventListener('resize', g84Fit);
+
+/* ---- Settings > Subjects: tabs (note 1-3) ---- */
+Object.assign(AR, { 'Subjects list': 'قائمة المواد', 'Kinds (optional / required)': 'النوع (اختياري / إجباري)', 'Weekly requirements': 'المتطلبات الأسبوعية', 'Lessons per week for each subject and grade (G11 and G12: per class). One source for the weekly requirement check.': 'عدد الحصص أسبوعياً لكل مادة وصف (G11 وG12: لكل فصل). مصدر واحد لفحص المتطلبات الأسبوعية.', 'Subject': 'المادة', 'Save Subjects': 'حفظ المواد' });
+const G84S = { sub: 'list' };
+function g84Matrix() {
+  const subs = ed('Subjects').map(r => r[2] || r[0]).filter(Boolean), extra = ed('WeeklyReq').map(x => x[0]), gs = [...new Set(g20Grades().concat(extra))].sort(natural);
+  if (!subs.length) return `<p class="msg">${t('No data yet')}</p>`;
+  return `<p class="msg">${t('Lessons per week for each subject and grade (G11 and G12: per class). One source for the weekly requirement check.')}</p><div class="g84mx"><table><thead><tr><th>${t('Subject')}</th>${gs.map(g => `<th>${esc(g)}</th>`).join('')}</tr></thead><tbody>${subs.map(sn => `<tr><td>${esc(sn)}</td>${gs.map(g => `<td><input type="number" min="0" inputmode="numeric" data-wrs="${esc(sn)}" data-wrg="${esc(g)}" value="${esc(g20Req(sn, g))}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="bar" style="margin-top:10px"><button class="b pri" data-g84sv="subj" type="button">${t('Save')}</button></div>`;
+}
+function g84SubTabs() {
+  if (TAB != 'st' || SUB != 'subjects') return;
+  const c = document.querySelector('#v .scont'); if (!c) return;
+  const main = c.querySelector(':scope > .card:not(.g64):not(.g84req)'), kind = c.querySelector(':scope > .card.g64');
+  if (!main) return;
+  let bar = c.querySelector(':scope > .g84tabs'), mx = c.querySelector(':scope > .g84req');
+  const tabs = [['list', 'Subjects list'], ['req', 'Weekly requirements']].concat(kind ? [['kind', 'Kinds (optional / required)']] : []);
+  if (!bar) { c.insertAdjacentHTML('afterbegin', '<div class="g84tabs"></div>'); bar = c.querySelector('.g84tabs') }
+  if (!mx) { main.insertAdjacentHTML('afterend', '<div class="card g84req"></div>'); mx = c.querySelector('.g84req') }
+  if (G84S.sub == 'kind' && !kind) G84S.sub = 'list';
+  const html = tabs.map(([k, l]) => `<button type="button" data-g84st="${k}" class="${G84S.sub == k ? 'on' : ''}">${t(l)}</button>`).join('');
+  if (bar.innerHTML != html) bar.innerHTML = html;
+  main.style.display = G84S.sub == 'list' ? '' : 'none'; if (kind) kind.style.display = G84S.sub == 'kind' ? '' : 'none';
+  mx.style.display = G84S.sub == 'req' ? '' : 'none';
+  if (G84S.sub == 'req' && !mx.dataset.on) { mx.innerHTML = g84Matrix(); mx.dataset.on = '1' }
+  if (G84S.sub != 'req') { delete mx.dataset.on }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-g84st]'); if (b) { G84S.sub = b.dataset.g84st; g84SubTabs(); return }
+  const sv = e.target.closest('[data-g84sv]'); if (sv) { saveTbl('Subjects') }
+});
+new MutationObserver(() => { clearTimeout(G84S.T); G84S.T = setTimeout(g84SubTabs, 60) }).observe(document.body, { childList: true, subtree: true });
+
+/* ---- Exams: the long Results page becomes tabs (note 61) ---- */
+Object.assign(AR, { 'Summary': 'الملخص', 'Question analysis': 'تحليل الأسئلة' });
+const G84R = { tab: 'sum' };
+function g84ResTabs(h) {
+  const parts = h.split(/(?=<h4>)/), pre = parts.shift(), stu = [], qa = [], stT = '<h4>' + t('Students') + '</h4>';
+  parts.forEach(x => (x.startsWith(stT) ? stu : qa).push(x));
+  const tabs = [['sum', 'Summary', pre]]; if (stu.length) tabs.push(['stu', 'Students', stu.join('')]); if (qa.length) tabs.push(['qa', 'Question analysis', qa.join('')]);
+  if (tabs.length < 2) return h;
+  if (!tabs.some(x => x[0] == G84R.tab)) G84R.tab = 'sum';
+  return `<div class="g84tabs">${tabs.map(([k, l]) => `<button type="button" data-g84rt="${k}" class="${G84R.tab == k ? 'on' : ''}">${t(l)}</button>`).join('')}</div>` + tabs.find(x => x[0] == G84R.tab)[2];
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-g84rt]'); if (!b) return; G84R.tab = b.dataset.g84rt; render() });
+
+/* ---- pick-lists: "Add other..." for the Type (note 53) ---- */
+Object.assign(AR, { 'Add other...': 'إضافة نوع آخر...', 'New type name': 'اسم النوع الجديد' });
+document.addEventListener('change', async e => {
+  const T = e.target; if (T.id != 'g61nk' || T.value != '__new__') return; e.stopImmediatePropagation();
+  const n = ((await exAsk(t('New type name'))) || '').trim().toLowerCase().replace(/[^a-z0-9؀-ۿ _-]/g, '').slice(0, 24);
+  if (!n) { T.selectedIndex = 0; return }
+  let o = [...T.options].find(x => x.value == n); if (!o) { o = new Option(n, n); T.insertBefore(o, T.querySelector('[value=__new__]')) } T.value = n;
+}, true);
+
+/* calendar: choosing a class/stage unticks "whole school"; ticking "whole school" clears the others */
+document.addEventListener('change', e => { const c = e.target; if (!c.classList || !c.classList.contains('cm1')) return; const w = c.closest('.cm'); if (!w) return; const all = w.querySelector('.cmall .cm1');
+  if (c === all && c.checked) w.querySelectorAll('.cm1').forEach(x => { if (x !== all) x.checked = false }); else if (c !== all && c.checked) all.checked = false; if (!w.querySelector('.cm1:checked')) all.checked = true });
 </script>
 
 <script>
