@@ -1310,6 +1310,7 @@ const schedNames = () => [...new Set(S.sch.map(r => r[0]))];
 function sGeneral() {
   const g = S.set;
   return `<div class="card"><div class="row2"><p><label>${t('Academic year')}<br><input id="g-year" value="${esc(g.year)}"></label></p><p><label>${t('School')}<br><input id="g-school" value="${esc(g.school)}"></label></p><p><label>${t('Division')}<br><input id="g-div" value="${esc(g.division)}"></label></p></div>
+<h4 style="margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--bd,#e3e6ea)">${t('Timetable rules')}</h4>
 <p><b>${t('School days')}</b> <small class="msg">(${t('the other days are the weekend')})</small><br>${DAYS.map((d, i) => `<label class="tag"><input type="checkbox" data-gd="${i}"${g.days.map(Number).includes(i) ? ' checked' : ''}> ${t(d)}</label>`).join('')}</p>
 <div class="row2"><p><label>${t('Default max periods per day (teacher)')}<br><input type="number" id="g-md" value="${g.maxDay}"></label></p><p><label>${t('Default max periods per week (teacher)')}<br><input type="number" id="g-mw" value="${g.maxWeek}"></label></p></div>
 <p><label><input type="checkbox" id="g-ra"${g.requireAssigned !== false ? ' checked' : ''}> ${t('Warn when a teacher is not assigned to the class and subject')}</label></p>
@@ -8451,12 +8452,18 @@ document.addEventListener('change', async e => {   // "+ Add new..." in a questi
   e.stopImmediatePropagation(); const [i, f] = d.g61b.split('.'), q = GR.bp.qs[+i], v = await g61AskText(t('New value') + ': ' + t({ strand: 'Strand', sub: 'Substrand', skill: 'Target skill', std: 'Standard', type: 'Question type' }[f]));
   q[f] = v || q[f] || ''; return render()
 }, true);
+function g61SecBar(B) {
+  const m = {}; B.qs.forEach(q => { const k = q.section || ''; const a = m[k] = m[k] || [0, 0]; a[0] += g61Num(q.max) || 0; a[1]++ });
+  const ks = Object.keys(m); if (!ks.length) return '';
+  return `<div class="g61s">${ks.map(k => `<span>${esc(k || t('No section'))}: <b>${m[k][0]}</b> ${t('marks')} (${m[k][1]}) <button class="b" type="button" data-g61a="bpaddsec" data-s="${esc(k)}" title="${esc(t('Add question to this section'))}">${ic('plus')}</button></span>`).join('')}<span>${t('Total')}: <b>${ks.reduce((a, k) => a + m[k][0], 0)}</b></span></div>`;
+}
 function g61Bp() {
   const B = GR.bp, subj = GR.subj;
   const secs = [...new Set(G61_SECS.concat(B.qs.map(q => q.section).filter(Boolean)))];
   const others = (GR.ass.list || []).filter(x => x.mode == 'Q' && x.key != GR.cur);
   return `<div class="card" style="background:var(--hl)"><h3>${t('Exam paper')}</h3><p class="msg">${t('The paper is made of sections. For each question: its section, the strand and substrand, the target skill, the standard it belongs to, its mark, the Bloom level and the question type. Choose from the lists; if a value is missing, choose "+ Add new..." at the bottom of the list. New values are remembered.')}</p>
 <datalist id="g61dl-sec">${secs.map(s => `<option value="${esc(s)}">`).join('')}</datalist>${typeof g83Bar == 'function' ? g83Bar() : ''}
+${g61SecBar(B)}
 <div class="tw"><table class="g61t g61bp"><tr><th>#</th><th>${t('Section')}</th><th>${t('Strand')}</th><th>${t('Substrand')}</th><th>${t('Target skill')}</th><th>${t('Standard')}</th><th>${t('Mark')}</th>${typeof g83Head == 'function' ? g83Head() : '<th>Bloom</th>'}<th>${t('Question type')}</th><th></th></tr>
 ${B.qs.map((q, i) => `<tr><td class="no">${i + 1}</td><td><input type="text" list="g61dl-sec" data-g61b="${i}.section" value="${esc(q.section)}" style="min-width:92px"></td>
 <td style="min-width:130px">${g61Sel(i, 'strand', q.strand)}</td><td style="min-width:130px">${g61Sel(i, 'sub', q.sub)}</td>
@@ -8549,22 +8556,27 @@ function g61Note(d, ar) {
   return ar ? `نقطة القوة: ${best.k} (${best.pct}%). مهارة تحتاج تدريباً: ${weak.k} (${weak.pct}%).` : `Strength: ${best.k} (${best.pct}%). Practise: ${weak.k} (${weak.pct}%).`;
 }
 function g61Sheet(r, R) {
-  R = R || GR.rep.R; const head = typeof sxHead == 'function' ? sxHead() : '', cf = R.cfg.lv, hasAvg = r.subjects.some(s => s.avg != null);
+  R = R || GR.rep.R; const O = Object.assign({ items: 1, sections: 1, skills: 1, bloom: 1, notes: 1, avg: 1, comment: 1 }, GR.rep.opt || {}); const head = typeof sxHead == 'function' ? sxHead() : '', cf = R.cfg.lv, hasAvg = O.avg && r.subjects.some(s => s.avg != null);
   const sec = s => {
     const d = s.det, ss = d && d.skillStd || {};
     return `<div class="g61sec"><h3><span>${esc(s.subject)}</span>${s.pct != null ? `<span class="g61l g61l${s.lvl}">${s.mark} / ${s.max} · ${s.pct}%</span>` : `<span class="g61l g61l1">${s.st == 'AB' ? t('Absent') : t('Incomplete')}</span>`}</h3>
-<table><tr><th>${t('Assessment')}</th><th>${t('Type')}</th><th>${t('Date')}</th><th>${t('Mark')}</th><th>%</th></tr>${s.items.map(i => `<tr><td>${esc(i.name)}${i.count ? '' : ' *'}</td><td>${esc(t(i.type))}</td><td dir="ltr">${esc(i.date || '')}</td><td>${i.mark != null ? i.mark + ' / ' + i.max : (i.st == 'AB' ? t('Absent') : '–')}</td><td>${g61Fmt(i.pct)}</td></tr>`).join('')}</table>
-${s.items.some(i => !i.count) ? `<div class="g61nt">* ${t('Practice assessments are shown but not counted in the term result.')}</div>` : ''}
-${d && d.section && d.section.length ? `<div class="g61bl"><b>${t('Sections')}:</b> ${d.section.map(x => `<span>${esc(x.k)} ${g61Fmt(x.pct)}%</span>`).join('')}</div>` : ''}
-${d && d.skill && d.skill.length ? `<table><tr><th>${t('Target skill')}</th><th>${t('Standard')}</th><th style="width:34%">${t('Result')}</th><th>%</th></tr>${d.skill.map(x => `<tr><td>${esc(x.k)}</td><td dir="ltr">${esc(ss[x.k] || '')}</td><td>${g61Bar(x.pct, x.avg)}</td><td><b>${g61Fmt(x.pct)}</b></td></tr>`).join('')}</table>` : ''}
-${d && d.bloom && d.bloom.length ? `<div class="g61bl"><b>Bloom:</b> ${d.bloom.map(x => `<span>${esc(x.k)} / ${G61_BLOOM_AR[x.k] || ''} ${x.pct}%</span>`).join('')}</div>` : ''}
-${d && g61Note(d, false) ? `<div class="g61nt" dir="ltr">${esc(g61Note(d, false))}</div><div class="g61nt" dir="rtl">${esc(g61Note(d, true))}</div>` : ''}</div>`;
+${O.items ? `<table><tr><th>${t('Assessment')}</th><th>${t('Type')}</th><th>${t('Date')}</th><th>${t('Mark')}</th><th>%</th></tr>${s.items.map(i => `<tr><td>${esc(i.name)}${i.count ? '' : ' *'}</td><td>${esc(t(i.type))}</td><td dir="ltr">${esc(i.date || '')}</td><td>${i.mark != null ? i.mark + ' / ' + i.max : (i.st == 'AB' ? t('Absent') : '–')}</td><td>${g61Fmt(i.pct)}</td></tr>`).join('')}</table>` : ''}
+${O.items && s.items.some(i => !i.count) ? `<div class="g61nt">* ${t('Practice assessments are shown but not counted in the term result.')}</div>` : ''}
+${O.sections && d && d.section && d.section.length ? `<div class="g61bl"><b>${t('Sections')}:</b> ${d.section.map(x => `<span>${esc(x.k)} ${g61Fmt(x.pct)}%</span>`).join('')}</div>` : ''}
+${O.skills && d && d.skill && d.skill.length ? `<table><tr><th>${t('Target skill')}</th><th>${t('Standard')}</th><th style="width:34%">${t('Result')}</th><th>%</th></tr>${d.skill.map(x => `<tr><td>${esc(x.k)}</td><td dir="ltr">${esc(ss[x.k] || '')}</td><td>${g61Bar(x.pct, x.avg)}</td><td><b>${g61Fmt(x.pct)}</b></td></tr>`).join('')}</table>` : ''}
+${O.bloom && d && d.bloom && d.bloom.length ? `<div class="g61bl"><b>Bloom:</b> ${d.bloom.map(x => `<span>${esc(x.k)} / ${G61_BLOOM_AR[x.k] || ''} ${x.pct}%</span>`).join('')}</div>` : ''}
+${O.notes && d && g61Note(d, false) ? `<div class="g61nt" dir="ltr">${esc(g61Note(d, false))}</div><div class="g61nt" dir="rtl">${esc(g61Note(d, true))}</div>` : ''}</div>`;
   };
   const lg = `<div class="g61lg">${cf.map((p, i) => `<span><i class="g61c${i}"></i>${esc(p[0])} · ${esc(p[1])}</span>`).join('')}${hasAvg ? `<span>▏${t('Class average')}</span>` : ''}</div>`;
   return `<div class="sheet g61r">${head}<h2>${t('Progress report')} / تقرير مستوى الطالب</h2><div class="bi"><span><b>${esc(r.name)}</b><br>${esc(r.ar || '')}</span><span>${t('Class')}: <b>${esc(r.cls)}</b><br>${esc(R.year)} · ${esc(R.term)}</span></div>
 <table><tr><th>${t('Subject')}</th><th>${t('Mark')}</th><th>%</th><th>${t('Level')}</th>${hasAvg ? `<th>${t('Class average')}</th>` : ''}</tr>${r.subjects.map(s => s.exempt ? `<tr><td>${esc(s.subject)}</td><td colspan="${hasAvg ? 4 : 3}">${t('Exempt')}${s.reason ? ' — ' + esc(t(s.reason)) : ''}</td></tr>` : `<tr><td>${esc(s.subject)}</td><td>${s.mark != null ? s.mark + ' / ' + s.max : (s.st == 'AB' ? t('Absent') : '–')}</td><td>${g61Fmt(s.pct)}</td><td>${s.lvl != null ? `<span class="g61l g61l${s.lvl}">${esc(cf[s.lvl][0])} · ${esc(cf[s.lvl][1])}</span>` : ''}</td>${hasAvg ? `<td>${g61Fmt(s.avg)}</td>` : ''}</tr>`).join('')}
 ${r.avg != null ? `<tr><th>${t('Overall')}</th><th></th><th>${r.avg}</th><th colspan="${hasAvg ? 2 : 1}"><span class="g61l g61l${r.lvl}">${esc(cf[r.lvl][0])} · ${esc(cf[r.lvl][1])}</span></th></tr>` : ''}</table>
-${r.subjects.filter(x => !x.exempt).map(sec).join('')}${lg}<div class="cm" dir="ltr">${esc(g61Comment(r, false, R))}</div><div class="cm" dir="rtl">${esc(g61Comment(r, true, R))}</div></div>`;
+${r.subjects.filter(x => !x.exempt).map(sec).join('')}${lg}${O.comment ? `<div class="cm" dir="ltr">${esc(g61Comment(r, false, R))}</div><div class="cm" dir="rtl">${esc(g61Comment(r, true, R))}</div>` : ''}</div>`;
+}
+const G61_OPT = [['items', 'Assessments table'], ['sections', 'Sections'], ['skills', 'Skills and standards'], ['bloom', 'Bloom levels'], ['notes', 'Strength and practice note'], ['avg', 'Class average'], ['comment', 'Overall comment']];
+function g61RepOpt() {
+  const O = Object.assign({ items: 1, sections: 1, skills: 1, bloom: 1, notes: 1, avg: 1, comment: 1 }, GR.rep.opt || {});
+  return `<details style="margin:8px 0"><summary>${t('What shows in the student report')}</summary><div class="row">${G61_OPT.map(([k, l]) => `<label class="ck"><input type="checkbox" data-g61opt="${k}"${O[k] ? ' checked' : ''}> ${t(l)}</label>`).join('')}</div></details>`;
 }
 function g61Reports() {
   const D = GR.D, R = GR.rep, cl = D.classes.slice().sort(natural), st = D.students.filter(s => (s[11] || 'Active') == 'Active' && (!R.cls || s[3] == R.cls)).sort((a, b) => a[1].localeCompare(b[1]));
@@ -8572,6 +8584,7 @@ function g61Reports() {
 <label>${t('Class')}<select data-g61rp="cls">${g61Opt(cl, R.cls, 'Choose a class')}</select></label>
 <label>${t('Student')}<select data-g61rp="id"><option value="">${t('Whole class')}</option>${st.map(s => `<option value="${esc(s[0])}"${R.id == s[0] ? ' selected' : ''}>${esc(s[1])}</option>`).join('')}</select></label>
 <button class="b pri" data-g61a="rep"${R.cls ? '' : ' disabled'}>${t('Show reports')}</button>${R.R && R.R.reports.length ? `<button class="b" data-g61a="repprint">${ic('print')} ${t('Print')} (${R.R.reports.length})</button>` : ''}</div>`;
+  h += g61RepOpt();
   if (R.R) h += R.R.reports.length ? `<p class="msg">${t('Showing the first 3 only; Print gives every report, one page each.')}</p>` + R.R.reports.slice(0, 3).map(r => g61Sheet(r)).join('') : `<p class="msg">${t('Nothing to show.')}</p>`;
   return h + '</div>';
 }
@@ -8890,6 +8903,7 @@ document.addEventListener('click', g61Wrap(async e => {
   if (a == 'bpedit') { GR.bp = { qs: (g61Ex().qs || []).map(q => Object.assign({}, q)) }; return render() }
   if (a == 'bpx') { GR.bp = null; return render() }
   if (a == 'bpadd') { B.qs.push(g61NewQ(B.qs, B.qs[B.qs.length - 1])); return render() }
+  if (a == 'bpaddsec') { const k = b.dataset.s, l = B.qs.filter(q => (q.section || '') == k).pop(); const q = g61NewQ(B.qs, l); q.section = k; B.qs.push(q); return render() }
   if (a == 'bpadd5') { for (let i = 0; i < 5; i++) B.qs.push(g61NewQ(B.qs, B.qs[B.qs.length - 1])); return render() }
   if (a == 'bpdup') { const l = B.qs[B.qs.length - 1]; B.qs.push(Object.assign(g61NewQ(B.qs, l), { skill: l.skill, std: l.std, bloom: l.bloom })); return render() }
   if (a == 'bprm') { B.qs.splice(+b.dataset.i, 1); return render() }
@@ -8986,6 +9000,7 @@ document.addEventListener('change', g61Wrap(async e => {
   if (d.g61hc !== undefined) { const [k, ...r] = d.g61hc.split('|'), v = r.join('|'), c = G61_HCOL[k], a0 = GR.sf[c[2]], i0 = a0.indexOf(v); if (T.checked && i0 < 0) a0.push(v); else if (!T.checked && i0 >= 0) a0.splice(i0, 1); return render() }
   if (d.g61q == 'nophone') { GR.sf.nophone = T.checked; return render() }
   if (d.g61q && d.g61q != 'q') { GR.sf[d.g61q] = T.value; return render() }
+  if (d.g61opt) { GR.rep.opt = Object.assign({}, GR.rep.opt || {}, { [d.g61opt]: T.checked ? 1 : 0 }); return render() }
   if (d.g61rp) { GR.rep[d.g61rp] = T.value; if (d.g61rp == 'cls') GR.rep.id = ''; GR.rep.R = null; return render() }
   if (d.g61sh !== undefined) { GR.sh[d.g61sh] = T.value; if (d.g61sh == 'cls') GR.sh.R = null; return render() }
   if (d.g61an !== undefined) { GR.an[d.g61an] = T.value; if (d.g61an == 'cls' && T.value) GR.an.grade = ''; if (d.g61an != 'key') GR.an.key = ''; GR.an.R = null; return render() }
@@ -9124,7 +9139,7 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'Move students up': 'انقل الطلاب للصف التالي', 'Move students up one grade?': 'نقل الطلاب إلى الصف التالي؟', 'students': 'طالب', 'Records and old marks are kept. Do this once per year.': 'السجلات والدرجات القديمة تبقى. نفّذها مرة واحدة في السنة.', 'Yes, move': 'نعم، انقل', 'Done': 'تم',
   'Switch to question-by-question?': 'التحويل إلى الأسئلة التفصيلية؟', 'The total marks already typed for this exam are replaced by the question scores.': 'الدرجات الكلية المكتوبة لهذا الامتحان سيحل محلها درجات الأسئلة.', 'Yes, switch': 'نعم، حوّل',
   'Edit questions': 'تعديل الأسئلة', 'Total': 'المجموع', 'Complete': 'مكتمل', 'Incomplete': 'غير مكتمل', 'Not started': 'لم يبدأ',
-  'Type': 'النوع', 'Strand': 'المحور', 'Substrand': 'المحور الفرعي', 'Skill': 'المهارة', 'Standard': 'الـ Standard', 'Remove': 'إزالة', 'Add question': 'إضافة سؤال', 'Copy last row': 'نسخ آخر سطر',
+  'Type': 'النوع', 'Strand': 'المحور', 'Substrand': 'المحور الفرعي', 'Skill': 'المهارة', 'Standard': 'الـ Standard', 'Remove': 'إزالة', 'Add question': 'إضافة سؤال', 'What shows in the student report': 'ما يظهر في تقرير الطالب', 'Assessments table': 'جدول الاختبارات', 'Skills and standards': 'المهارات والمعايير', 'Bloom levels': 'مستويات Bloom', 'Strength and practice note': 'ملاحظة القوة والتدريب', 'Overall comment': 'التعليق العام', 'Add question to this section': 'أضف سؤالاً لهذا السكشن', 'Copy last row': 'نسخ آخر سطر',
   'Save questions': 'حفظ الأسئلة', 'Add at least one question.': 'أضف سؤالاً واحداً على الأقل.', 'Question': 'السؤال', 'the maximum must be a number above 0.': 'الدرجة العظمى يجب أن تكون رقماً أكبر من 0.', 'No questions found in that term.': 'لا توجد أسئلة في تلك الفترة.', 'A score is not valid.': 'توجد درجة غير صحيحة.',
   'Result': 'النتيجة', 'Class result': 'نتيجة الفصل', 'Question analysis': 'تحليل الأسئلة', 'Answered': 'أجاب', 'Bloom level': 'مستوى Bloom',
   'Pick-lists for questions': 'قوائم الاختيار للأسئلة', 'Strands, substrands, skills and standards that teachers can choose from. Teachers can also type new ones; they are added here automatically. Subject: leave empty for all, or write Math / English / Science.': 'المحاور والمحاور الفرعية والمهارات والـ Standards التي يختار منها المدرسون. يمكنهم كتابة قيمة جديدة وتُضاف هنا تلقائياً. المادة: اتركها فارغة للكل أو اكتب Math / English / Science.',
@@ -11396,6 +11411,17 @@ document.addEventListener('click', async e => {
 .g42x td:first-child input{min-width:220px}
 .cmw{display:flex;flex-direction:column;gap:4px;text-align:start}.cm{max-height:150px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:6px 8px}
 .cm label{display:inline-flex;gap:5px;align-items:center;margin:2px 10px 2px 0;font-weight:400}.cm input{width:auto!important;margin:0}.cmg{margin-top:6px;border-top:1px dashed var(--ln);padding-top:4px}.cmg>b{display:block;font-size:12px;color:var(--mut)}
+.g84av{max-width:100%}.g84av .stg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.g84av .stg label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--ln);border-radius:999px;padding:6px 12px;cursor:pointer}
+.g84av table{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}.g84av th{font-size:12.5px;font-weight:700;padding:4px 2px}
+.g84av th.dh{cursor:pointer;border-radius:8px;background:var(--hl,#eef2f6)}.g84av th.dh:hover{background:rgba(220,38,38,.15)}
+.g84av td{padding:0}.g84av .pl{font-size:11.5px;color:var(--mut);text-align:start;white-space:nowrap;padding-inline-end:6px}
+.g84av button.cell{width:100%;min-height:42px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit;font:inherit;font-size:11.5px;cursor:pointer;line-height:1.2}
+.g84av button.cell.on{background:#dc2626;border-color:#dc2626;color:#fff;font-weight:700}.g84av button.cell.ov{background:#fecaca;border-color:#f87171;color:#7f1d1d}
+.g84av button.cell:disabled{opacity:.3;cursor:default}.g84av fieldset{border:1px solid var(--ln);border-radius:12px;margin:8px 0;padding:6px 8px;min-width:0}
+.g84av legend{font-weight:700;padding:0 6px}.g84av .tl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.g84au{display:grid;gap:14px;align-items:start}@media(min-width:1100px){.g84au{grid-template-columns:minmax(330px,430px) minmax(0,1fr)}}
+.g84why{border:1px solid var(--ln);border-radius:12px;padding:8px 12px;margin:8px 0;background:var(--hl,#f3f6f9)}.g84why summary{cursor:pointer;font-weight:600}.g84why dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0}.g84why dt{font-weight:700}.g84why dd{margin:0;color:var(--mut)}
+.g84fix{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}.g84cap{color:var(--bad,#b42318);font-size:12.5px;display:block}
 </style>
 <script>
 Object.assign(AR, {
@@ -11513,6 +11539,7 @@ setTimeout(x84Scan, 500);
 
 /* ---- print preview inside the page (notes 21, 73, 74) ---- */
 Object.assign(AR, { 'Preview': 'معاينة', 'Sheet': 'ورقة', 'of': 'من', 'This is how the page will look when printed.': 'هكذا ستظهر الورقة عند الطباعة.', 'Previous': 'السابق', 'Next': 'التالي' });
+Object.assign(AR, {'Timetable rules':'قواعد الجدول'});
 const G84P = { i: 0 };
 function g84Sheets(k) {
   const out = [];
@@ -11602,6 +11629,77 @@ document.addEventListener('change', async e => {
 /* calendar: choosing a class/stage unticks "whole school"; ticking "whole school" clears the others */
 document.addEventListener('change', e => { const c = e.target; if (!c.classList || !c.classList.contains('cm1')) return; const w = c.closest('.cm'); if (!w) return; const all = w.querySelector('.cmall .cm1');
   if (c === all && c.checked) w.querySelectorAll('.cm1').forEach(x => { if (x !== all) x.checked = false }); else if (c !== all && c.checked) all.checked = false; if (!w.querySelector('.cm1:checked')) all.checked = true });
+
+/* ---- Settings > Teachers: "Add unavailable time" as a grid of boxes (notes 18-20) ---- */
+Object.assign(AR, { 'Click the boxes when the teacher is NOT available. Click a day name for the whole day. Stages: choose one or more.': 'اضغط المربعات في الأوقات التي المدرس فيها غير متاح. اضغط اسم اليوم لتحديد اليوم كاملاً. المراحل: اختر واحدة أو أكثر.', 'Do not change these lessons (locked)': 'لا تُغيَّر هذه الحصص (مقفولة)', 'Pick at least one box.': 'اختر مربعاً واحداً على الأقل.', 'Stages': 'المراحل', 'Light red = another stage has a lesson at the same time.': 'الأحمر الفاتح = مرحلة أخرى لها حصة في نفس الوقت.' });
+thAvModal = function (tid, g) {
+  if (thNeedSwal()) return;
+  const edit = !!g, g0 = g || { s: '08:00', e: '09:00', kind: 'unavailable', note: '', days: [] };
+  const whole = edit && g0.s == '00:00' && /^23:5/.test(g0.e), days = thDays.filter(d => I.days.includes(d) || g0.days.includes(d)), sn = schedNames();
+  const slotsOf2 = (s, d) => ((I.sch[s] || {})[d] || []).filter(x => !x.brk);
+  const ks = s => { const m = {}; days.forEach(d => slotsOf2(s, d).forEach(x => { if (!m[x.k]) m[x.k] = x.label || ('P' + x.k) })); return Object.keys(m).map(Number).sort((a, b) => a - b).map(k => [k, m[k]]) };
+  const sel = new Set();   // "sched|day|k"
+  if (edit) sn.forEach(s => days.forEach(d => { if (!g0.days.includes(d)) return; slotsOf2(s, d).forEach(x => { if (whole || (x.s < toMin(g0.e) && x.e > toMin(g0.s))) sel.add(s + '|' + d + '|' + x.k) }) }));
+  const on = new Set(sn.length > 1 && !edit ? [sn[0]] : sn); if (edit) { on.clear(); sn.forEach(s => { if ([...sel].some(x => x.startsWith(s + '|'))) on.add(s) }); if (!on.size && sn[0]) on.add(sn[0]) }
+  const grid = s => { const K = ks(s); return `<fieldset data-s="${esc(s)}"><legend>${esc(s)}</legend><table><thead><tr><th></th>${days.map(d => `<th class="dh" data-dh="${d}" title="${esc(t('Whole day'))}">${esc(dayName(d))}</th>`).join('')}</tr></thead><tbody>${K.map(([k, lb]) => `<tr><td class="pl">${esc(lb)}</td>${days.map(d => { const x = slotsOf2(s, d).find(z => z.k == k); return `<td>${x ? `<button type="button" class="cell" data-c="${esc(s)}|${d}|${k}" data-a="${x.s}" data-b="${x.e}" data-d="${d}">${pt(x.s)}<br>${pt(x.e)}</button>` : '<button type="button" class="cell" disabled>–</button>'}</td>` }).join('')}</tr>`).join('')}</tbody></table></fieldset>` };
+  const html = `<div class="g84av"><p class="msg">${t('Click the boxes when the teacher is NOT available. Click a day name for the whole day. Stages: choose one or more.')}</p>
+  ${sn.length > 1 ? `<div class="stg"><b>${t('Stages')}</b>${sn.map(s => `<label><input type="checkbox" data-sg="${esc(s)}"${on.has(s) ? ' checked' : ''}> ${esc(s)}</label>`).join('')}</div>` : ''}
+  <div id="g84g"></div><p class="msg">${t('Light red = another stage has a lesson at the same time.')}</p>
+  <div class="tl"><b>${t('Note')}</b> <input id="thm-n" value="${esc(g0.note)}" style="flex:1;min-width:180px"><label><input type="checkbox" id="g84lk"${g0.kind == 'locked' ? ' checked' : ''}> ${t('Do not change these lessons (locked)')}</label></div></div>`;
+  Swal.fire({
+    title: t(edit ? 'Edit' : 'Add unavailable time'), html, showCancelButton: true, confirmButtonText: t('Save'), cancelButtonText: t('Cancel'), confirmButtonColor: '#26806F', cancelButtonColor: '#5c6f77', reverseButtons: true, heightAuto: false, returnFocus: false, width: 760,
+    didOpen: p => {
+      const paint = () => {
+        const rg = {}; sel.forEach(k => { const [s, d] = k.split('|'), b = p.querySelector(`[data-c="${CSS.escape(k)}"]`); if (b) (rg[d] = rg[d] || []).push([+b.dataset.a, +b.dataset.b]) });
+        p.querySelectorAll('button.cell[data-c]').forEach(b => { const k = b.dataset.c, d = b.dataset.d, isOn = sel.has(k), ov = !isOn && (rg[d] || []).some(r => +b.dataset.a < r[1] && +b.dataset.b > r[0]); b.classList.toggle('on', isOn); b.classList.toggle('ov', ov); b.textContent = isOn ? '✕' : ''; if (!isOn) b.innerHTML = pt(+b.dataset.a) + '<br>' + pt(+b.dataset.b) });
+      };
+      const build = () => { const keep = new Set([...sel]); p.querySelector('#g84g').innerHTML = [...p.querySelectorAll('[data-sg]')].length ? [...p.querySelectorAll('[data-sg]')].filter(x => x.checked).map(x => grid(x.dataset.sg)).join('') : sn.map(grid).join(''); paint() };
+      p.addEventListener('change', e => { if (e.target.dataset.sg !== undefined) { if (e.target.checked) on.add(e.target.dataset.sg); else on.delete(e.target.dataset.sg); build() } });
+      p.addEventListener('click', e => {
+        const c = e.target.closest('button.cell[data-c]'); if (c) { sel.has(c.dataset.c) ? sel.delete(c.dataset.c) : sel.add(c.dataset.c); return paint() }
+        const h = e.target.closest('[data-dh]'); if (h) { const d = h.dataset.dh, bs = [...h.closest('fieldset').querySelectorAll(`button.cell[data-d="${d}"][data-c]`)], all = bs.every(b => sel.has(b.dataset.c)); bs.forEach(b => all ? sel.delete(b.dataset.c) : sel.add(b.dataset.c)); paint() }
+      });
+      build();
+    },
+    preConfirm: () => {
+      const p = Swal.getPopup(), bySel = {}; sel.forEach(k => { const [s, d] = k.split('|'), b = p.querySelector(`[data-c="${CSS.escape(k)}"]`); let a, e2; if (b) { a = +b.dataset.a; e2 = +b.dataset.b } else { const x = slotsOf2(s, +d).find(z => z.k == k.split('|')[2]); if (x) { a = x.s; e2 = x.e } } if (a != null) (bySel[d] = bySel[d] || []).push([a, e2]) });
+      if (!Object.keys(bySel).length) { Swal.showValidationMessage(t('Pick at least one box.')); return false }
+      return { by: bySel, note: p.querySelector('#thm-n').value.trim(), kind: p.querySelector('#g84lk').checked ? 'locked' : 'unavailable' };
+    }
+  }).then(r => {
+    if (!r.isConfirmed) return;
+    const o = r.value, B = ed('Blocked');
+    if (g) g.idx.slice().sort((a, b) => b - a).forEach(i => B.splice(i, 1));
+    Object.keys(o.by).forEach(d => {
+      const rg = o.by[d].sort((a, b) => a[0] - b[0]), mg = [];
+      rg.forEach(z => { const l = mg[mg.length - 1]; if (l && z[0] <= l[1]) l[1] = Math.max(l[1], z[1]); else mg.push(z.slice()) });
+      mg.forEach(z => B.push([tid, String(d), hhmm(z[0]), hhmm(z[1]), o.note, o.kind]));
+    });
+    render();
+  });
+};
+
+/* ---- Settings > Auto schedule: options on one side, result on the other, meaning of the numbers, and buttons that open the place where each problem is fixed (notes 27-30) ---- */
+Object.assign(AR, { 'What do these numbers mean?': 'ماذا تعني هذه الأرقام؟', 'Placed: lessons the planner can add.': 'تم توزيعه: حصص يستطيع النظام إضافتها.', 'Not placed: lessons that found no free place; the reason is written under each class.': 'لم يتوزع: حصص لم يجد لها مكاناً؛ السبب مكتوب تحت كل فصل.', 'Rules broken: lessons placed, but a subject rule (like a double lesson) could not be kept.': 'قواعد مكسورة: حصص تم وضعها لكن لم تُحترم قاعدة مادة (مثل الحصة المزدوجة).', 'Will be removed: lessons deleted first in Rebuild mode (locked lessons stay).': 'سيُحذف: حصص تُحذف أولاً في وضع إعادة البناء (المقفولة تبقى).', 'Fix the cause': 'أصلح السبب', 'Open Weekly requirements': 'افتح المتطلبات الأسبوعية', 'Open Assignments': 'افتح الإسنادات', 'Open Time slots': 'افتح الفترات', 'Needed %1, free periods %2: lower the requirement or add periods.': 'المطلوب %1 والفترات المتاحة %2: خفّض المتطلب أو أضف فترات.' });
+const g84AuGo = k => { TAB = 'st'; if (k == 'asg') { SUB = 'teachers'; try { G38.sub = 'asg' } catch (e) { } } else if (k == 'slots') SUB = 'slots'; else { SUB = 'subjects'; G84S.sub = 'req' } render() };
+const g84auR0 = auResult;
+auResult = function () {
+  let h = g84auR0(); if (!h) return h; const p = AU.plan;
+  const why = `<details class="g84why"><summary>${t('What do these numbers mean?')}</summary><dl><dt>${t('Placed')}</dt><dd>${t('Placed: lessons the planner can add.').split(': ')[1]}</dd><dt>${t('Not placed')}</dt><dd>${t('Not placed: lessons that found no free place; the reason is written under each class.').split(': ')[1]}</dd><dt>${t('Rules broken')}</dt><dd>${t('Rules broken: lessons placed, but a subject rule (like a double lesson) could not be kept.').split(': ')[1]}</dd><dt>${t('Will be removed')}</dt><dd>${t('Will be removed: lessons deleted first in Rebuild mode (locked lessons stay).').split(': ')[1]}</dd></dl></details>`;
+  h = h.replace(/(<div class="card au"><div class="sum">[\s\S]*?<\/div><\/div>)/, '$1' + why);
+  const fx = []; if ((p.noTeacher || []).length) fx.push(['asg', 'Open Assignments']); if ((p.skipped || []).length) fx.push(['req', 'Open Weekly requirements']);
+  if ((p.report || []).some(r => r.want > r.capacity)) { fx.push(['slots', 'Open Time slots']); if (!fx.some(x => x[0] == 'req')) fx.push(['req', 'Open Weekly requirements']) }
+  if ((p.report || []).some(r => r.unplaced.some(u => u.why == 'teacher-busy' || u.why == 'teacher-limit')) && !fx.some(x => x[0] == 'asg')) fx.push(['asg', 'Open Assignments']);
+  if (fx.length) h = h.replace(/(<table class="rs">)/, `<div class="g84fix"><b>${t('Fix the cause')}</b>${fx.map(([k, l]) => `<button class="b" type="button" data-g84go="${k}">${t(l)}</button>`).join('')}</div>$1`);
+  h = h.replace(/(<td>)(\d+)( ⚠<\/td>)/g, (m0, a, n, b) => m0);
+  return h;
+};
+const g84sA0 = sAuto;
+sAuto = function () {
+  const h = g84sA0(), i = h.indexOf('<div class="card au"><div class="sum">'); if (i < 0) return `<div class="g84au"><div>${h}</div></div>`;
+  return `<div class="g84au"><div>${h.slice(0, i)}</div><div>${h.slice(i)}</div></div>`;
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-g84go]'); if (b) g84AuGo(b.dataset.g84go) });
 </script>
 
 <script>
