@@ -11700,6 +11700,62 @@ sAuto = function () {
   return `<div class="g84au"><div>${h.slice(0, i)}</div><div>${h.slice(i)}</div></div>`;
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-g84go]'); if (b) g84AuGo(b.dataset.g84go) });
+/* ---- change log: readable wording instead of technical text (note 37) ---- */
+Object.assign(AR, { 'Measures configured': 'تم ضبط مقاييس التقييم' });
+function g84LogFix() {
+  document.querySelectorAll('#v table.ed td').forEach(td => {
+    if (td.children.length || td.dataset.g84l) return; const x = td.textContent;
+    if (/^measures:\s*\d+\s*custom/i.test(x)) { td.dataset.g84l = '1'; td.title = x; td.textContent = t('Measures configured') }
+  });
+}
+new MutationObserver(() => { clearTimeout(g84LogFix.T); g84LogFix.T = setTimeout(g84LogFix, 80) }).observe(document.body, { childList: true, subtree: true });
+/* ---- flip the class timetable: days across or days down (note 24); saved per browser ---- */
+Object.assign(AR, { 'Flip table': 'قلب الجدول', 'Days down the side / periods across': 'الأيام رأسياً / الحصص أفقياً', 'Periods down the side / days across': 'الحصص رأسياً / الأيام أفقياً' });
+const g84Flip = () => { try { return localStorage.getItem('g84flip') == '1' } catch (e) { return false } };
+const g84ClassTab0 = classTab;
+classTab = function (c) {
+  if (!g84Flip() || PRINT) return g84ClassTab0(c);
+  const g = stageOf(c), W = gW(g), ds = I.days.filter(d => slotsOf(g, d, W).length);
+  const sig = d => slotsOf(g, d, W).map(z => z.x.label + z.x.s + z.x.e + z.sp + (z.x.brk ? 'b' : '')).join('|');
+  if (!ds.length || ds.some(d => sig(d) != sig(ds[0])) || slotsOf(g, ds[0], W).some(z => z.sp != 1)) return g84ClassTab0(c);   // different bell times per day: keep the normal layout
+  const sl = slotsOf(g, ds[0], W);
+  return `<table class="tt"><tr class="h"><th></th>${ds.map(d => dayTh(d, g, 1)).join('')}</tr>` + sl.map(z => `<tr class="ct"><th class="hd${z.x.brk ? ' brk' : ''}"><b>${esc(z.x.label)}</b>${pt(z.x.s)}–${pt(z.x.e)}</th>` + ds.map(d => z.x.brk ? `<td class="bk">${t('BREAK')}</td>` : `<td class="sel" data-c="${c}" data-d="${d}" data-p="${z.k}">${cellEntries(c, d, z.k)}</td>`).join('') + '</tr>').join('') + '</table>' + abNote(g);
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-g84flip]'); if (!b) return; try { localStorage.setItem('g84flip', g84Flip() ? '0' : '1') } catch (x) { } render() });
+function g84FlipBtn() {
+  const tb = document.querySelector('#v table.tt'); if (!tb || tb.closest('.g84pv,.pvbox,#prv') || document.querySelector('#v [data-g84flip]')) return;
+  const host = tb.closest('.card') || tb.parentNode, b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.dataset.g84flip = '1'; b.style.margin = '0 0 8px';
+  b.textContent = '⇄ ' + t('Flip table'); b.title = t(g84Flip() ? 'Days down the side / periods across' : 'Periods down the side / days across'); host.insertBefore(b, host.firstChild);
+}
+new MutationObserver(() => { clearTimeout(g84FlipBtn.T); g84FlipBtn.T = setTimeout(g84FlipBtn, 100) }).observe(document.body, { childList: true, subtree: true });
+/* ---- Time slots: build the day automatically from start / end / number of periods (note 10). Result stays editable by hand. ---- */
+Object.assign(AR, { 'Build the day automatically': 'بناء اليوم تلقائياً', 'Day starts': 'بداية اليوم', 'Day ends': 'نهاية اليوم', 'Number of periods': 'عدد الحصص', 'Break after period': 'الاستراحة بعد الحصة', 'none': 'بدون', 'Break minutes': 'دقائق الاستراحة', 'Build': 'بناء', 'This replaces the periods of this schedule for all days. You can edit every time by hand afterwards.': 'هذا يستبدل حصص هذا الجدول لكل الأيام. بعدها تقدر تعدّل أي وقت يدوياً.', 'Check the times: the break is longer than the day.': 'راجع الأوقات: الاستراحة أطول من اليوم.', 'Periods built. Press Save Time slots to keep them.': 'تم بناء الحصص. اضغط حفظ لتثبيتها.' });
+const g84sSlots0 = sSlots;
+sSlots = function () {
+  const h = g84sSlots0(); if (G36.view == 'list') return h;
+  const G = G84G, ps = Array.from({ length: 12 }, (_, i) => i + 1);
+  const box = `<details class="card g84gen"${G.open ? ' open' : ''}><summary><b>${t('Build the day automatically')}</b></summary><p class="msg">${t('This replaces the periods of this schedule for all days. You can edit every time by hand afterwards.')}</p><div class="row2" style="align-items:end"><label>${t('Day starts')}<br><input type="time" id="g84g-s" value="${G.s}"></label><label>${t('Day ends')}<br><input type="time" id="g84g-e" value="${G.e}"></label><label>${t('Number of periods')}<br><input type="number" id="g84g-n" min="1" max="12" value="${G.n}"></label><label>${t('Break after period')}<br><select id="g84g-b"><option value="0">${t('none')}</option>${ps.map(i => `<option value="${i}"${G.b == i ? ' selected' : ''}>${i}</option>`).join('')}</select></label><label>${t('Break minutes')}<br><input type="number" id="g84g-m" min="0" max="120" value="${G.m}"></label><button class="b pri" type="button" data-g84gen="1">${t('Build')}</button></div></details>`;
+  const i = h.indexOf('<p class="msg">'); return i < 0 ? box + h : h.slice(0, i) + box + h.slice(i);
+};
+const G84G = { s: '08:00', e: '14:00', n: 7, b: 3, m: 20, open: false };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-g84gen]'); if (!b) return;
+  const v = id => document.getElementById(id).value, tm = x => { const m = /^(\d{1,2}):(\d{2})/.exec(x); return m ? +m[1] * 60 + +m[2] : NaN };
+  const s0 = tm(v('g84g-s')), e0 = tm(v('g84g-e')), n = Math.max(1, Math.min(12, +v('g84g-n') || 1)), bi = +v('g84g-b') || 0, bm = bi ? Math.max(0, +v('g84g-m') || 0) : 0;
+  Object.assign(G84G, { s: v('g84g-s'), e: v('g84g-e'), n, b: bi, m: bm || G84G.m, open: true });
+  const len = Math.floor((e0 - s0 - bm) / n);
+  if (isNaN(s0) || isNaN(e0) || len < 5) { toast(t('Check the times: the break is longer than the day.')); return }
+  const sc = G36.sched, R = g36Rows(), D = g36Days();
+  for (let i = R.length - 1; i >= 0; i--) if (String(R[i][0]) == sc) R.splice(i, 1);
+  G36.meta[sc] = {}; G36.extra[sc] = [];
+  let cur = s0, k = 0;
+  for (let p = 1; p <= n; p++) {
+    k++; const st = cur, en = cur + len; cur = en;
+    D.forEach(d => R.push([sc, d, k, 'P' + p, hhmm(st), hhmm(en), 'N']));
+    if (p == bi && bm > 0 && p < n) { k++; const bs = cur, be = cur + bm; cur = be; D.forEach(d => R.push([sc, d, k, 'Break', hhmm(bs), hhmm(be), 'Y'])); g36M(sc, k).label = 'Break'; g36M(sc, k).brk = true }
+  }
+  render(); toast(t('Periods built. Press Save Time slots to keep them.'));
+}, true);
 </script>
 
 <script>
