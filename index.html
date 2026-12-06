@@ -11407,12 +11407,13 @@ document.addEventListener('click', async e => {
 .g84tabs button.on{background:var(--da,#0B2A4A);color:#fff;border-color:transparent}
 .g84mx{overflow:auto;max-height:70vh}.g84mx table{border-collapse:collapse}.g84mx th,.g84mx td{border:1px solid var(--ln);padding:4px 6px;text-align:center}
 .g84mx th{position:sticky;top:0;background:var(--sf);z-index:2}.g84mx td:first-child,.g84mx th:first-child{position:sticky;inset-inline-start:0;background:var(--sf);text-align:start;font-weight:600;white-space:nowrap;z-index:1}
-.g84mx input{width:56px;text-align:center;box-sizing:border-box;margin:0}
-.g42x td:first-child input{min-width:220px}
+.g84mx select{min-width:110px;margin:0}.g84mx input{width:56px;text-align:center;box-sizing:border-box;margin:0}
+.g42x td:first-child input{min-width:340px}
 .cmw{display:flex;flex-direction:column;gap:4px;text-align:start}.cm{max-height:150px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:6px 8px}
 .cm label{display:inline-flex;gap:5px;align-items:center;margin:2px 10px 2px 0;font-weight:400}.cm input{width:auto!important;margin:0}.cmg{margin-top:6px;border-top:1px dashed var(--ln);padding-top:4px}.cmg>b{display:block;font-size:12px;color:var(--mut)}
 .g84t{border-collapse:collapse;width:100%}.g84t th{background:var(--da,#0B2A4A);color:#fff;text-align:start;padding:8px 10px;font-size:12.5px}.g84t td{padding:6px 10px;border-bottom:1px solid var(--ln)}.g84t .b{min-height:34px;padding:4px 12px;font-size:12.5px}
 .g84mfp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.g84mfp>.g61fg{margin:0}.g84mf{min-height:38px}
+.g61bp tr.g84sh td{background:var(--hl,#eef2f6);padding:8px 10px;font-size:13px;border-top:2px solid var(--ln)}.g61bp tr.g84sh span{color:var(--mut);margin-inline:8px}.g61bp tr.g84sh .b{min-height:30px;padding:2px 10px}
 .g84av{max-width:100%}.g84av .stg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.g84av .stg label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--ln);border-radius:999px;padding:6px 12px;cursor:pointer}
 .g84av table{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}.g84av th{font-size:12.5px;font-weight:700;padding:4px 2px}
 .g84av th.dh{cursor:pointer;border-radius:8px;background:var(--hl,#eef2f6)}.g84av th.dh:hover{background:rgba(220,38,38,.15)}
@@ -11579,7 +11580,7 @@ window.addEventListener('resize', g84Fit);
 Object.assign(AR, { 'Subjects list': 'قائمة المواد', 'Kinds (optional / required)': 'النوع (اختياري / إجباري)', 'Weekly requirements': 'المتطلبات الأسبوعية', 'Lessons per week for each subject and grade (G11 and G12: per class). One source for the weekly requirement check.': 'عدد الحصص أسبوعياً لكل مادة وصف (G11 وG12: لكل فصل). مصدر واحد لفحص المتطلبات الأسبوعية.', 'Subject': 'المادة', 'Save Subjects': 'حفظ المواد' });
 const G84S = { sub: 'list' };
 function g84Matrix() {
-  const subs = ed('Subjects').map(r => r[2] || r[0]).filter(Boolean), extra = ed('WeeklyReq').map(x => x[0]), gs = [...new Set(g20Grades().concat(extra))].sort(natural);
+  const subs = ed('Subjects').map(r => r[2] || r[0]).filter(Boolean), extra = ed('WeeklyReq').map(x => x[0]), gs = [...new Set(g20Grades().concat(extra))].sort((a, b) => (parseInt(String(a).slice(1), 10) || 0) - (parseInt(String(b).slice(1), 10) || 0) || natural(a, b));
   if (!subs.length) return `<p class="msg">${t('No data yet')}</p>`;
   return `<p class="msg">${t('Lessons per week for each subject and grade (G11 and G12: per class). One source for the weekly requirement check.')}</p><div class="g84mx"><table><thead><tr><th>${t('Subject')}</th>${gs.map(g => `<th>${esc(g)}</th>`).join('')}</tr></thead><tbody>${subs.map(sn => `<tr><td>${esc(sn)}</td>${gs.map(g => `<td><input type="number" min="0" inputmode="numeric" data-wrs="${esc(sn)}" data-wrg="${esc(g)}" value="${esc(g20Req(sn, g))}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="bar" style="margin-top:10px"><button class="b pri" data-g84sv="subj" type="button">${t('Save')}</button></div>`;
 }
@@ -11914,6 +11915,956 @@ function g84Side() {
   g84Fit();
 }
 new MutationObserver(() => { clearTimeout(g84Side.T); g84Side.T = setTimeout(g84Side, 120) }).observe(document.body, { childList: true, subtree: true });
+/* ---- note 50: the automatic Drive backup lives only in Admin > Settings > Data (admin only); it is removed from Exams > Setup ---- */
+const g84g73 = typeof g73Card == 'function' ? g73Card : null; let g84bk = false;
+if (g84g73) { g73Card = function () { return g84bk ? g84g73() : '' } }
+const g84sIO1 = sIO;
+sIO = function () { const h = g84sIO1.apply(this, arguments); if (!g84g73 || !S || S.role != 'admin') return h; g84bk = true; let c = ''; try { c = g84g73() } finally { g84bk = false } return h + c };
+/* ---- note 71: the group «Reports & people» is now just «Reports» ---- */
+(function () { const g = G41.find(x => x[0] == 'rep'); if (g) g[1] = 'Reports'; AR['Reports'] = AR['Reports'] || 'التقارير' })();
+/* ---- note 2: subject kinds (compulsory / elective) as ONE table: every subject in a row, choose the level (stage / grade / class) above ---- */
+Object.assign(AR, { 'Empty = inherit from the wider level. The narrowest rule wins: class, then grade, then stage. No rule = compulsory.': 'الفارغ = يرث من المستوى الأوسع. الأضيق يغلب: الفصل ثم الصف ثم المرحلة. بلا قاعدة = إجباري.', 'Level': 'المستوى', 'Stage': 'المرحلة', 'Grade': 'الصف', 'Class': 'الفصل' });
+const G84K = { lv: 'stage' };
+g64Rules = function () {
+  const D = G64.D, ed = D.canKinds, lv = G84K.lv;
+  const cols = lv == 'stage' ? g64Stages().map(x => x.n) : lv == 'grade' ? D.grades : D.classes;
+  const tabs = [['stage', 'Stage'], ['grade', 'Grade'], ['class', 'Class']].map(([k, l]) => `<button type="button" data-g84kl="${k}" class="${lv == k ? 'on' : ''}">${t(l)}</button>`).join('');
+  return `<p class="msg">${t('Empty = inherit from the wider level. The narrowest rule wins: class, then grade, then stage. No rule = compulsory.')}</p><div class="g84tabs">${tabs}</div>
+<div class="g84mx"><table><thead><tr><th>${t('Subject')}</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${D.subjects.map(sb => `<tr><td>${esc(sb)}</td>${cols.map(c => `<td>${g64KindSel(`data-g84kr="${esc(sb)}|${lv}|${esc(c)}"${ed ? '' : ' disabled'}`, g64Rule(sb, lv, c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+${ed ? `<div class="row"><button class="b pri" data-g64a="save">${t('Save rules')}</button></div>` : ''}`;
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-g84kl]'); if (!b) return; G84K.lv = b.dataset.g84kl; g64R() });
+document.addEventListener('change', e => { const el = e.target; if (!el.dataset || el.dataset.g84kr === undefined) return; const [sb, lv, sc] = el.dataset.g84kr.split('|'); g64SetRule(sb, lv, sc, el.value) });
+/* ---- note 59: the question paper reads as sections > questions, each section shows its total (display only; data unchanged) ---- */
+Object.assign(AR, { 'question': 'سؤال', 'questions': 'أسئلة', 'Add question to this section': 'إضافة سؤال لهذا السكشن' });
+const G84Q = { busy: false };
+function g84Sec() {
+  const tb = document.querySelector('table.g61bp'); if (!tb) return;
+  G84Q.busy = true;
+  tb.querySelectorAll('tr.g84sh').forEach(r => r.remove());
+  const rows = [...tb.querySelectorAll('tr')].filter(r => r.querySelector('input[data-g61b$=".section"]')); let prev = null, grp = [];
+  const flush = () => { if (!grp.length) return; const tot = grp.reduce((a, r) => { const m = r.querySelector('input[data-g61b$=".max"]'); return a + (parseFloat(String(m ? m.value : 0).replace(',', '.')) || 0) }, 0), nm = prev || t('No section'), n = grp.length;
+    const h = document.createElement('tr'); h.className = 'g84sh'; h.innerHTML = `<td colspan="${grp[0].cells.length}"><b>${esc(nm)}</b> <span>${Math.round(tot * 100) / 100} ${t('marks')} · ${n} ${t(n == 1 ? 'question' : 'questions')}</span> <button class="b" type="button" data-g61a="bpaddsec" data-s="${esc(prev || '')}" title="${esc(t('Add question to this section'))}">${ic('plus')}</button></td>`; grp[0].parentNode.insertBefore(h, grp[0]); grp = [] };
+  rows.forEach(r => { const sc = r.querySelector('input[data-g61b$=".section"]').value.trim(); if (prev !== null && sc !== prev) flush(); prev = sc; grp.push(r) }); flush();
+  const bar = document.querySelector('.g61s'); if (bar) bar.style.display = rows.length ? 'none' : '';
+  setTimeout(() => { G84Q.busy = false }, 0);
+}
+new MutationObserver(() => { if (G84Q.busy) return; clearTimeout(G84Q.T); G84Q.T = setTimeout(g84Sec, 80) }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.g61b && /\.(max|section)$/.test(e.target.dataset.g61b)) { clearTimeout(G84Q.T); G84Q.T = setTimeout(g84Sec, 300) } });
+/* ---- note 70: password requests can be dismissed by the admin and cancelled by the person (server: Login.gs, Profile.gs, Roles.new.gs) ---- */
+Object.assign(AR, { 'Dismiss the request': 'إلغاء الطلب', 'Cancel my request': 'إلغاء طلبي', 'Request cancelled.': 'تم إلغاء الطلب.', 'Request dismissed.': 'تم إلغاء الطلب.' });
+function g84Req() {
+  document.querySelectorAll('.usp [data-usa="acrs"]').forEach(b => {
+    const bar = b.parentNode; if (bar.querySelector('[data-g84dm]')) return; const i = +b.dataset.i, a = (typeof acInfo == 'function' && US && US.rows[i]) ? acInfo(US.rows[i]) : null; if (!a || !a.req) return;
+    b.insertAdjacentHTML('afterend', `<button class="b" type="button" data-g84dm="${i}">${t('Dismiss the request')}</button>`);
+  });
+  document.querySelectorAll('span.msg').forEach(sp => {
+    if (sp.dataset.g84c || sp.textContent.trim() != t('Your request is with the administrator.')) return; sp.dataset.g84c = '1';
+    sp.insertAdjacentHTML('afterend', ` <button class="b" type="button" data-g84cr="1">${t('Cancel my request')}</button>`);
+  });
+}
+new MutationObserver(() => { clearTimeout(g84Req.T); g84Req.T = setTimeout(g84Req, 100) }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('click', async e => {
+  const d = e.target.closest('[data-g84dm]'), c = e.target.closest('[data-g84cr]');
+  if (d && US) { const r = US.rows[+d.dataset.g84dm]; try { const res = await srv('api_usrDismissReset', r[0]); US.acct = res.acct; US.linksOn = res.linksOn; render(); toast(t('Request dismissed.')) } catch (x) { } return }
+  if (c) { try { await srv('api_cancelReset'); const x = document.querySelector('[data-pfe=close]'); if (x) x.click(); toast(t('Request cancelled.')) } catch (x) { } }
+});
+/* ---- note 69: «Absent today 0 · 1 waiting» now says WHICH date the waiting absence is for (server: Dash.gs gives absWhen) ---- */
+function g84AbsWhen() {
+  const w = typeof G74 != 'undefined' && G74.R && G74.R.attention && G74.R.attention.absWhen; if (!w) return;
+  const txt = t('waiting for a decision');
+  document.querySelectorAll('#v *').forEach(el => { if (el.children.length || el.dataset.g84w) return; const x = el.textContent.trim(); if (/^\d+ /.test(x) && x.endsWith(txt)) { el.dataset.g84w = '1'; el.textContent = x + ' (' + w + ')' } });
+}
+new MutationObserver(() => { clearTimeout(g84AbsWhen.T); g84AbsWhen.T = setTimeout(g84AbsWhen, 150) }).observe(document.body, { childList: true, subtree: true });
+</script>
+
+<style id="g85css">
+/* G85: smart analysis + demo dashboard */
+.g85c h3{margin:0 0 8px}.g85f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.g85up{color:var(--mut);font-size:12.5px;margin:4px 0}.g85s{border-top:1px solid var(--ln);padding:8px 0}.g85s>b{display:block;margin-bottom:4px}
+.g85p{margin:4px 0;padding:6px 10px;border-radius:10px;border-inline-start:4px solid var(--ln);background:rgba(127,127,127,.07);line-height:1.7}
+.g85p.ok{border-color:#16a34a}.g85p.w{border-color:#d97706}.g85p.e{border-color:#dc2626}
+.g85t{border-collapse:collapse;width:100%;font-size:13px}.g85t th,.g85t td{border-bottom:1px solid var(--ln);padding:6px 8px;text-align:start;white-space:nowrap}.g85t th{color:var(--mut);font-weight:600}
+.g85gpa{margin:6px 0;padding:6px 12px;border-radius:12px;background:rgba(127,127,127,.1);display:inline-block}.g85lt{margin-inline-start:6px;font-weight:700;opacity:.8}
+.g85b{display:grid;grid-template-columns:minmax(90px,170px) 1fr 52px;gap:8px;align-items:center;margin:5px 0}.g85b i{display:block;height:12px;border-radius:6px;background:var(--coral,#e11d8f);opacity:.55}.g85b i.d{opacity:1}.g85b b{text-align:end}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/regression/2.0.1/regression.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/simple-statistics@7.8.3/dist/simple-statistics.min.js" defer></script>
+<script>
+/*SMART_CORE_BEGIN*/
+/* Smart engine core - the same text lives in the browser (G85.html) and on the server (Smart.gs). Pure functions: data in, numbers out.
+ * Browser: uses regression.js + simple-statistics when the CDN scripts are loaded. Apps Script cannot load CDN libraries, so there the same math is done by hand (fallback below).
+ * The names (trainModel / getTrend / getSkillGap / predictNext) are the names the PHP version will use. */
+var SM_CFG = { up: 0.5, down: -0.5, gapPct: 50, gapExams: 2, highPct: 75, riskPct: 50 };
+function sm_r1_(x) { return Math.round(x * 10) / 10; }
+function sm_mean_(a) {
+  if (!a.length) return 0;
+  if (typeof ss !== 'undefined' && ss && ss.mean) { try { return ss.mean(a); } catch (e) { } }       // simple-statistics (numpy / pandas mean)
+  var s = 0; a.forEach(function (v) { s += v; }); return s / a.length;
+}
+/** least-squares line y = b + m x over x = 0..n-1 */
+function sm_line_(ys) {
+  var n = ys.length; if (n < 2) return { m: 0, b: n ? ys[0] : 0 };
+  if (typeof regression !== 'undefined' && regression && regression.linear) {                          // regression.js (scikit-learn LinearRegression)
+    try { var r = regression.linear(ys.map(function (y, i) { return [i, y]; }), { precision: 8 }); if (isFinite(r.equation[0]) && isFinite(r.equation[1])) return { m: r.equation[0], b: r.equation[1] }; } catch (e) { }
+  }
+  var mx = (n - 1) / 2, my = 0, i, sxy = 0, sxx = 0; ys.forEach(function (y) { my += y; }); my /= n;
+  for (i = 0; i < n; i++) { sxy += (i - mx) * (ys[i] - my); sxx += (i - mx) * (i - mx); }
+  var m = sxy / sxx; return { m: m, b: my - m * mx };
+}
+/* getTrend: uses regression.js now; after the move to PHP: php-ai/php-ml (or a hand formula) with the same name.
+ * scores = the student's marks in one subject, oldest first, in percent. The slope is measured in marks out of 10 per exam: > 0.5 rising, < -0.5 falling, else steady. */
+function getTrend(scores) {
+  var n = scores.length; if (n < 2) return { dir: 'flat', arrow: '→', slope: 0, pct: 0, n: n };
+  var L = sm_line_(scores.map(function (p) { return p / 10; })), a = L.b, z = L.b + L.m * (n - 1), pct = a > 0 ? (z - a) / a * 100 : 0;
+  var dir = L.m > SM_CFG.up ? 'up' : L.m < SM_CFG.down ? 'down' : 'flat';
+  return { dir: dir, arrow: dir == 'up' ? '↑' : dir == 'down' ? '↓' : '→', slope: Math.round(L.m * 100) / 100, pct: sm_r1_(pct), n: n };
+}
+/* predictNext: uses regression.js now; after the move to PHP: php-ai/php-ml (or a hand formula) with the same name. The line is carried one exam forward; the answer is kept between 0 and 100. */
+function predictNext(scores) {
+  var n = scores.length; if (!n) return { pct: null, level: '' };
+  var L = sm_line_(scores), p = n < 2 ? scores[0] : L.b + L.m * n; p = Math.max(0, Math.min(100, Math.round(p)));
+  return { pct: p, level: p >= SM_CFG.highPct ? 'high' : p >= SM_CFG.riskPct ? 'mid' : 'low' };
+}
+/* getSkillGap: uses simple-statistics now; after the move to PHP: php-ai/php-ml (or a hand formula) with the same name.
+ * skills = [{name, lesson, part, pcts: [percent in each exam]}]. A gap = average under 50% AND under 50% in more than two exams. gapPct = 100 - average. Biggest gap first. */
+function getSkillGap(skills) {
+  var out = [];
+  (skills || []).forEach(function (s) {
+    if (!s.pcts || !s.pcts.length) return;
+    var mean = sm_mean_(s.pcts), weak = s.pcts.filter(function (p) { return p < SM_CFG.gapPct; }).length;
+    if (mean < SM_CFG.gapPct && weak > SM_CFG.gapExams) out.push({ name: s.name, lesson: s.lesson || '', part: s.part || '', mean: sm_r1_(mean), weak: weak, gapPct: Math.round(100 - mean), text: [s.name, s.lesson, s.part].filter(function (x) { return x; }).join(' - ') });
+  });
+  return out.sort(function (a, b) { return b.gapPct - a.gapPct; });
+}
+/** which report template: At Risk (will fail or falling) > Needs Improvement (a gap) > Excellent (high and no gap) > Needs Improvement */
+function sm_pick_(tr, gaps, pr) {
+  if ((pr.pct != null && pr.pct < SM_CFG.riskPct) || tr.dir == 'down') return 'AtRisk';
+  if (gaps.length) return 'NeedsImprovement';
+  if (pr.pct != null && pr.pct >= SM_CFG.highPct) return 'Excellent';
+  return 'NeedsImprovement';
+}
+/* trainModel: one call refreshes the three indicators for a list of (student, subject).
+ * items = [{id, name, cls, subject, exams: [{pct, sk: [{k, name, lesson, part, pct}]}]}] (exams oldest first). Returns one row per item. */
+function trainModel(items) {
+  return (items || []).map(function (it) {
+    var sc = (it.exams || []).map(function (e) { return e.pct; }), sk = {}, order = [];
+    (it.exams || []).forEach(function (e) { (e.sk || []).forEach(function (x) { if (!sk[x.k]) { sk[x.k] = { name: x.name, lesson: x.lesson, part: x.part, pcts: [] }; order.push(x.k); } sk[x.k].pcts.push(x.pct); }); });
+    var tr = getTrend(sc), gaps = getSkillGap(order.map(function (k) { return sk[k]; })), pr = predictNext(sc);
+    return { id: it.id, name: it.name, cls: it.cls, subject: it.subject, n: sc.length, scores: sc, trend: tr, gaps: gaps, pred: pr, tpl: sc.length ? sm_pick_(tr, gaps, pr) : '' };
+  });
+}
+/** fill the blanks of a template: [Student_Name] [Subject] [Trend] [Trend_Percent] [Skill_Gap] [Prediction] [Prediction_Level] */
+function sm_fill_(text, r, lang) {
+  var ar = lang != 'en', tw = { up: ar ? 'صاعد ↑' : 'Rising ↑', down: ar ? 'هابط ↓' : 'Falling ↓', flat: ar ? 'ثابت →' : 'Steady →' }, lv = { high: ar ? 'عالي' : 'High', mid: ar ? 'متوسط' : 'Medium', low: ar ? 'هيسقط' : 'Will fail' };
+  var gap = r.gaps && r.gaps.length ? r.gaps.map(function (g) { return g.text + (ar ? ' (قصور ' : ' (gap ') + g.gapPct + '%)'; }).join(ar ? '، ' : ', ') : (ar ? 'لا يوجد قصور' : 'none');
+  var m = { Student_Name: r.name, Subject: r.subject, Trend: tw[r.trend.dir], Trend_Percent: Math.abs(r.trend.pct), Skill_Gap: gap, Prediction: r.pred.pct == null ? '-' : r.pred.pct, Prediction_Level: lv[r.pred.level] || '' };
+  return String(text || '').replace(/\[(\w+)\]/g, function (a, k) { return m[k] != null ? m[k] : a; });
+}
+/*SMART_CORE_END*/
+
+/* ---------- G85: smart indicators UI. Pages talk only to SmartEngine; SmartEngine talks to the server (api_sm*). ---------- */
+Object.assign(AR, { 'Smart Analysis': 'تحليل ذكي', 'Demo Dashboard': 'لوحة البيانات التجريبية', 'Create demo data': 'إنشاء بيانات تجريبية', 'Delete demo data': 'مسح البيانات التجريبية', 'Last update': 'آخر تحديث' });
+const SmartEngine = {
+  cache: {},
+  libs() { return { regression: typeof regression !== 'undefined', ss: typeof ss !== 'undefined' && !!ss.mean } },
+  async classes() { return ((await srv('api_smClasses')) || {}).classes || [] },
+  async load(cls) { const R = await srv('api_smRaw', cls); R.rows = trainModel(R.items || []); this.cache[cls] = R; return R },
+  tpl(R, key, lang) { return (R.templates.find(x => x.key == key && x.lang == lang) || R.templates.find(x => x.key == key) || {}).text || '' },
+  text(R, r, lang) { return sm_fill_(this.tpl(R, r.tpl, lang), r, lang) },
+  compare() { return srv('api_smCompare') },
+  demoCreate() { return srv('api_smDemoCreate') },
+  demoClear() { return srv('api_smDemoClear') }
+};
+const G85 = { lang: null, cls: '', cl: null, R: null, subj: '', busy: false, dm: null, cmp: null, err: '' };
+const g85Lang = () => G85.lang || (typeof HL != 'undefined' && HL == 'ar' ? 'ar' : 'en');
+const g85Can = () => !!S && S.role && S.role != 'parent' && S.role != 'student' && (typeof g61Can == 'function' ? g61Can() : S.role == 'admin');
+const g85Now = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}` };
+const TPL_L = { Excellent: ['Excellent', 'ممتاز', 'ok'], NeedsImprovement: ['Needs improvement', 'محتاج تحسين', 'w'], AtRisk: ['At risk', 'خطر', 'e'] };
+const g85Tag = k => { const x = TPL_L[k]; return x ? `<span class="tag ${x[2]}">${esc(x[0])} / ${x[1]}</span>` : '' };
+function g85Smart() {
+  const cls = G85.cl ? `<select data-g85="cls">${G85.cl.map(c => `<option value="${esc(c.cls)}"${c.cls == G85.cls ? ' selected' : ''}>${esc(c.cls)} (${c.n})</option>`).join('')}</select>` : '';
+  let body = '';
+  const R = G85.R;
+  if (G85.err) body = `<p class="msg">${esc(G85.err)}</p>`;
+  else if (G85.busy) body = `<p class="msg">${t('Loading...')}</p>`;
+  else if (R) {
+    const L = g85Lang(), sj = [...new Set(R.rows.map(r => r.subject))], cur = G85.subj && sj.includes(G85.subj) ? G85.subj : '';
+    const rows = R.rows.filter(r => r.n && (!cur || r.subject == cur)), by = {};
+    rows.forEach(r => (by[r.id] = by[r.id] || { name: r.name, r: [] }).r.push(r));
+    const cnt = { Excellent: 0, NeedsImprovement: 0, AtRisk: 0 }; rows.forEach(r => cnt[r.tpl]++);
+    body = `<p class="g85up">${t('Last update')}: <b>${esc(R.updated || g85Now())}</b></p>
+<div class="g85f"><select data-g85="subj"><option value="">${t('All')}</option>${sj.map(s => `<option${s == cur ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
+<select data-g85="lang"><option value="ar"${L == 'ar' ? ' selected' : ''}>عربي</option><option value="en"${L == 'en' ? ' selected' : ''}>English</option></select>
+<span>${Object.keys(cnt).map(k => g85Tag(k) + ' ' + cnt[k]).join(' &nbsp; ')}</span></div>` +
+      (Object.keys(by).length ? Object.keys(by).map(id => `<div class="g85s"><b>${esc(by[id].name)}</b>${by[id].r.map(r => `<p class="g85p ${TPL_L[r.tpl][2]}" dir="${L == 'ar' ? 'rtl' : 'ltr'}">${esc(SmartEngine.text(R, r, L))}</p>`).join('')}</div>`).join('') : `<p class="msg">${L == 'ar' ? 'لا توجد درجات لهذا الفصل بعد.' : 'No marks for this class yet.'}</p>`);
+  }
+  return `<div class="card g85c" id="g85card"><h3>${ic('qa')} ${t('Smart Analysis')} - تحليل ذكي</h3><div class="g85f">${cls}<button class="b" data-g85="go">${ic('qa')} ${t('Smart Analysis')} - تحليل ذكي</button></div>${body}</div>`;
+}
+async function g85Open() {
+  G85.err = ''; try { if (!G85.cl) G85.cl = await SmartEngine.classes(); if (!G85.cls || !G85.cl.some(c => c.cls == G85.cls)) G85.cls = (G85.cl[0] || {}).cls || '' } catch (e) { G85.err = String(e.message || e) }
+  g85Repaint()
+}
+async function g85Go() {
+  if (!G85.cls) return g85Open();
+  G85.busy = true; G85.err = ''; g85Repaint();
+  try { G85.R = await SmartEngine.load(G85.cls) } catch (e) { G85.err = String(e.message || e) }
+  G85.busy = false; g85Repaint()
+}
+function g85Repaint() { const c = document.getElementById('g85card'); if (c) c.outerHTML = g85Smart(); else if (TAB == 'rp') g85Mount() }
+function g85Mount() {
+  const v = document.getElementById('v'); if (!v || TAB != 'rp' || !g85Can() || document.getElementById('g85card')) return;
+  v.insertAdjacentHTML('afterbegin', g85Smart());
+}
+/* ---------- demo dashboard (tab 'sm', admin) ---------- */
+async function g85DemoLoad() {
+  G85.err = '';
+  try {
+    G85.cl = await SmartEngine.classes(); const d = G85.cl.find(c => c.demo); G85.dm = null; G85.cmp = null;
+    if (d) { G85.dm = await SmartEngine.load(d.cls); G85.cmp = await SmartEngine.compare(); if (!G85.subj || !G85.dm.rows.some(r => r.subject == G85.subj)) G85.subj = (G85.dm.rows[0] || {}).subject || '' }
+  } catch (e) { G85.err = String(e.message || e) }
+  G85.busy = false; g85DemoPaint()
+}
+function g85DemoHtml() {
+  const lb = SmartEngine.libs(), lib = `regression.js: ${lb.regression ? '✓' : 'يدوي / manual'} &nbsp; simple-statistics: ${lb.ss ? '✓' : 'يدوي / manual'}`;
+  let h = `<div class="card g85c"><h3>${ic('book')} ${t('Demo Dashboard')} - لوحة البيانات التجريبية</h3>
+<div class="g85f"><button class="b" data-g85="mk"${G85.busy ? ' disabled' : ''}>${ic('plus')} ${t('Create demo data')} - إنشاء بيانات تجريبية</button><button class="b" data-g85="rm"${G85.busy ? ' disabled' : ''}>${ic('trash')} ${t('Delete demo data')} - مسح البيانات التجريبية</button></div>
+<p class="g85up">${lib}</p></div>`;
+  if (G85.err) return h + `<div class="card"><p class="msg">${esc(G85.err)}</p></div>`;
+  if (G85.busy && !G85.dm) return h + `<div class="card"><p class="msg">${t('Loading...')}</p></div>`;
+  const R = G85.dm; if (!R) return h + `<div class="card"><p class="msg">لا توجد بيانات تجريبية. دوس «إنشاء بيانات تجريبية» لعمل فصل فيه 20 طالب، 3 مواد، 4 امتحانات.<br>No demo data yet. Press “Create demo data” to build a class of 20 students, 3 subjects, 4 exams.</p></div>`;
+  const sj = [...new Set(R.rows.map(r => r.subject))], cur = G85.subj || sj[0], rows = R.rows.filter(r => r.subject == cur).sort((a, b) => a.id < b.id ? -1 : 1);
+  const ex = (rows[0] || { exams: [] }).exams || [], items = {}; R.items.forEach(i => { if (i.subject == cur) items[i.id] = i });
+  const grp = i => Math.floor((Number(i.slice(5)) - 1) / 5) + 1, GN = { 1: 'صاعدين', 2: 'نازلين', 3: 'قصور في مهارة', 4: 'متوسطين ثابتين' };
+  h += `<div class="card g85c"><div class="g85f">${sj.map(s => `<button class="chip${s == cur ? ' on' : ''}" data-g85="sj" data-s="${esc(s)}">${esc(s)}</button>`).join('')}<span class="g85up">${esc(R.cls)} · ${t('Last update')}: ${esc(R.updated || '')}</span></div>
+<div class="sc"><table class="g85t"><thead><tr><th>#</th><th>الطالب</th><th>المجموعة</th>${(items[rows[0] && rows[0].id] ? items[rows[0].id].exams : []).map(e => `<th>${esc(e.name)}</th>`).join('')}<th>الاتجاه</th><th>القصور</th><th>التوقع</th><th>القالب</th></tr></thead><tbody>` +
+    rows.map(r => {
+      const it = items[r.id], gap = r.gaps.length ? `${esc(r.gaps[0].text)} <b>${r.gaps[0].gapPct}%</b>` : '—', pr = r.pred.pct == null ? '—' : `${r.pred.pct}% <small>(${{ high: 'عالي', mid: 'متوسط', low: 'هيسقط' }[r.pred.level]})</small>`;
+      return `<tr><td>${esc(r.id.slice(5))}</td><td>${esc(r.name)}</td><td><small>${grp(r.id)} - ${GN[grp(r.id)]}</small></td>${it.exams.map(e => `<td title="${esc(e.sk.map(s => s.name + ' ' + s.pct + '%').join(' · '))}">${Math.round(e.pct * 10) / 10}%</td>`).join('')}<td>${r.trend.arrow} ${Math.abs(r.trend.pct)}%</td><td>${gap}</td><td>${pr}</td><td>${g85Tag(r.tpl)}</td></tr>`;
+    }).join('') + `</tbody></table></div><p class="g85up">كل خانة درجة = نسبة الامتحان؛ مرّر الماوس لرؤية نسبة كل مهارة. Hover a mark to see the skill percentages.</p></div>`;
+  const C = (G85.cmp || {}).rows || [], mx = Math.max(100, ...C.map(x => x.avg)), real = C.filter(x => !x.demo).length;
+  h += `<div class="card g85c"><h3>مقارنة الفصل التجريبي بالفصول الحقيقية - Demo vs real classes</h3>` + (C.length ? C.map(x => `<div class="g85b"><span>${esc(x.cls)}${x.demo ? ' (تجريبي)' : ''}</span><i style="width:${Math.round(x.avg / mx * 100)}%" class="${x.demo ? 'd' : ''}"></i><b>${x.avg}%</b></div>`).join('') : '') + (real ? '' : `<p class="g85up">لا توجد فصول حقيقية فيها درجات هذا العام بعد. · No real class has marks this year yet.</p>`) + `</div>`;
+  return h;
+}
+function g85DemoPaint() { if (TAB != 'sm') return; const v = document.getElementById('v'); if (v) v.innerHTML = g85DemoHtml() }
+const _r85 = render;
+let g85Tab = false;
+render = function () {
+  if (S && S.role == 'admin' && !g85Tab) { g85Tab = true; if (!TABS.some(x => x[0] == 'sm')) TABS.push(['sm', 'Demo Dashboard', 'book']); const adm = typeof G41 != 'undefined' && G41.find(g => g[0] == 'adm'); if (adm && !adm[3].includes('sm')) adm[3].push('sm') }
+  if (TAB != 'sm') { const r = _r85.apply(this, arguments); try { g85Mount() } catch (e) { console.error(e) } return r }
+  let r; TAB = 'td'; try { r = _r85.apply(this, arguments) } finally { TAB = 'sm' }
+  try { document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === 'sm')); if (typeof g41Nav == 'function') g41Nav(); g85DemoPaint(); if (!G85.dm && !G85.busy && !G85.err) { G85.busy = true; g85DemoPaint(); g85DemoLoad() } } catch (e) { console.error(e) }
+  return r
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g85]'); if (!b) return; const k = b.dataset.g85;
+  if (k == 'go') return g85Go();
+  if (k == 'sj') { G85.subj = b.dataset.s; return g85DemoPaint() }
+  if (k == 'mk' || k == 'rm') {
+    if (k == 'rm' && !(await UX.ask('Delete the demo data only? Real data is not touched.|مسح البيانات التجريبية فقط؟ البيانات الحقيقية لا تُمس.'.split('|')[HL == 'ar' ? 1 : 0]))) return;
+    G85.busy = true; G85.dm = null; g85DemoPaint();
+    try { const o = await (k == 'mk' ? SmartEngine.demoCreate() : SmartEngine.demoClear()); toast(k == 'mk' ? 'تم إنشاء 20 طالب و12 امتحان · Demo data created' : 'تم مسح البيانات التجريبية · Demo data deleted'); G85.cl = null; G85.R = null; G85.err = '' } catch (x) { G85.err = String(x.message || x) }
+    return g85DemoLoad()
+  }
+});
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('[data-g85]'); if (!s) return; const k = s.dataset.g85;
+  if (k == 'cls') { G85.cls = s.value; G85.R = null; g85Repaint() }
+  if (k == 'subj') { G85.subj = s.value; g85Repaint() }
+  if (k == 'lang') { G85.lang = s.value; g85Repaint() }
+});
+const g85Wait = setInterval(() => { if (typeof S != 'undefined' && S && S.role) { clearInterval(g85Wait); try { g85Mount() } catch (e) { } } }, 600);
+setTimeout(() => clearInterval(g85Wait), 30000);
+/* ---------- Result sheet: several terms / classes / stage / school, averages, top + lowest student, year result (notes 54-56) ---------- */
+Object.assign(AR, { 'Result sheet': 'ورقة النتائج', 'Year result': 'نتيجة السنة', 'Top student': 'أعلى طالب', 'Lowest student': 'أقل طالب', 'Whole school': 'المدرسة كلها', 'Stage': 'المرحلة', 'Classes': 'الفصول', 'Terms': 'الأترام', 'Average': 'المتوسط' });
+const RS = { cum: false, terms: null, scope: 'school', stage: '', classes: [], subject: '', view: 'class', R: null, busy: false, err: '', at: 0, key: '' };
+const rsKey = () => JSON.stringify([RS.terms, RS.scope, RS.stage, RS.classes, RS.subject, RS.cum]);
+async function rsRun() {
+  if (RS.busy || typeof GR == 'undefined' || !GR.D) return; const k = rsKey(); RS.busy = true; RS.err = '';
+  try { RS.R = await srv('api_grResults', { terms: RS.terms, school: RS.scope == 'school', stage: RS.scope == 'stage' ? RS.stage : '', classes: RS.scope == 'class' ? RS.classes : [], subject: RS.subject, cumulative: RS.cum }); RS.key = k; RS.at = Date.now() } catch (e) { RS.err = String(e.message || e); RS.R = null; RS.key = k }
+  RS.busy = false; rsPaint()
+}
+const rsPct = v => v == null ? '<span class="g85up">—</span>' : Math.round(v * 10) / 10 + '%';
+const rsWho = x => x ? `${esc(x.name)} <small>(${esc(x.cls)} · ${Math.round(x.pct * 10) / 10}%)</small>` : '—';
+function rsCard() {
+  const D = GR.D, cfgT = D.cfg.terms; if (!RS.terms) RS.terms = [D.cfg.term || cfgT[0]];
+  const cl = typeof g61Cls == 'function' ? g61Cls() : D.classes.slice().sort(), subs = D.all ? D.subjects.slice().sort() : [...new Set(D.assign.map(r => r[1]))].sort();
+  const st = ['KG', 'G1-G3', 'G4-G6', 'G7-G9', 'G10-G12'];
+  if (RS.key != rsKey() && !RS.busy) setTimeout(rsRun, 0);
+  let h = `<div class="card g85c" id="g85rs"><h3>${ic('qa')} ${t('Result sheet')} - ورقة النتائج</h3><div class="g85f">
+<span>${t('Terms')}:</span>${cfgT.map(x => `<label class="ck"><input type="checkbox" data-g85r="term" value="${esc(x)}"${RS.terms.includes(x) ? ' checked' : ''}> ${esc(x)}</label>`).join('')}
+<select data-g85r="scope"><option value="school"${RS.scope == 'school' ? ' selected' : ''}>${t('Whole school')}</option><option value="stage"${RS.scope == 'stage' ? ' selected' : ''}>${t('Stage')}</option><option value="class"${RS.scope == 'class' ? ' selected' : ''}>${t('Classes')}</option></select>
+${RS.scope == 'stage' ? `<select data-g85r="stage"><option value="">${t('All')}</option>${st.map(x => `<option${x == RS.stage ? ' selected' : ''}>${x}</option>`).join('')}</select>` : ''}
+<select data-g85r="subject"><option value="">${t('All subjects')}</option>${subs.map(x => `<option${x == RS.subject ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
+<label class="ck"><input type="checkbox" data-g85r="cum"${RS.cum ? ' checked' : ''}> ${HL == 'ar' ? 'GPA تراكمي (السنين السابقة)' : 'Cumulative GPA (earlier years)'}</label><button class="b" data-g85r="print">${ic('print')} ${t('Print')}</button></div>`;
+  if (RS.scope == 'class') h += `<div class="g85f">${cl.map(x => `<label class="ck"><input type="checkbox" data-g85r="cls" value="${esc(x)}"${RS.classes.includes(x) ? ' checked' : ''}> ${esc(x)}</label>`).join('')}</div>`;
+  const R = RS.R;
+  if (RS.err) return h + `<p class="msg">${esc(RS.err)}</p></div>`;
+  if (!R) return h + `<p class="msg">${t('Loading...')}</p></div>`;
+  const tabs = [['class', 'Class'], ['stage', 'Stage'], ['school', 'Whole school'], ['stu', 'Students']];
+  h += `<div class="g85f">${tabs.map(([k, l]) => `<button class="chip${RS.view == k ? ' on' : ''}" data-g85r="view" data-v="${k}">${t(l)}</button>`).join('')}</div>`;
+  const yr = R.terms.length > 1 ? `<th>${t('Year result')}${R.yearCalc == 'sum' ? ' Σ' : ''}${R.yearFull ? '' : ' *'}</th>` : '', gp = R.gpaAny ? R.terms.map(x => `<th>GPA ${esc(x)}</th>`).join('') + (R.terms.length > 1 ? '<th>GPA ' + t('Year result') + '</th>' : '') + (R.hasBonus ? '<th>' + (HL == 'ar' ? 'GPA موزون' : 'Weighted GPA') + '</th>' : '') : '', gpCum = R.cumulative ? `<th>${HL == 'ar' ? 'GPA تراكمي' : 'Cumulative GPA'}</th>${R.hasBonus ? `<th>${HL == 'ar' ? 'تراكمي موزون' : 'Cum. weighted'}</th>` : ''}` : '';
+  if (RS.view == 'stu') {
+    return h + (R.students.length ? `<div class="sc"><table class="g85t"><thead><tr><th>${t('Class')}</th><th>${t('Student')}</th>${R.terms.map(x => `<th>${esc(x)}</th>`).join('')}${yr}${gp}${R.gpaAny ? gpCum : ''}</tr></thead><tbody>${R.students.map(p => `<tr><td>${esc(p.cls)}</td><td>${esc(p.name)}</td>${R.terms.map(x => `<td>${rsPct(p.t[x])}</td>`).join('')}${yr ? `<td>${p.year == null ? '—' : (R.yearCalc == 'sum' ? p.year : p.year + '%')}${p.letter && p.gpaOn ? ' <small>' + esc(p.letter) + '</small>' : ''}</td>` : ''}${R.gpaAny ? R.terms.map(x => `<td>${p.gpa[x] == null ? '—' : p.gpa[x]}</td>`).join('') + (R.terms.length > 1 ? `<td>${p.gpa.year == null ? '—' : p.gpa.year}</td>` : '') + (R.hasBonus ? `<td>${p.gpaW && p.gpaW[R.terms.length > 1 ? 'year' : R.terms[0]] != null ? p.gpaW[R.terms.length > 1 ? 'year' : R.terms[0]] : '—'}</td>` : '') + (R.cumulative ? `<td title="${esc((p.past || []).map(y => y.year + ': ' + y.gpa).join(' · '))}">${p.cum == null ? '—' : p.cum}</td>${R.hasBonus ? `<td>${p.cumW == null ? '—' : p.cumW}</td>` : ''}` : '') : ''}</tr>`).join('')}</tbody></table></div>` : `<p class="msg">${t('No marks yet for this term.')}</p>`) + `</div>`;
+  }
+  const rows = (R.groups[RS.view] || []);
+  if (!rows.length) return h + `<p class="msg">${t('No marks yet for this term.')}</p></div>`;
+  h += `<div class="sc"><table class="g85t"><thead><tr><th>${RS.view == 'class' ? t('Class') : RS.view == 'stage' ? t('Stage') : ''}</th><th>${t('Subject')}</th>${R.terms.map(x => `<th>${t('Average')} ${esc(x)}</th>`).join('')}${yr}${gp}<th>${t('Top student')}</th><th>${t('Lowest student')}</th></tr></thead><tbody>` +
+    rows.map(r => { const last = R.terms.length > 1 ? r.year : r.byTerm[R.terms[0]]; return `<tr${r.subject == '*' ? ' style="font-weight:600"' : ''}><td>${esc(r.key)}</td><td>${r.subject == '*' ? t('All subjects') : esc(r.subject)}</td>${R.terms.map(x => `<td>${rsPct(r.byTerm[x].avg)} <small class="g85up">(${r.byTerm[x].n})</small></td>`).join('')}${yr ? `<td>${r.year.avg == null ? '—' : (R.yearCalc == 'sum' ? r.year.avg : r.year.avg + '%')}</td>` : ''}${R.gpaAny ? R.terms.map(x => `<td>${r.gpa[x] == null ? '—' : r.gpa[x]}</td>`).join('') + (R.terms.length > 1 ? `<td>${r.gpa.year == null ? '—' : r.gpa.year}</td>` : '') + (R.hasBonus ? `<td>${r.gpaW && r.gpaW[R.terms.length > 1 ? 'year' : R.terms[0]] != null ? r.gpaW[R.terms.length > 1 ? 'year' : R.terms[0]] : '—'}</td>` : '') : ''}<td>${rsWho(last.top)}</td><td>${rsWho(last.low)}</td></tr>` }).join('') + `</tbody></table></div>`;
+  if (yr && !R.yearFull) h += '';
+  return h + `<p class="g85up">${R.terms.length > 1 ? (R.yearFull ? '' : (HL == 'ar' ? '* نتيجة السنة هنا = متوسط الأترام المختارة فقط؛ اختر كل الأترام لنتيجة السنة كاملة. ' : '* Year result here = the selected terms only; select every term for the full year. ')) + (R.yearCalc == 'sum' ? (HL == 'ar' ? 'نتيجة السنة = مجموع نتائج الأترام. ' : 'Year result = the sum of the term results. ') : (HL == 'ar' ? 'بأوزان الأترام: ' + R.weights.join(' / ') + '. ' : 'Term weights: ' + R.weights.join(' / ') + '. ')) + (R.termCalc == 'avg' ? (HL == 'ar' ? 'نتيجة الترم = متوسط موزون لأجزاء المادة.' : 'Term result = weighted average of the parts.') : (HL == 'ar' ? 'نتيجة الترم = مجموع الدرجات.' : 'Term result = sum of marks.')) : ''} ${R.capped ? 'تم عرض أول 1500 طالب.' : ''}</p></div>`;
+}
+function rsPaint() { const c = document.getElementById('g85rs'); if (c) c.outerHTML = rsCard() }
+if (typeof g61Sheet2 == 'function') { const _sh85 = g61Sheet2; g61Sheet2 = function () { let h = ''; try { h = rsCard() } catch (e) { console.error(e) } return h + _sh85.apply(this, arguments) } }
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('[data-g85r]'); if (!s) return; const k = s.dataset.g85r;
+  if (k == 'term') { RS.terms = [...document.querySelectorAll('[data-g85r=term]')].filter(x => x.checked).map(x => x.value); if (!RS.terms.length) RS.terms = [s.value] }
+  else if (k == 'cum') RS.cum = s.checked; else if (k == 'scope') RS.scope = s.value; else if (k == 'stage') RS.stage = s.value; else if (k == 'subject') RS.subject = s.value;
+  else if (k == 'cls') RS.classes = [...document.querySelectorAll('[data-g85r=cls]')].filter(x => x.checked).map(x => x.value);
+  rsPaint()
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g85r=view]'); if (b) { RS.view = b.dataset.v; rsPaint(); return }
+  const p = e.target.closest && e.target.closest('[data-g85r=print]'); if (!p) return;
+  const tb = document.querySelector('#g85rs .g85t'); if (!tb) return toast(t('No marks yet for this term.'), 1);
+  const R = RS.R, sc = RS.scope == 'school' ? t('Whole school') : RS.scope == 'stage' ? (RS.stage || t('Stage')) : RS.classes.join(', ') || t('Classes');
+  printHtml(`<div class="sheet">${typeof sxHead == 'function' ? sxHead() : ''}<h2>${esc(t('Result sheet'))} · ${esc(R.terms.join(' + '))} · ${esc(sc)}${RS.subject ? ' · ' + esc(RS.subject) : ''}</h2>${tb.outerHTML}</div>`)
+});
+/* ---------- grading system settings (Setup): how a term and the year are calculated, term weights, the parts of a subject (Quiz / Project / Exam...) and their weights, GPA ---------- */
+Object.assign(AR, { 'Grading system': 'نظام الدرجات', 'Term result': 'نتيجة الترم', 'Year result calc': 'نتيجة السنة', 'Term weights': 'أوزان الأترام', 'Parts of the subject': 'أجزاء المادة وأوزانها', 'GPA': 'GPA' });
+const GXS = { D: null, d: null, scope: '*', busy: false, err: '', ok: false };
+const gxCopy = o => JSON.parse(JSON.stringify(o));
+async function gxLoad() { if (GXS.busy || GXS.D) return; GXS.busy = true; try { GXS.D = await srv('api_grGradingGet'); GXS.d = gxCopy(GXS.D.gx) } catch (e) { GXS.err = String(e.message || e) } GXS.busy = false; gxPaint() }
+const gxAr = HL => HL == 'ar';
+function gxCard() {
+  if (!GXS.D) { setTimeout(gxLoad, 0); return `<div class="card g85c" id="g85gx"><h3>${ic('gear')} ${t('Grading system')} - نظام الدرجات</h3><p class="msg">${GXS.err ? esc(GXS.err) : t('Loading...')}</p></div>` }
+  const D = GXS.D, d = GXS.d, sc = d.scheme[GXS.scope] || {}, tot = D.types.concat(d.addTypes || []).reduce((a, x) => a + (Number(sc[x]) || 0), 0), g = d.gpa;
+  const skipNote = D.skip && D.skip.length ? `<p class="g85up">${esc(D.skip.join(', '))}: ${gxAr(HL) ? 'غير محسوبة في نتيجة الترم' : 'not counted in the term result'}</p>` : '';
+  let h = `<div class="card g85c" id="g85gx"><h3>${ic('gear')} ${t('Grading system')} - نظام الدرجات</h3>
+<div class="g85f"><label>${t('Term result')} <select data-g85g="termCalc"><option value="sum"${d.termCalc == 'sum' ? ' selected' : ''}>${gxAr(HL) ? 'مجموع الدرجات (الدرجة ÷ النهاية العظمى)' : 'Sum of marks (earned ÷ maximum)'}</option><option value="avg"${d.termCalc == 'avg' ? ' selected' : ''}>${gxAr(HL) ? 'متوسط موزون لأجزاء المادة' : 'Weighted average of the parts'}</option></select></label>
+<label>${t('Year result calc')} <select data-g85g="yearCalc"><option value="avg"${d.yearCalc == 'avg' ? ' selected' : ''}>${gxAr(HL) ? 'متوسط الأترام (بالأوزان)' : 'Average of the terms (weighted)'}</option><option value="sum"${d.yearCalc == 'sum' ? ' selected' : ''}>${gxAr(HL) ? 'مجموع الأترام' : 'Sum of the terms'}</option></select></label></div>
+<div class="g85f"><b>${t('Term weights')}:</b>${D.terms.map(x => `<label>${esc(x)} <input type="number" min="0" step="any" style="width:80px" placeholder="1" data-g85g="tw" data-k="${esc(x)}" value="${d.termW[x] == null ? '' : esc(d.termW[x])}"></label>`).join('')}<span class="g85up">${gxAr(HL) ? 'الفارغ = متساوي. مثال: 30 / 30 / 40' : 'Empty = equal. Example: 30 / 30 / 40'}</span></div>
+<div class="g85f"><b>${t('Parts of the subject')}:</b><select data-g85g="scope"><option value="*"${GXS.scope == '*' ? ' selected' : ''}>${gxAr(HL) ? 'كل المواد والمراحل' : 'All subjects and stages'}</option>${D.stages.map(x => `<option value="stage:${x}"${GXS.scope == 'stage:' + x ? ' selected' : ''}>${gxAr(HL) ? 'مرحلة ' : 'Stage '}${x}</option>`).join('')}${D.subjects.map(x => `<option value="subject:${esc(x)}"${GXS.scope == 'subject:' + x ? ' selected' : ''}>${gxAr(HL) ? 'مادة ' : 'Subject '}${esc(x)}</option>`).join('')}</select><span class="g85up">${gxAr(HL) ? 'المادة تتغلب على المرحلة، والمرحلة على العام. كل نوع تقييم = جزء (Quiz, Project / Homework, Exam…) ومن «أنواع التقييم» في الإعدادات.' : 'A subject rule wins over its stage, the stage over the general one. Each assessment type is a part.'}</span></div>
+<div class="sc"><table class="g85t"><thead><tr><th>${gxAr(HL) ? 'الجزء (نوع التقييم)' : 'Part (assessment type)'}</th><th>${gxAr(HL) ? 'الوزن' : 'Weight'}</th><th>%</th></tr></thead><tbody>${D.types.concat(d.addTypes || []).map(x => `<tr><td>${esc(t(x))}</td><td><input type="number" min="0" step="any" style="width:90px" data-g85g="sw" data-k="${esc(x)}" value="${sc[x] == null ? '' : esc(sc[x])}"></td><td>${tot && sc[x] ? Math.round(sc[x] / tot * 1000) / 10 + '%' : '—'}</td></tr>`).join('')}</tbody></table></div>
+<div class="g85f"><input data-g85g="newpart" placeholder="${gxAr(HL) ? 'جزء جديد، مثلًا Homework' : 'New part, e.g. Homework'}" style="width:200px"><button class="b" data-g85g="addpart">${ic('plus')} ${gxAr(HL) ? 'إضافة جزء' : 'Add a part'}</button></div>
+<p class="g85up">${gxAr(HL) ? 'المجموع: ' : 'Total: '}<b>${Math.round(tot * 100) / 100}</b> ${tot && tot != 100 ? (gxAr(HL) ? '(مش لازم يساوي 100، النسب بتتحسب منه)' : '(need not be 100; shares are computed from it)') : ''} ${d.termCalc == 'avg' ? '' : (gxAr(HL) ? '— الأوزان بتشتغل لما نتيجة الترم = «متوسط موزون».' : '— weights apply when the term result is a weighted average.')}</p>${skipNote}
+<div class="g85f"><b>${t('GPA')}:</b>${D.stages.map(x => `<label class="ck"><input type="checkbox" data-g85g="gst" data-k="${x}"${g.stages[x] ? ' checked' : ''}> ${x}</label>`).join('')}<label>${gxAr(HL) ? 'الإجمالي' : 'Overall'} <select data-g85g="gmode"><option value="equal"${g.mode == 'equal' ? ' selected' : ''}>${gxAr(HL) ? 'متوسط متساوي للمواد' : 'Equal average of subjects'}</option><option value="credit"${g.mode == 'credit' ? ' selected' : ''}>${gxAr(HL) ? 'بالساعات المعتمدة' : 'By credit hours'}</option></select></label></div>
+<div class="sc"><table class="g85t"><thead><tr><th>${gxAr(HL) ? 'من نسبة' : 'From %'}</th><th>${gxAr(HL) ? 'الحرف' : 'Letter'}</th><th>${gxAr(HL) ? 'نقاط GPA' : 'GPA points'}</th><th></th></tr></thead><tbody>${g.scale.map((r, i) => `<tr><td><input type="number" style="width:80px" data-g85g="sc" data-i="${i}" data-f="min" value="${esc(r.min)}"></td><td><input style="width:60px" data-g85g="sc" data-i="${i}" data-f="letter" value="${esc(r.letter)}"></td><td><input type="number" step="any" style="width:80px" data-g85g="sc" data-i="${i}" data-f="pts" value="${esc(r.pts)}"></td><td><button class="b" data-g85g="scdel" data-i="${i}" title="${t('Remove')}">✕</button></td></tr>`).join('')}</tbody></table></div>
+<div class="g85f"><b>${gxAr(HL) ? 'زيادة مواد Honors / AP (تضاف لنقاط GPA الموزون):' : 'Honors / AP bonus (added to the weighted GPA):'}</b>${D.subjects.map(x => `<label>${esc(x)} <input type="number" min="0" max="2" step="0.1" style="width:64px" placeholder="0" data-g85g="bn" data-k="${esc(x)}" value="${g.bonus && g.bonus[x] != null ? esc(g.bonus[x]) : ''}"></label>`).join('')}</div>
+<div class="g85f"><button class="b" data-g85g="scadd">${ic('plus')} ${gxAr(HL) ? 'صف جديد' : 'Add a row'}</button></div>`;
+  if (g.mode == 'credit') h += `<div class="g85f"><b>${gxAr(HL) ? 'الساعات المعتمدة لكل مادة' : 'Credit hours per subject'}:</b>${D.subjects.map(x => `<label>${esc(x)} <input type="number" min="0" step="any" style="width:70px" placeholder="1" data-g85g="cr" data-k="${esc(x)}" value="${g.credits[x] == null ? '' : esc(g.credits[x])}"></label>`).join('')}</div>`;
+  h += `<div class="g85f"><button class="b" data-g85g="save"${GXS.busy ? ' disabled' : ''}>${ic('check')} ${gxAr(HL) ? 'حفظ نظام الدرجات' : 'Save the grading system'}</button>${GXS.ok ? `<span class="tag ok">${gxAr(HL) ? 'تم الحفظ' : 'Saved'}</span>` : ''}${GXS.err ? `<span class="tag e">${esc(GXS.err)}</span>` : ''}</div></div>`;
+  return h;
+}
+function gxPaint() { const c = document.getElementById('g85gx'); if (c) c.outerHTML = gxCard() }
+if (typeof g61Setup == 'function') { const _su85 = g61Setup; g61Setup = function () { let h = _su85.apply(this, arguments); try { if (GR.D && GR.D.mgr) h += gxCard() } catch (e) { console.error(e) } return h } }
+document.addEventListener('input', e => {
+  const s = e.target.closest && e.target.closest('[data-g85g]'); if (!s || !GXS.d) return; const k = s.dataset.g85g, d = GXS.d; GXS.ok = false;
+  if (k == 'tw') { if (s.value === '') delete d.termW[s.dataset.k]; else d.termW[s.dataset.k] = s.value }
+  else if (k == 'sw') { const sc = d.scheme[GXS.scope] = d.scheme[GXS.scope] || {}; if (s.value === '') delete sc[s.dataset.k]; else sc[s.dataset.k] = s.value }
+  else if (k == 'sc') d.gpa.scale[+s.dataset.i][s.dataset.f] = s.value
+  else if (k == 'cr') { if (s.value === '') delete d.gpa.credits[s.dataset.k]; else d.gpa.credits[s.dataset.k] = s.value }
+  else if (k == 'bn') { d.gpa.bonus = d.gpa.bonus || {}; if (s.value === '') delete d.gpa.bonus[s.dataset.k]; else d.gpa.bonus[s.dataset.k] = s.value }
+});
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('[data-g85g]'); if (!s || !GXS.d) return; const k = s.dataset.g85g, d = GXS.d;
+  if (k == 'termCalc' || k == 'yearCalc') d[k] = s.value; else if (k == 'scope') GXS.scope = s.value; else if (k == 'gmode') d.gpa.mode = s.value; else if (k == 'gst') d.gpa.stages[s.dataset.k] = s.checked; else if (k == 'sw') { gxPaint(); return } else return;
+  GXS.ok = false; gxPaint()
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('button[data-g85g]'); if (!b || !GXS.d) return; const k = b.dataset.g85g, d = GXS.d;
+  if (k == 'addpart') { const i = document.querySelector('[data-g85g=newpart]'), v = (i && i.value || '').trim(); if (!v) return; if (GXS.D.types.concat(d.addTypes || []).some(x => x.toLowerCase() == v.toLowerCase())) return toast(t('This value is already in the list.'), 1); (d.addTypes = d.addTypes || []).push(v); gxPaint() }
+  else if (k == 'scadd') { d.gpa.scale.push({ min: 0, letter: '', pts: 0 }); gxPaint() }
+  else if (k == 'scdel') { d.gpa.scale.splice(+b.dataset.i, 1); gxPaint() }
+  else if (k == 'save') {
+    GXS.busy = true; GXS.err = ''; gxPaint();
+    try { GXS.D = await srv('api_grGradingSave', d); GXS.d = gxCopy(GXS.D.gx); GXS.scopeKeepTypes = 0; GXS.ok = true; if (typeof GR != 'undefined') { GR.an.R = null; GR.sh.R = null } RS.key = ''; RS.R = null } catch (x) { GXS.err = String(x.message || x) }
+    GXS.busy = false; gxPaint()
+  }
+});
+
+/* GPA on the term report (parent portal / student): letter next to each subject, GPA under the average */
+if (typeof g62Report == 'function') {
+  const _g62r85 = g62Report;
+  g62Report = function (R) {
+    let h = _g62r85.apply(this, arguments); try {
+      const r = R.reports && R.reports[0]; if (!r || r.gpa == null) return h;
+      h = h.replace('<div class="say">', `<div class="g85gpa"><b>GPA ${r.gpa}</b>${r.gpaW != null ? ` · <span>${HL == 'ar' ? 'موزون' : 'Weighted'} <b>${r.gpaW}</b></span>` : ''}</div><div class="say">`);
+      let at = 0; (r.subjects || []).forEach(s => { if (s.letter == null || s.pct == null) return; const m = `<span class="pc">${s.pct}%</span>`, i = h.indexOf(m, at); if (i < 0) return; h = h.slice(0, i + m.length) + `<span class="g85lt">${esc(s.letter)}</span>` + h.slice(i + m.length); at = i + m.length });
+    } catch (e) { console.error(e) } return h
+  }
+}
+</script>
+
+<style id="g86css">
+/* G86: calendar - free event type, several scopes, exam teachers, send to Exams & Grades, teacher calendars */
+.g86tp{border:1px solid var(--ln);border-radius:12px;padding:8px;max-height:170px;overflow:auto;text-align:start}.g86tp input[type=search],.g86tp input.q{width:100%;margin-bottom:6px}
+.g86tp label{display:inline-flex;gap:5px;align-items:center;margin:2px 10px 2px 0;font-weight:500;white-space:nowrap}.g86tp label[hidden]{display:none}
+.g86f label{display:block;text-align:start;margin:6px 0}.g86f label>input,.g86f label>select{width:100%}.g86f .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g86m h4{margin:12px 0 4px}.g86r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--ln)}.g86r .grow{min-width:160px}
+.g86tag{display:inline-block;margin:2px 4px 0 0;padding:1px 8px;border-radius:99px;font-size:11.5px;background:rgba(127,127,127,.14)}.g86tag.ok{background:rgba(22,163,74,.16)}.g86tag.w{background:rgba(217,119,6,.18)}.g86tag.e{background:rgba(220,38,38,.16)}
+</style>
+<script>
+/* ---------- G86: calendar (notes 64-68) ---------- */
+Object.assign(AR, {
+  'Other (type a name)': 'أخرى (اكتب الاسم)', 'Type name': 'اسم النوع', 'Assigned teachers': 'المدرسون المسند إليهم', 'Search': 'بحث', 'Send to Exams & Grades after saving': 'إرسال إلى الامتحانات والدرجات بعد الحفظ',
+  'Send to Exams & Grades': 'إرسال إلى الامتحانات والدرجات', 'Add to exam periods': 'إضافة لفترات الامتحانات', 'Sent to Exams & Grades': 'أُرسل للدرجات', 'In the exam periods': 'في فترات الامتحانات',
+  'Subject': 'المادة', 'Assessment type': 'نوع التقييم', 'Term': 'الترم', 'Maximum mark': 'الدرجة النهائية', 'Assessment name': 'اسم التقييم', 'Assigned to': 'مُسند إلى', 'Added by': 'أضافه',
+  'My calendar': 'كالندري الخاص', 'My event': 'حدث لي', 'Private': 'خاص', 'Waiting for approval': 'بانتظار الموافقة', 'Published': 'منشور', 'Rejected': 'مرفوض', 'Publish': 'نشر', 'Ask to publish': 'طلب النشر',
+  'Only you see your private events. To show one to a class, a grade or the school, ask to publish it: the administrator, or someone with the approval permission inside his scope, decides.': 'أحداثك الخاصة لا يراها غيرك. لعرض حدث للفصل أو الصف أو المدرسة اطلب نشره: يقرر الأدمن أو من معه صلاحية الموافقة داخل نطاقه.',
+  'Requests waiting for your decision': 'طلبات تنتظر قرارك', 'Approve': 'موافقة', 'Reject': 'رفض', 'Note (optional)': 'ملاحظة (اختياري)', 'Whole school (administrator only)': 'كل المدرسة (الأدمن فقط)',
+  'Event sent: assessments created': 'تم الإرسال: التقييمات المنشأة', 'Skipped (no teacher assigned)': 'متخطى (لا يوجد مدرس مُسند)', 'These teachers do not teach there': 'هؤلاء المدرسون لا يدرّسون هناك', 'Added to the exam periods': 'أُضيف لفترات الامتحانات',
+  'Calendar': 'التقويم', 'Approve teachers\' calendar requests (inside his scope)': 'الموافقة على طلبات نشر أحداث المدرسين (داخل نطاقه)', 'Event published': 'تم نشر الحدث', 'Request sent': 'تم إرسال الطلب', 'Event saved': 'تم حفظ الحدث', 'Choose the subject.': 'اختر المادة.', 'Back': 'رجوع'
+});
+if (typeof PERM_GROUPS != 'undefined') { const g = ['cal_approve', 'Approve teachers\' calendar requests (inside his scope)']; PERM_GROUPS.push(['Calendar', [g]]); if (typeof PERM_LIST != 'undefined' && Array.isArray(PERM_LIST) && !PERM_LIST.some(x => x[0] == 'cal_approve')) PERM_LIST.push(g) }
+const G86 = { mine: null, load: false, grBoot: null };
+const g86Raw = id => (calAcad().holidays || []).find(h => h && h.id == id) || {};
+const g86Tn = id => (I.tn || {})[id] || id;
+const g86TypeLb = (type, tn) => type == 'other' && tn ? tn : t(CAL_LB[type] || 'Other');
+const g86Own = () => !!S && !!S.me && S.role != 'parent' && S.role != 'student';
+const g86Refresh = async () => { S = await srv('api_boot'); index(); render() };
+/* a scope may now be a list "G4-A,G4-B,G9" */
+const _calHit86 = calHit;
+calHit = function (e, c) { const sc = String(e.scope || ''); if (sc.indexOf(',') < 0) return _calHit86(e, c); return sc.split(',').some(x => _calHit86(Object.assign({}, e, { scope: x.trim() }), c)) };
+const _calRel86 = calRel;
+calRel = function (e, mine) { if (_calRel86(e, mine)) return true; const my = S.myTids || [], h = g86Raw(e.id); return (h.tids || []).some(x => my.includes(x)) };
+/* ---------- the form ---------- */
+function g86Multi(sel) {
+  sel = sel || []; const grades = [...new Set(I.classes.map(c => (/^G(\d+)/i.exec(c) || [])[0]).filter(Boolean))].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+  const c1 = x => sel.includes(x) ? ' checked' : '', g = (lbl, arr) => arr.length ? `<div class="cmg"><b>${esc(lbl)}</b>${arr.map(x => `<label><input type="checkbox" class="cm1" value="${esc(x)}"${c1(x)}> ${esc(x)}</label>`).join('')}</div>` : '';
+  return `<div class="cmw"><span>${t('Applies to')} <small>(${t('choose one or more')})</small></span><div id="cal-cm" class="cm"><label class="cmall"><input type="checkbox" class="cm1" value=""${sel.length ? '' : ' checked'}> <b>${t('The whole school')}</b></label>${g(t('Stage'), stages())}${g(t('Grade'), grades)}${g(t('Class'), I.classes)}</div></div>`;
+}
+function g86Teachers(sel) {
+  const L = (S.tch || []).map(r => [r[0], r[1]]).sort((a, b) => natural(a[1], b[1]));
+  return `<div class="g86tp"><input type="search" class="q" data-g86q="1" placeholder="${esc(t('Search'))}">${L.map(([id, n]) => `<label data-n="${esc(String(n).toLowerCase())}"><input type="checkbox" class="cal-tc" value="${esc(id)}"${sel.includes(id) ? ' checked' : ''}> ${esc(n)}</label>`).join('')}</div>`;
+}
+function g86Types(cur) { return CAL_TY.map(k => `<option value="${k}"${(cur || 'holiday') == k ? ' selected' : ''}>${esc(k == 'other' ? t('Other (type a name)') : t(CAL_LB[k]))}</option>`).join('') }
+calForm = function (e) {
+  e = e || {}; const raw = g86Raw(e.id), sel = String(e.scope || '').split(',').map(x => x.trim()).filter(Boolean), ex = (e.type || 'holiday') == 'exam', ot = (e.type || 'holiday') == 'other';
+  return `<div class="cfm g86f"><label>${t('Event name')}<input id="cal-n" maxlength="80" value="${esc(e.name || '')}"></label>
+<div class="two"><label>${t('From')}<input id="cal-s" type="date" value="${esc(e.s || '')}"></label><label>${t('To (optional)')}<input id="cal-e" type="date" value="${esc(e.e && e.e != e.s ? e.e : '')}"></label></div>
+<div class="two"><label>${t('Type')}<select id="cal-t" class="g86ty">${g86Types(e.type)}</select></label><label class="g86tnw"${ot ? '' : ' hidden'}>${t('Type name')}<input id="cal-tn" maxlength="30" value="${esc(raw.tn || '')}"></label></div>
+${g86Multi(sel)}
+<div id="cal-tw"${ex ? '' : ' hidden'}><b>${t('Assigned teachers')}</b>${g86Teachers(raw.tids || [])}${calAdmin() && !e.id ? `<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input id="cal-g" type="checkbox" style="width:auto"> ${t('Send to Exams & Grades after saving')}</label>` : ''}</div>
+<label>${t('Note')}<input id="cal-o" maxlength="160" value="${esc(e.note || '')}"></label>
+<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input id="cal-x" type="checkbox" checked style="width:auto"> ${t('Notify the people concerned')}</label></div>`;
+};
+calRead = function () {
+  const v = id => (document.getElementById(id) || {}).value || '', n = v('cal-n').trim(), s = v('cal-s'), e = v('cal-e') || s, ty = v('cal-t') || 'holiday';
+  const cm = document.getElementById('cal-cm'), sc = cm ? [...cm.querySelectorAll('.cm1:checked')].map(i => i.value) : [], x = document.getElementById('cal-x'), g = document.getElementById('cal-g');
+  return { name: n, s, e, type: ty, tn: ty == 'other' ? v('cal-tn').trim() : '', scope: sc.includes('') || !sc.length ? '' : sc.join(','), tids: ty == 'exam' ? [...document.querySelectorAll('.cal-tc:checked')].map(i => i.value) : [], note: v('cal-o').trim(), notify: !x || x.checked, toGrades: !!(g && g.checked && ty == 'exam') };
+};
+calAdd = async function (ds) {
+  const o = await calDialog(t('Add event'), ds ? { s: ds } : null); if (!o) return;
+  const list = calRaw(); list.push({ id: '', name: o.name, s: o.s, e: o.e, type: o.type, tn: o.tn, scope: o.scope, tids: o.tids, note: o.note });
+  if (await calSave(list, t('Event added'), o.notify)) { CAL.m = o.s.slice(0, 7); render(); if (o.toGrades) { const ev = calAll().find(x => x.name == o.name && x.s == o.s && x.type == 'exam'); if (ev) g86ToGrades(ev.id) } }
+};
+calEdit = async function (id) {
+  const cur = calAll().find(x => x.id == id); if (!cur) return;
+  const o = await calDialog(t('Edit event'), cur); if (!o) return;
+  const list = calRaw().map(h => h.id == id ? Object.assign({}, h, { name: o.name, s: o.s, e: o.e, type: o.type, tn: o.tn, scope: o.scope, tids: o.tids, note: o.note }) : h);
+  await calSave(list, t('Event updated'), o.notify);
+};
+/* ---------- rows ---------- */
+function g86Row(e, adm) {
+  const h = g86Raw(e.id), who = (h.tids || []).map(g86Tn).join('، '), tags = (h.own ? `<span class="g86tag">${t('Added by')}: ${esc(h.own)}</span>` : '') + (who ? `<span class="g86tag w">${t('Assigned to')}: ${esc(who)}</span>` : '') + (h.gr ? `<span class="g86tag ok">${t('Sent to Exams & Grades')}: ${esc(h.gr.subject || '')} · ${h.gr.n}</span>` : '') + (h.per ? `<span class="g86tag ok">${t('In the exam periods')}</span>` : '');
+  const bt = adm ? `<span class="btns"><button class="b" data-cal="edit" data-id="${esc(e.id)}">${t('Edit')}</button>${e.type == 'exam' && !h.gr ? `<button class="b" data-g86="tog" data-id="${esc(e.id)}">${t('Send to Exams & Grades')}</button>` : ''}${e.type == 'exam' && !h.per ? `<button class="b" data-g86="top" data-id="${esc(e.id)}">${t('Add to exam periods')}</button>` : ''}<button class="b" data-cal="del" data-id="${esc(e.id)}">${t('Delete')}</button></span>` : '';
+  return `<div class="cr ${e.type}"><span class="cty ${e.type}">${esc(g86TypeLb(e.type, h.tn))}</span><span class="grow"><b>${esc(e.name)}</b><small class="msg">${esc(calRange(e))} · ${esc(calScopeLabel(e.scope))}${e.note ? ' · ' + esc(e.note) : ''}</small>${tags ? '<div>' + tags + '</div>' : ''}</span>${bt}</div>`;
+}
+g46Rows = function (L, adm) {
+  const by = {}; L.forEach(e => { const k = e.s.slice(0, 7); (by[k] = by[k] || []).push(e) });
+  return Object.keys(by).sort().map(k => { const d = new Date(k + '-01T00:00'), title = d.toLocaleDateString(HL == 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' });
+    return `<h4>${esc(title)} <small>${by[k].length} ${t(by[k].length == 1 ? 'event' : 'events')}</small></h4>` + by[k].map(e => g86Row(e, adm)).join('') }).join('');
+};
+/* ---------- send to Exams & Grades / exam periods ---------- */
+async function g86ToGrades(id) {
+  const ev = calAll().find(x => x.id == id); if (!ev) return;
+  try { if (!G86.grBoot) G86.grBoot = await srv('api_grBoot') } catch (e) { return }
+  const B = G86.grBoot, cfg = B.cfg, subs = (B.subjects || []).slice().sort(natural), types = cfg.types || [];
+  const html = `<div class="g86f"><label>${t('Subject')}<select id="g86-s"><option value=""></option>${subs.map(x => `<option>${esc(x)}</option>`).join('')}</select></label><div class="two"><label>${t('Assessment type')}<select id="g86-ty">${types.map(x => `<option${x == 'Quiz' ? ' selected' : ''}>${esc(t(x))}</option>`).join('')}</select></label><label>${t('Term')}<select id="g86-tm">${(cfg.terms || []).map(x => `<option${x == cfg.term ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label></div><div class="two"><label>${t('Maximum mark')}<input id="g86-mx" type="number" min="1" value="${esc(cfg.defMax || 100)}"></label><label>${t('Assessment name')}<input id="g86-nm" maxlength="60" value="${esc(ev.name)}"></label></div></div>`;
+  const r = await Swal.fire({ title: t('Send to Exams & Grades'), html, showCancelButton: true, confirmButtonText: t('Save'), cancelButtonText: t('Cancel'), confirmButtonColor: '#26806F', reverseButtons: true, heightAuto: false, returnFocus: false,
+    preConfirm: () => { const v = i => (document.getElementById(i) || {}).value || '', s = v('g86-s'); if (!s) { Swal.showValidationMessage(t('Choose the subject.')); return false } const ti = (document.getElementById('g86-ty') || {}).selectedIndex; return { subject: s, type: types[ti], term: v('g86-tm'), max: v('g86-mx'), name: v('g86-nm').trim() } } });
+  if (!r.isConfirmed || !r.value) return;
+  try {
+    const R = await srv('api_calToGrades', id, r.value); await g86Refresh();
+    const skip = (R.skipped || []).slice(0, 12).map(x => esc(x.cls) + ' (' + esc(x.why) + ')').join('<br>'), warn = (R.warn || []).slice(0, 12).map(x => esc(g86Tn(x.tid)) + ' → ' + esc(x.cls)).join('<br>');
+    Swal.fire({ icon: 'success', title: t('Event sent: assessments created') + ': ' + (R.created || 0), html: (skip ? `<p><b>${t('Skipped (no teacher assigned)')}:</b><br>${skip}</p>` : '') + (warn ? `<p><b>${t('These teachers do not teach there')}:</b><br>${warn}</p>` : ''), heightAuto: false, confirmButtonColor: '#26806F' });
+  } catch (e) { console.error('g86ToGrades', e) }
+}
+async function g86ToPeriod(id) {
+  try { await srv('api_calToPeriod', id); await g86Refresh(); toast(t('Added to the exam periods')) } catch (e) { console.error('g86ToPeriod', e) }
+}
+/* ---------- a teacher's own calendar ---------- */
+function g86MineHtml() {
+  const M = G86.mine; if (!g86Own() || !M || M.off) return '';
+  const st = { private: ['Private', ''], pending: ['Waiting for approval', 'w'], approved: ['Published', 'ok'], rejected: ['Rejected', 'e'] };
+  const row = e => { const canEdit = e.status == 'private' || e.status == 'rejected'; return `<div class="g86r"><span class="grow"><b>${esc(e.name)}</b> <span class="g86tag ${st[e.status][1]}">${t(st[e.status][0])}</span><br><small class="msg">${esc(calRange(e))} · ${esc(g86TypeLb(e.type, e.tn))}${e.scope ? ' · ' + esc(e.scope) : (e.status != 'private' ? ' · ' + t('The whole school') : '')}${e.note2 ? ' · ' + esc(e.note2) : ''}</small></span><span class="btns">${canEdit ? `<button class="b" data-g86="pub" data-id="${esc(e.id)}">${t('Ask to publish')}</button><button class="b" data-g86="edm" data-id="${esc(e.id)}">${t('Edit')}</button>` : ''}<button class="b" data-g86="dlm" data-id="${esc(e.id)}">${t('Delete')}</button></span></div>` };
+  const req = e => `<div class="g86r"><span class="grow"><b>${esc(e.name)}</b> <small class="msg">${esc(e.by)} · ${esc(calRange(e))} · ${esc(e.scope || t('The whole school'))}</small></span><span class="btns"><button class="b pri" data-g86="ok" data-id="${esc(e.id)}">${t('Approve')}</button><button class="b" data-g86="no" data-id="${esc(e.id)}">${t('Reject')}</button></span></div>`;
+  return `<div class="card g86m"><h3>${ic('cal')} ${t('My calendar')}</h3><p class="msg">${t('Only you see your private events. To show one to a class, a grade or the school, ask to publish it: the administrator, or someone with the approval permission inside his scope, decides.')}</p><p><button class="b pri" data-g86="newm">+ ${t('My event')}</button></p>${M.mine.map(row).join('')}${M.pending && M.pending.length ? `<h4>${t('Requests waiting for your decision')} (${M.pending.length})</h4>${M.pending.map(req).join('')}` : ''}</div>`;
+}
+async function g86MineDialog(cur) {
+  cur = cur || {};
+  const html = `<div class="g86f"><label>${t('Event name')}<input id="cal-n" maxlength="80" value="${esc(cur.name || '')}"></label><div class="two"><label>${t('From')}<input id="cal-s" type="date" value="${esc(cur.s || '')}"></label><label>${t('To (optional)')}<input id="cal-e" type="date" value="${esc(cur.e && cur.e != cur.s ? cur.e : '')}"></label></div><div class="two"><label>${t('Type')}<select id="cal-t" class="g86ty">${g86Types(cur.type || 'other')}</select></label><label class="g86tnw"${(cur.type || 'other') == 'other' ? '' : ' hidden'}>${t('Type name')}<input id="cal-tn" maxlength="30" value="${esc(cur.tn || '')}"></label></div><label>${t('Note')}<input id="cal-o" maxlength="160" value="${esc(cur.note || '')}"></label></div>`;
+  const r = await Swal.fire({ title: t('My event'), html, showCancelButton: true, confirmButtonText: t('Save'), cancelButtonText: t('Cancel'), confirmButtonColor: '#26806F', reverseButtons: true, heightAuto: false, returnFocus: false,
+    preConfirm: () => { const v = i => (document.getElementById(i) || {}).value || '', o = { id: cur.id || '', name: v('cal-n').trim(), s: v('cal-s'), e: v('cal-e') || v('cal-s'), type: v('cal-t'), tn: v('cal-tn').trim(), note: v('cal-o').trim() }; const er = calCheck(o); if (er) { Swal.showValidationMessage(er); return false } return o } });
+  return r.isConfirmed && r.value ? r.value : null;
+}
+async function g86MineAct(k, id) {
+  const M = G86.mine, cur = (M.mine || []).find(x => x.id == id) || {};
+  try {
+    if (k == 'newm' || k == 'edm') { const o = await g86MineDialog(k == 'edm' ? cur : null); if (!o) return; G86.mine = await srv('api_calSaveMine', o); toast(t('Event saved')) }
+    else if (k == 'dlm') { if (!await UX.ask(t('Delete this event?'), '<b>' + esc(cur.name || '') + '</b>', { danger: true, yes: t('Delete') })) return; G86.mine = await srv('api_calDelMine', id); if (cur.status == 'approved') { await g86Refresh(); return } }
+    else if (k == 'pub') {
+      const r = await Swal.fire({ title: t('Ask to publish') + ': ' + (cur.name || ''), html: `<div class="g86f">${g86Multi([]).replace(t('The whole school'), t('Whole school (administrator only)'))}</div>`, showCancelButton: true, confirmButtonText: t('Ask to publish'), cancelButtonText: t('Cancel'), confirmButtonColor: '#26806F', reverseButtons: true, heightAuto: false, returnFocus: false });
+      if (!r.isConfirmed) return; const cm = document.getElementById('cal-cm'), sc = [...(cm ? cm.querySelectorAll('.cm1:checked') : [])].map(i => i.value);
+      G86.mine = await srv('api_calPublish', id, sc.includes('') ? [] : sc); const me = G86.mine.mine.find(x => x.id == id); toast(t(me && me.status == 'approved' ? 'Event published' : 'Request sent')); if (me && me.status == 'approved') { await g86Refresh(); return }
+    }
+    else if (k == 'ok' || k == 'no') {
+      let note = ''; if (k == 'no') { const r = await Swal.fire({ title: t('Reject'), input: 'text', inputPlaceholder: t('Note (optional)'), showCancelButton: true, confirmButtonText: t('Reject'), cancelButtonText: t('Cancel'), heightAuto: false, returnFocus: false }); if (!r.isConfirmed) return; note = r.value || '' }
+      G86.mine = await srv('api_calDecide', id, k == 'ok' ? 'approve' : 'reject', note); if (k == 'ok') { await g86Refresh(); return }
+    }
+  } catch (e) { console.error('g86Mine', e) }
+  render();
+}
+/* the tab: events + my calendar */
+const _g86rcal = rCal;
+rCal = function () {
+  let h = _g86rcal.apply(this, arguments); const adm = calAdmin();
+  if ((CAL.per || 'month') == 'month') h = h.replace(/<div class="cl">[\s\S]*?<\/div>(<input type="file")/, (m, a) => '<div class="cl">' + (function () { const L = g46In(calVisible()); return L.length ? g46Rows(L, adm) : `<p class="msg">${t('No events this month.')}</p>` })() + '</div>' + a);
+  if (g86Own() && !G86.mine && !G86.load) { G86.load = true; srv('api_calMine').then(d => { G86.mine = d }).catch(() => { G86.mine = { off: 1, mine: [] } }).finally(() => { G86.load = false; if (TAB == 'cal') render() }) }
+  return h + g86MineHtml();
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g86]'); if (!b || TAB != 'cal') return; const k = b.dataset.g86, id = b.dataset.id;
+  if (k == 'tog') return g86ToGrades(id); if (k == 'top') return g86ToPeriod(id); g86MineAct(k, id);
+});
+document.addEventListener('change', e => {
+  const s = e.target; if (!s || !s.classList || !s.classList.contains('g86ty')) return; const root = s.closest('.swal2-popup') || document;
+  root.querySelectorAll('.g86tnw').forEach(x => { x.hidden = s.value != 'other' }); const tw = root.querySelector('#cal-tw'); if (tw) tw.hidden = s.value != 'exam';
+});
+document.addEventListener('input', e => {
+  const q = e.target; if (!q || !q.dataset || !q.dataset.g86q) return; const v = q.value.trim().toLowerCase();
+  q.parentNode.querySelectorAll('label[data-n]').forEach(l => { l.hidden = !!v && !l.dataset.n.includes(v) });
+});
+</script>
+
+<style id="g87css">.g87f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.g87v{border:1px solid var(--ln);border-radius:12px;padding:8px;max-height:150px;overflow:auto}.g87v label{display:inline-flex;gap:5px;align-items:center;margin:2px 10px 2px 0;white-space:nowrap}</style>
+<script>
+/* ---------- G87: substitute rules - ready-made rules (note 32) and a rule builder (note 31) ---------- */
+Object.assign(AR, {
+  'Teaches that day (already in school)': 'عنده حصص في ذلك اليوم (موجود بالمدرسة)', 'Most free periods that day': 'أكثر فترات فراغ في ذلك اليوم', 'Fewest lessons a week': 'الأقل حصصاً في الأسبوع', 'Was not given a substitute lesson the day before': 'لم يُكلَّف ببديل أمس',
+  'Add your own rule': 'أضف قاعدة خاصة بك', 'Prefer a teacher whose': 'يُفضَّل المدرس الذي', 'Department is': 'قسمه', 'Language is': 'لغته', 'Teaches the subject': 'يدرّس المادة', 'Teaches in the stage': 'يدرّس في المرحلة', 'Teaches the class': 'يدرّس الفصل', 'Role is': 'دوره',
+  'Rule name': 'اسم القاعدة', 'Choose at least one value.': 'اختر قيمة واحدة على الأقل.', 'Add the rule': 'أضف القاعدة', 'Your own rules': 'قواعدك الخاصة', 'Rule added: it is at the end of the list; move it up with the arrows, then save the order.': 'أُضيفت القاعدة في آخر القائمة؛ حرّكها بالأسهم ثم احفظ الترتيب.',
+  'Delete this rule?': 'حذف هذه القاعدة؟', 'Teacher': 'مدرس', 'Head of department': 'رئيس قسم', 'Coordinator': 'منسق'
+});
+[['atschool', 'Teaches that day (already in school)'], ['dayfree', 'Most free periods that day'], ['hours', 'Fewest lessons a week'], ['rested', 'Was not given a substitute lesson the day before']].forEach(x => { if (!ABX_CRIT.some(y => y[0] == x[0])) ABX_CRIT.push(x) });
+const G87 = { f: 'dept', name: '', vals: [], err: '' };
+const g87Fields = [['dept', 'Department is'], ['lang', 'Language is'], ['subject', 'Teaches the subject'], ['stage', 'Teaches in the stage'], ['class', 'Teaches the class'], ['role', 'Role is']];
+function g87Opts(f) {
+  const u = a => [...new Set(a.filter(Boolean))].sort(natural);
+  if (f == 'dept') return u(S.tch.map(r => r[5])); if (f == 'lang') return u(S.tch.map(r => r[4])); if (f == 'subject') return u(S.subj.map(r => r[0]));
+  if (f == 'stage') return u(stages()); if (f == 'class') return I.classes.slice(); return ['teacher', 'hod', 'coordinator'];
+}
+const g87Lb = (f, v) => f == 'role' ? t({ teacher: 'Teacher', hod: 'Head of department', coordinator: 'Coordinator' }[v] || v) : v;
+function g87Sync() { for (let i = ABX_CRIT.length - 1; i >= 0; i--) if (/^c_/.test(ABX_CRIT[i][0])) ABX_CRIT.splice(i, 1); ((S.set.subPrio || {}).custom || []).forEach(c => ABX_CRIT.push([c.id, c.name])) }
+function g87Card() {
+  const cu = (S.set.subPrio || {}).custom || [], o = g87Opts(G87.f);
+  return `<div class="card abx" id="g87c"><h3>${t('Add your own rule')}</h3><div class="g87f"><span>${t('Prefer a teacher whose')}</span><select data-g87="f">${g87Fields.map(([k, l]) => `<option value="${k}"${G87.f == k ? ' selected' : ''}>${t(l)}</option>`).join('')}</select><input data-g87="name" maxlength="40" placeholder="${esc(t('Rule name'))}" value="${esc(G87.name)}"></div>
+<div class="g87v">${o.length ? o.map(v => `<label><input type="checkbox" data-g87="v" value="${esc(v)}"${G87.vals.includes(v) ? ' checked' : ''}> ${esc(g87Lb(G87.f, v))}</label>`).join('') : '<span class="msg">—</span>'}</div>
+${G87.err ? `<p class="msg" style="color:#c0392b">${esc(G87.err)}</p>` : ''}<p><button class="b pri" data-g87="add">${ic('plus')} ${t('Add the rule')}</button></p>
+${cu.length ? `<h4>${t('Your own rules')}</h4>${cu.map(c => `<div class="it"><div class="hd"><span><b>${esc(c.name)}</b> <small class="msg">${esc(t(g87Fields.find(x => x[0] == c.field)[1]))}: ${esc(c.values.map(v => g87Lb(c.field, v)).join('، '))}</small></span><button class="b dng" data-g87="del" data-id="${esc(c.id)}">×</button></div></div>`).join('')}` : ''}</div>`;
+}
+const _sSubs87 = sSubs;
+sSubs = function () { g87Sync(); return _sSubs87.apply(this, arguments) + g87Card() };
+const g87Repaint = () => { const c = document.getElementById('g87c'); if (c) c.outerHTML = g87Card() };
+const g87Save = async (custom, order) => { const sp = S.set.subPrio || {}; S = await srv('api_saveSubPrio', { order, max: sp.max !== false, custom }); ABS_ORD = null; index(); render() };
+document.addEventListener('input', e => { const s = e.target; if (s && s.dataset && s.dataset.g87 == 'name') G87.name = s.value });
+document.addEventListener('change', e => {
+  const s = e.target; if (!s || !s.dataset || !s.dataset.g87) return;
+  if (s.dataset.g87 == 'f') { G87.f = s.value; G87.vals = []; g87Repaint() }
+  else if (s.dataset.g87 == 'v') G87.vals = [...document.querySelectorAll('[data-g87=v]')].filter(x => x.checked).map(x => x.value);
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('button[data-g87]'); if (!b) return; const k = b.dataset.g87, sp = S.set.subPrio || {}, cu = (sp.custom || []).slice(), ord = (sp.order || []).slice();
+  try {
+    if (k == 'add') {
+      G87.err = ''; if (!G87.name.trim()) G87.err = t('Rule name'); else if (!G87.vals.length) G87.err = t('Choose at least one value.');
+      if (G87.err) return g87Repaint();
+      cu.push({ name: G87.name.trim(), field: G87.f, values: G87.vals.slice() }); const before = new Set((sp.custom || []).map(c => c.id));
+      await g87Save(cu, ord); const nw = ((S.set.subPrio || {}).custom || []).find(c => !before.has(c.id)); G87.name = ''; G87.vals = [];
+      if (nw) { await g87Save((S.set.subPrio || {}).custom, ((S.set.subPrio || {}).order || []).concat([nw.id])) } toast(t('Rule added: it is at the end of the list; move it up with the arrows, then save the order.'))
+    } else if (k == 'del') {
+      if (!await UX.ask(t('Delete this rule?'), '', { danger: true, yes: t('Delete') })) return; const id = b.dataset.id;
+      await g87Save(cu.filter(c => c.id != id), ord.filter(x => x != id))
+    }
+  } catch (x) { console.error('g87', x) }
+});
+</script>
+
+<style id="g88css">
+.g88av{font-size:12px;margin:2px 0 6px;padding:6px 8px;border:1px solid var(--ln);border-radius:10px;display:grid;gap:3px}
+.g88av .ok{color:#1b7a3a}.g88av .no{color:#b3261e;font-weight:600}.g88av .wn{color:#9a6700}
+.g88pb .gp{border:1px solid var(--ln);border-radius:12px;padding:10px;margin:10px 0}.g88pb .gp table{width:100%}
+.g88pb .gp td{padding:3px}.g88pb input[type=text],.g88pb input[type=number],.g88pb select{max-width:100%}
+.g88sp{margin:6px 0;border:1px solid var(--ln);border-radius:10px;padding:6px 10px}.g88sp label{display:inline-flex;gap:5px;align-items:center;margin:2px 12px 2px 0;white-space:nowrap}
+.g88tp{display:none;gap:4px;margin-top:3px}td.g88o .g88tp{display:flex}.g88ck{padding:0 6px;min-width:0}
+.g88st td,.g88st th{padding:5px 8px}.g88st .off{opacity:.55}
+.g88io td{padding:5px 8px}
+</style>
+<script>
+/* ---------- G88: parallel & block subjects (14, 15), stages page (12), teacher availability in the lesson drawer (16, 17),
+   student view options (63), time pickers (22), data sets (33) ---------- */
+Object.assign(AR, {
+  'Parallel & blocks': 'متوازية وبلوكات', 'Parallel: one class split into groups (French / German) taught at the same time. Block: groups from several classes taught at the same time.': 'متوازية: فصل واحد ينقسم إلى مجموعات (فرنسي / ألماني) في نفس الحصة. بلوك: مجموعات من عدة فصول في نفس الحصة.',
+  'Parallel': 'متوازية', 'Block': 'بلوك', 'Name': 'الاسم', 'Kind': 'النوع', 'Lessons a week': 'حصص أسبوعياً', 'Class': 'الفصل', 'Subject': 'المادة', 'Group': 'المجموعة', 'Teacher (optional)': 'المدرس (اختياري)', 'automatic': 'تلقائي',
+  'Add a member': 'أضف عضواً', 'Add a group': 'أضف مجموعة', 'Delete this group?': 'حذف هذه المجموعة؟', 'Save parallel & blocks': 'احفظ المتوازية والبلوكات', 'Saved': 'تم الحفظ',
+  'Auto schedule places every member at the same time, each with its own teacher. A teacher is never used twice at the same time.': 'التوزيع التلقائي يضع كل الأعضاء في نفس الوقت، لكل واحد مدرسه. ولا يُستخدم المدرس مرتين في نفس الوقت.',
+  'Add at least two members with a class and a subject.': 'أضف عضوين على الأقل لكل منهما فصل ومادة.', 'No groups yet': 'لا توجد مجموعات بعد',
+  'Stages': 'المراحل', 'A stage is one time-slot schedule. Here you see its classes and periods, can generate its timetable, or switch it off so Auto schedule skips it.': 'المرحلة هي جدول زمني واحد. هنا ترى فصولها وحصصها، وتولّد جدولها، أو تعطّلها فيتجاوزها التوزيع التلقائي.',
+  'Stage': 'المرحلة', 'Classes': 'الفصول', 'Periods a day': 'حصص اليوم', 'Included in Auto schedule': 'ضمن التوزيع التلقائي', 'Generate timetable': 'ولّد الجدول', 'Time slots': 'الفترات الزمنية', 'Stage switched off': 'تم تعطيل المرحلة', 'Stage switched on': 'تم تفعيل المرحلة',
+  'Today': 'اليوم', 'This week': 'هذا الأسبوع', 'free at this time': 'متاح في هذا الوقت', 'busy with': 'مشغول مع', 'unavailable at this time': 'غير متاح في هذا الوقت', 'daily limit reached': 'وصل حد اليوم', 'weekly limit reached': 'وصل حد الأسبوع', 'busy': 'مشغول', 'unavailable': 'غير متاح', 'at limit': 'وصل الحد',
+  'What shows in this report': 'ما يظهر في هذا التقرير', 'Time': 'الوقت',
+  'Data sets': 'مجموعات البيانات', 'Empty template': 'قالب فارغ', 'Export': 'تصدير', 'Upload': 'رفع', 'Each set below: download an empty template, export what you have, or upload a file (replaces that set after you confirm). Students, grades and exams have their own pages.': 'لكل مجموعة: نزّل قالباً فارغاً، أو صدّر ما عندك، أو ارفع ملفاً (يستبدل المجموعة بعد التأكيد). الطلاب والدرجات والامتحانات لها صفحاتها.',
+  'rows': 'صفوف', 'Replace this set with the file?': 'استبدال هذه المجموعة بالملف؟', 'The file has no data rows.': 'الملف لا يحتوي صفوفاً.', 'Uploaded': 'تم الرفع', 'Set': 'المجموعة'
+});
+
+/* ===== 14 / 15: parallel & block groups, a tab of Settings > Subjects ===== */
+const G88 = { pb: null, rev: 0 };
+const g88Pb = () => G88.pb || (G88.pb = JSON.parse(JSON.stringify((S.set && S.set.subjPar) || [])).map(g => { g.c = g.kind == 'block' ? '' : ((g.members[0] || {}).c || ''); return g }));
+const g88NewMem = () => ({ c: '', s: '', g: '', t: '' });
+function g88PbHtml() {
+  const P = g88Pb(), cls = Object.keys(I.cs).sort(natural).map(x => [x, x]), subs = S.subj.map(r => [r[0], r[0]]).sort((a, b) => natural(a[0], b[0])), ts = teacherOpts();
+  const mrow = (g, gi, m, mi) => `<tr>${g.kind == 'block' ? `<td><select data-g88p="c|${gi}|${mi}"><option value=""></option>${opts(cls, m.c)}</select></td>` : ''}
+<td><select data-g88p="s|${gi}|${mi}"><option value=""></option>${opts(subs, m.s)}</select></td>
+<td><input type="text" data-g88p="g|${gi}|${mi}" value="${esc(m.g)}" placeholder="${t('e.g. French A')}" style="width:130px"></td>
+<td><select data-g88p="t|${gi}|${mi}"><option value="">${t('automatic')}</option>${opts(ts, m.t)}</select></td>
+<td><button class="b dng" type="button" data-g88a="delm|${gi}|${mi}">${ic('trash')}</button></td></tr>`;
+  const card = (g, gi) => `<div class="gp"><div class="row"><label>${t('Name')} <input type="text" data-g88p="name|${gi}" value="${esc(g.name)}" style="width:170px"></label>
+<label>${t('Kind')} <select data-g88p="kind|${gi}"><option value="parallel"${g.kind != 'block' ? ' selected' : ''}>${t('Parallel')}</option><option value="block"${g.kind == 'block' ? ' selected' : ''}>${t('Block')}</option></select></label>
+<label>${t('Lessons a week')} <input type="number" min="1" max="10" data-g88p="n|${gi}" value="${+g.n || 1}" style="width:70px"></label>
+${g.kind != 'block' ? `<label>${t('Class')} <select data-g88p="gc|${gi}"><option value=""></option>${opts(cls, g.c)}</select></label>` : ''}
+<button class="b dng" type="button" data-g88a="delg|${gi}" style="margin-inline-start:auto">${ic('trash')}</button></div>
+<table class="ed"><tr>${g.kind == 'block' ? `<th>${t('Class')}</th>` : ''}<th>${t('Subject')}</th><th>${t('Group')}</th><th>${t('Teacher (optional)')}</th><th></th></tr>${g.members.map((m, mi) => mrow(g, gi, m, mi)).join('')}</table>
+<button class="b" type="button" data-g88a="addm|${gi}">${ic('plus')} ${t('Add a member')}</button></div>`;
+  return `<p class="msg">${t('Parallel: one class split into groups (French / German) taught at the same time. Block: groups from several classes taught at the same time.')} ${t('Auto schedule places every member at the same time, each with its own teacher. A teacher is never used twice at the same time.')}</p>
+${P.length ? P.map(card).join('') : `<p class="msg">${t('No groups yet')}</p>`}
+<div class="bar" style="position:static;margin:10px 0 0"><button class="b" type="button" data-g88a="addg">${ic('plus')} ${t('Add a group')}</button><button class="b pri" type="button" data-g88a="saveg">${ic('check')} ${t('Save parallel & blocks')}</button></div>`;
+}
+function g88PbDraw() { const el = document.querySelector('#v .g88pb'); if (el) el.innerHTML = g88PbHtml() }
+document.addEventListener('input', e => g88PbEdit(e.target, false));
+document.addEventListener('change', e => g88PbEdit(e.target, true));
+function g88PbEdit(T, ch) {
+  const k = T.dataset && T.dataset.g88p; if (!k) return;
+  const [f, gi, mi] = k.split('|'), g = g88Pb()[+gi]; if (!g) return;
+  if (mi !== undefined && f != 'x') { const m = g.members[+mi]; if (m) m[f] = T.value; return }
+  if (f == 'name') g.name = T.value; else if (f == 'n') g.n = Math.max(1, Math.min(10, +T.value || 1)); else if (f == 'gc') g.c = T.value;
+  else if (f == 'kind' && ch) { g.kind = T.value; g88PbDraw() }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-g88a]'); if (!b) return;
+  const [a, gi, mi] = b.dataset.g88a.split('|'), P = g88Pb();
+  if (a == 'addg') { P.push({ id: '', name: '', kind: 'parallel', n: 1, c: '', members: [g88NewMem(), g88NewMem()] }); return g88PbDraw() }
+  if (a == 'delg') { if (!(await exAsk2(t('Delete this group?')))) return; P.splice(+gi, 1); return g88PbDraw() }
+  if (a == 'addm') { P[+gi].members.push(g88NewMem()); return g88PbDraw() }
+  if (a == 'delm') { P[+gi].members.splice(+mi, 1); return g88PbDraw() }
+  if (a == 'saveg') {
+    const out = [];
+    for (const g of P) {
+      const mem = g.members.map(m => ({ c: g.kind == 'block' ? m.c : g.c, s: m.s, g: m.g, t: m.t })).filter(m => m.c && m.s);
+      if (!mem.length && !g.members.some(m => m.s)) continue;
+      if (mem.length < 2) return toast(t('Add at least two members with a class and a subject.'), 1);
+      out.push({ id: g.id, name: g.name, kind: g.kind, n: g.n, members: mem });
+    }
+    S = await srv('api_saveSettingsX', 'subjPar', out); index(); G88.pb = null; G88.rev++; toast(t('Saved')); render();
+  }
+});
+const exAsk2 = async m => { try { if (typeof Swal != 'undefined') return (await Swal.fire({ text: m, showCancelButton: true, confirmButtonText: 'OK' })).isConfirmed } catch (e) { } return window.confirm(m) };
+
+/* the Subjects page: tabs (this replaces g84SubTabs of G84 and adds one tab) */
+g84SubTabs = function () {
+  if (TAB != 'st' || SUB != 'subjects') return;
+  const c = document.querySelector('#v .scont'); if (!c) return;
+  const main = c.querySelector(':scope > .card:not(.g64):not(.g84req):not(.g88pb)'), kind = c.querySelector(':scope > .card.g64');
+  if (!main) return;
+  let bar = c.querySelector(':scope > .g84tabs'), mx = c.querySelector(':scope > .g84req'), pb = c.querySelector(':scope > .g88pb');
+  const adm = S.role == 'admin', tabs = [['list', 'Subjects list'], ['req', 'Weekly requirements']].concat(kind ? [['kind', 'Kinds (optional / required)']] : []).concat(adm ? [['pb', 'Parallel & blocks']] : []);
+  if (!bar) { c.insertAdjacentHTML('afterbegin', '<div class="g84tabs"></div>'); bar = c.querySelector('.g84tabs') }
+  if (!mx) { main.insertAdjacentHTML('afterend', '<div class="card g84req"></div>'); mx = c.querySelector('.g84req') }
+  if (!pb && adm) { mx.insertAdjacentHTML('afterend', '<div class="card g88pb"></div>'); pb = c.querySelector('.g88pb') }
+  if (!tabs.some(x => x[0] == G84S.sub)) G84S.sub = 'list';
+  const html = tabs.map(([k, l]) => `<button type="button" data-g84st="${k}" class="${G84S.sub == k ? 'on' : ''}">${t(l)}</button>`).join('');
+  if (bar.innerHTML != html) bar.innerHTML = html;
+  main.style.display = G84S.sub == 'list' ? '' : 'none'; if (kind) kind.style.display = G84S.sub == 'kind' ? '' : 'none';
+  mx.style.display = G84S.sub == 'req' ? '' : 'none';
+  if (G84S.sub == 'req' && !mx.dataset.on) { mx.innerHTML = g84Matrix(); mx.dataset.on = '1' }
+  if (G84S.sub != 'req') delete mx.dataset.on;
+  if (pb) { pb.style.display = G84S.sub == 'pb' ? '' : 'none'; if (G84S.sub == 'pb' && pb.dataset.rev != String(G88.rev) + (G88.pb ? 'e' : 'n')) { pb.innerHTML = g88PbHtml(); pb.dataset.rev = String(G88.rev) + (G88.pb ? 'e' : 'n') } }
+};
+
+/* ===== 12: stages (a stage = a time-slot schedule) on Settings > Classes & stages ===== */
+function g88Stages() {
+  const off = (S.set && S.set.stagesOff) || [], adm = S.role == 'admin';
+  const rows = schedNames().map(n => {
+    const cl = Object.keys(I.cs).filter(c => I.cs[c] == n).sort(natural), days = I.sch[n] || {}, d0 = Object.keys(days)[0], per = d0 ? (days[d0] || []).filter(x => !x.brk).length : 0, o = off.includes(n);
+    return `<tr class="${o ? 'off' : ''}"><td><b>${esc(n)}</b></td><td>${cl.length ? esc(cl.join(', ')) : '—'}</td><td>${per}</td>
+<td>${adm ? `<input type="checkbox" data-g88so="${esc(n)}"${o ? '' : ' checked'}>` : (o ? '✗' : '✓')}</td>
+<td>${adm && cl.length ? `<button class="b" type="button" data-g88go="${esc(n)}">${ic('clock')} ${t('Generate timetable')}</button>` : ''} <button class="b" type="button" data-g88go="slots|${esc(n)}">${t('Time slots')}</button></td></tr>`;
+  }).join('');
+  return `<div class="card g88st"><h3>${t('Stages')}</h3><p class="msg">${t('A stage is one time-slot schedule. Here you see its classes and periods, can generate its timetable, or switch it off so Auto schedule skips it.')}</p>
+<div class="sc"><table class="ed"><tr><th>${t('Stage')}</th><th>${t('Classes')}</th><th>${t('Periods a day')}</th><th>${t('Included in Auto schedule')}</th><th></th></tr>${rows}</table></div></div>`;
+}
+const g88sCl0 = sClasses;
+sClasses = function () { return g88Stages() + g88sCl0() };
+const g88auCl0 = auClasses;
+auClasses = function () { const off = (S.set && S.set.stagesOff) || []; return S.cls.filter(r => !off.includes(r[1])).map(r => r[0]).sort(auNat) };
+document.addEventListener('change', async e => {
+  const c = e.target.closest && e.target.closest('[data-g88so]'); if (!c) return;
+  const n = c.dataset.g88so, off = ((S.set && S.set.stagesOff) || []).filter(x => x != n); if (!c.checked) off.push(n);
+  S = await srv('api_saveSettingsX', 'stagesOff', off); index(); AU.sel = null; AU.plan = null; toast(t(c.checked ? 'Stage switched on' : 'Stage switched off')); render();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-g88go]'); if (!b) return; const v = b.dataset.g88go;
+  if (v.startsWith('slots|')) { SUB = 'slots'; try { G36.sc = v.slice(6) } catch (x) { } return render() }
+  AU.sel = new Set(Object.keys(I.cs).filter(c => I.cs[c] == v)); AU.plan = null; TAB = 'st'; SUB = 'auto'; render();
+});
+
+/* ===== 16 / 17: teacher limits and availability when a lesson is changed ===== */
+function g88TStat(id, c, d, p, e) {
+  const lim = qaLimits(id), sl = slotOf(c, d, p), mine = x => x.c == c && x.p == p;
+  const dayN = (I.byT[id + '|' + d] || []).filter(x => !mine(x)).length + 1, wk = (I.days || []).reduce((n, dd) => n + (I.byT[id + '|' + dd] || []).filter(x => !mine(x)).length, 0) + 1;
+  const busy = busyAt(id, c, d, p), blk = !!sl && S.blocked.some(b => b[0] == id && +b[1] == d && toMin(b[2]) < sl.e && toMin(b[3]) > sl.s);
+  return { lim, dayN, wk, busy, blk, atD: lim.md > 0 && dayN > lim.md, atW: lim.mw > 0 && wk > lim.mw };
+}
+function g88Avail() {
+  if (!DR) return; const c = DR.c, d = DR.d, p = DR.p;
+  document.querySelectorAll('#dr .ent').forEach(el => {
+    const e = DR.es[+el.dataset.i]; if (!e) return;
+    const sel = el.querySelector('select[data-f=addt]');
+    if (sel) [...sel.options].forEach(o => { if (!o.value) return; const s = g88TStat(o.value, c, d, p, e), tag = s.blk ? t('unavailable') : s.busy.length ? t('busy') : (s.atD || s.atW) ? t('at limit') : ''; if (tag) o.textContent = o.textContent + ' — ' + tag });
+    if (!e.t.length) return;
+    const lines = e.t.map(id => {
+      const s = g88TStat(id, c, d, p, e), st = s.blk ? `<span class="no">${t('unavailable at this time')}</span>` : s.busy.length ? `<span class="no">${t('busy with')} ${esc(s.busy.join(', '))}</span>` : `<span class="ok">${t('free at this time')}</span>`;
+      const lm = (s.atD ? `<span class="wn">${t('daily limit reached')}</span> ` : '') + (s.atW ? `<span class="wn">${t('weekly limit reached')}</span>` : '');
+      return `<div><b>${esc(short(tname(id)))}</b>: ${t('Today')} ${s.dayN}${s.lim.md ? '/' + s.lim.md : ''} · ${t('This week')} ${s.wk}${s.lim.mw ? '/' + s.lim.mw : ''} · ${st} ${lm}</div>`;
+    }).join('');
+    const old = el.querySelector('.g88av'); if (old) old.remove();
+    const rows = el.querySelectorAll('.row'); (rows[1] || rows[0]).insertAdjacentHTML('afterend', `<div class="g88av">${lines}</div>`);
+  });
+}
+const g88Drw0 = drawDr;
+drawDr = function () { g88Drw0(); try { g88Avail() } catch (e) { } };
+
+/* ===== 63: its own view options for the student window ===== */
+const G88S = { opt: (() => { try { return JSON.parse(localStorage.getItem('g88stu')) || {} } catch (e) { return {} } })() };
+const g88StuO = () => Object.assign({ items: 1, sections: 1, skills: 1, bloom: 1, notes: 1, avg: 1, comment: 1 }, G88S.opt);
+function g88StuPanel() {
+  const O = g88StuO();
+  return `<details class="g88sp"><summary>${t('What shows in this report')}</summary>${G61_OPT.map(([k, l]) => `<label><input type="checkbox" data-g88so2="${k}"${O[k] ? ' checked' : ''}> ${t(l)}</label>`).join('')}</details>`;
+}
+function g88StuDraw(o) {
+  const x = o._g88; if (!x) return; const keep = GR.rep.opt; GR.rep.opt = g88StuO(); let h;
+  try { h = g61Sheet(x.r, x.R) } finally { GR.rep.opt = keep }
+  const mb = o.querySelector('.g61mb'), mc = o.querySelector('.g61mc'); let sp = mb.querySelector('.g88sp');
+  const open = sp && sp.open; if (sp) sp.remove(); mc.insertAdjacentHTML('beforebegin', g88StuPanel()); if (open) mb.querySelector('.g88sp').open = true;
+  mc.innerHTML = h;
+}
+g61StuFull = async function (o, id, btn) {
+  btn.disabled = true;
+  try {
+    const R = await srv('api_grStuReport', id, GR.term), r = R.reports[0];
+    if (r && r.subjects.length) { o._g88 = { r, R }; g88StuDraw(o) } else o.querySelector('.g61mc').innerHTML = `<p class="msg">${t('No marks yet for this term.')}</p>`;
+    btn.remove();
+  } catch (e) { btn.disabled = false }
+};
+document.addEventListener('change', e => {
+  const c = e.target.closest && e.target.closest('[data-g88so2]'); if (!c) return;
+  G88S.opt = Object.assign({}, G88S.opt, { [c.dataset.g88so2]: c.checked ? 1 : 0 }); try { localStorage.setItem('g88stu', JSON.stringify(G88S.opt)) } catch (x) { }
+  const o = document.getElementById('g61mo'); if (o) g88StuDraw(o);
+});
+
+/* ===== 22: time boxes become time pickers ===== */
+const g88Tm = v => { const m = String(v || '').trim().match(/^(\d{1,2})\s*[:.]\s*(\d{1,2})/); if (!m) return ''; const h = +m[1], n = +m[2]; return h < 24 && n < 60 ? String(h).padStart(2, '0') + ':' + String(n).padStart(2, '0') : '' };
+const g88Ed0 = edTable;
+edTable = function (n, cols, o) {
+  return g88Ed0(n, cols, o).replace(/<input (data-e="[^"]*") value="([^"]*)" placeholder="08:00">/g, (m, a, v) => `<input type="time" step="300" ${a} value="${g88Tm(v)}">`);
+};
+/* Time slots grid: the text box stays (paste from Excel, Ctrl+D...), a clock button opens two time pickers that write into it */
+const g88g36 = g36Edit;
+g36Edit = function (sc) {
+  return g88g36(sc).replace(/(<input type="text" data-g36c="[^"]*" data-g36k="[^"]*" value="([^"]*)" placeholder="08:00-08:55">)/g, (m, whole, v) => {
+    const p = String(v).split('-'), f = g88Tm(p[0]), to = g88Tm(p[1]);
+    return whole + `<button type="button" class="b g88ck" data-g88ck="1" title="${esc(t('Time'))}">🕒</button><span class="g88tp"><input type="time" step="300" data-g88t="f" value="${f}"><input type="time" step="300" data-g88t="t" value="${to}"></span>`;
+  });
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-g88ck]'); if (b) b.closest('td').classList.toggle('g88o') });
+document.addEventListener('change', e => {
+  const T = e.target; if (!T.dataset || !T.dataset.g88t) return; const td = T.closest('td'), tx = td.querySelector('input[type=text]'), f = td.querySelector('[data-g88t=f]').value, to = td.querySelector('[data-g88t=t]').value;
+  tx.value = f && to ? f + '-' + to : (!f && !to ? '' : tx.value); tx.dispatchEvent(new Event('input', { bubbles: true })); tx.dispatchEvent(new Event('change', { bubbles: true }));
+});
+
+/* ===== 33: data sets: empty template / export / upload for each timetable table ===== */
+const G88D = [['Schedules', 'Time slots'], ['Classes', 'Classes'], ['Subjects', 'Subjects'], ['Teachers', 'Teachers'], ['Assignments', 'Assignments'], ['WeeklyReq', 'Weekly requirements'], ['Blocked', 'Unavailable times'], ['Shared', 'Shared lessons'], ['Rooms', 'Rooms']];
+const G88H = { Schedules: ['Schedule', 'Day', 'Slot', 'Label', 'Start', 'End', 'Break'], Classes: ['Class', 'Schedule'], Subjects: ['Subject', 'Color', 'Icon', 'MaxPerDay', 'Together', 'Placement', 'Priority', 'Department'], Teachers: ['Teacher ID', 'Name', 'MaxDay', 'MaxWeek', 'Language', 'Department'], Assignments: ['Class', 'Subject', 'Teacher ID', 'Teacher', 'Primary', 'Active', 'Notes'], WeeklyReq: ['Grade', 'Subject', 'Weekly'], Blocked: ['Teacher ID', 'Day', 'Start', 'End', 'Note', 'Kind'], Shared: ['id', 'Teacher ID', 'Day', 'Start', 'Subject', 'Classes'], Rooms: ['Room ID', 'Name'] };
+const g88Rows = n => n == 'Subjects' ? S.subj.map(r => [r[0], r[1] || '', r[2] || '', r[3] || '', r[4] || '', r[5] || '', r[6] || '', r[7] || '']) : (SRC[n]() || []);
+const g88Csv = rows => '﻿' + rows.map(r => r.map(x => { x = x == null ? '' : String(x); return /[",\n;]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x }).join(',')).join('\r\n');
+function g88ParseCsv(tx) {
+  tx = tx.replace(/^﻿/, ''); const out = []; let row = [], cur = '', q = false;
+  const sep = (tx.split('\n')[0].match(/;/g) || []).length > (tx.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  for (let i = 0; i < tx.length; i++) {
+    const ch = tx[i];
+    if (q) { if (ch == '"') { if (tx[i + 1] == '"') { cur += '"'; i++ } else q = false } else cur += ch }
+    else if (ch == '"') q = true; else if (ch == sep) { row.push(cur); cur = '' }
+    else if (ch == '\n' || ch == '\r') { if (ch == '\r' && tx[i + 1] == '\n') i++; row.push(cur); cur = ''; if (row.some(x => x !== '')) out.push(row); row = [] }
+    else cur += ch;
+  }
+  row.push(cur); if (row.some(x => x !== '')) out.push(row); return out;
+}
+function g88DataCard() {
+  if (!S || S.role != 'admin') return '';
+  return `<div class="card g88io"><h3>${ic('up')} ${t('Data sets')}</h3><p class="msg">${t('Each set below: download an empty template, export what you have, or upload a file (replaces that set after you confirm). Students, grades and exams have their own pages.')}</p>
+<table class="ed"><tr><th>${t('Set')}</th><th>${t('rows')}</th><th></th></tr>${G88D.map(([n, l]) => `<tr><td>${t(l)}</td><td>${g88Rows(n).length}</td><td><button class="b" type="button" data-g88d="tpl|${n}">${ic('down')} ${t('Empty template')}</button> <button class="b" type="button" data-g88d="exp|${n}">${ic('down')} ${t('Export')}</button> <label class="b" style="cursor:pointer">${ic('up')} ${t('Upload')}<input type="file" accept=".csv,text/csv" data-g88up="${n}" style="display:none"></label></td></tr>`).join('')}</table></div>`;
+}
+const g88sIO0 = sIO;
+sIO = function () { return g88DataCard() + g88sIO0() };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-g88d]'); if (!b) return; const [a, n] = b.dataset.g88d.split('|');
+  dl('SOP_' + n + (a == 'tpl' ? '_template' : '') + '.csv', new Blob([g88Csv([G88H[n]].concat(a == 'tpl' ? [] : g88Rows(n)))], { type: 'text/csv;charset=utf-8' }));
+});
+document.addEventListener('change', async e => {
+  const f = e.target.closest && e.target.closest('[data-g88up]'); if (!f || !f.files[0]) return; const n = f.dataset.g88up;
+  const rows = g88ParseCsv(await f.files[0].text()).slice(1).map(r => r.slice(0, G88H[n].length)); f.value = '';
+  if (!rows.length) return toast(t('The file has no data rows.'), 1);
+  if (!(await exAsk2(t('Replace this set with the file?') + ' (' + rows.length + ' ' + t('rows') + ')'))) return;
+  let out = rows;
+  if (n == 'Subjects') out = rows.map(r => [r[0], r[1] || '', r[2] || '', r[3] || '', r[4] || '', r[5] || '', r[6] || '', r[7] || '']);
+  S = await srv('api_saveTable', n, out); ED = {}; index(); toast(t('Uploaded')); render();
+});
+
+/* ===== 34: new year also moves the students up one grade (the last grade graduates); repeaters stay ===== */
+Object.assign(AR, {
+  'Move the students up one grade (the last grade graduates)': 'نقل الطلاب إلى الصف الأعلى (آخر صف يتخرّج)', 'Students keep their records; the old class is kept in the history.': 'الطلاب يحتفظون بكل سجلاتهم، والفصل القديم يُحفظ في السجل.',
+  'Students who repeat their grade': 'طلاب يعيدون السنة', 'Tick the students who stay in their class (any grade, the last one too).': 'علّم الطلاب الذين يبقون في فصلهم (أي صف، وآخر صف أيضاً).',
+  'Search name or class': 'ابحث بالاسم أو الفصل', 'Repeats': 'يعيد', 'students will repeat': 'طالب سيعيد السنة', 'Student': 'الطالب', 'All classes': 'كل الفصول',
+  'Students move up': 'ترقية الطلاب', 'students': 'طالب', 'The students were already moved for this year.': 'تم نقل الطلاب لهذه السنة من قبل.', 'These students will also move up one grade (repeaters stay):': 'وسيُنقل الطلاب أيضاً إلى الصف الأعلى (المعيدون يبقون):',
+  'Unknown class names (not moved)': 'فصول غير معروفة (لن تُنقل)'
+});
+G58.promote = true; G58.stay = new Set();
+const g88g58 = g58Card;
+g58Card = function () {
+  let h = g88g58(); if (!h) return h;
+  const P = G58.prev, C = P && P.counts;
+  const opt = `<div class="g58o"><label><input type="checkbox" data-g88pm="1"${G58.promote ? ' checked' : ''}> ${t('Move the students up one grade (the last grade graduates)')}</label></div><p class="msg">${t('Students keep their records; the old class is kept in the history.')}</p>`;
+  h = h.replace('<div class="row"><button class="b" data-g58a="prev">', opt + '<div class="row"><button class="b" data-g58a="prev">');
+  if (P && G58.promote && C && C.promote !== undefined) {
+    const plan = (C.plan || []).map(([k, n]) => `<tr><td>${esc(k)}</td><td class="n">${n}</td></tr>`).join('');
+    const rows = (C.students || []).slice().sort((a, b) => natural(a[2], b[2]) || natural(a[1], b[1])).map(([id, nm, cl]) => `<tr data-g88q="${esc((nm + ' ' + cl).toLowerCase())}"><td><input type="checkbox" data-g88stay="${esc(id)}"${G58.stay.has(id) ? ' checked' : ''}></td><td>${esc(nm)}</td><td>${esc(cl)}</td></tr>`).join('');
+    const box = C.promoDone ? `<div class="g58w">${t('The students were already moved for this year.')}</div>` : `<h4>${t('Students move up')} (${C.promote} ${t('students')})</h4>
+<table class="g58t">${plan}</table>${C.unknown && C.unknown.length ? `<p class="msg">${t('Unknown class names (not moved)')}: ${esc(C.unknown.slice(0, 10).join(', '))}</p>` : ''}
+<h4>${t('Students who repeat their grade')}</h4><p class="msg">${t('Tick the students who stay in their class (any grade, the last one too).')} <b id="g88stc">${G58.stay.size}</b> ${t('students will repeat')}</p>
+<div class="row"><input type="text" data-g88sq placeholder="${esc(t('Search name or class'))}" style="min-width:220px"></div>
+<div class="sc" style="max-height:320px"><table class="ed"><tr><th>${t('Repeats')}</th><th>${t('Student')}</th><th>${t('Class')}</th></tr>${rows}</table></div>`;
+    h = h.replace('<div class="g58w">', box + '<div class="g58w">');
+  }
+  return h;
+};
+document.addEventListener('change', e => {
+  const p = e.target.closest && e.target.closest('[data-g88pm]'); if (p) { G58.promote = p.checked; G58.prev = null; return render() }
+  const c = e.target.closest && e.target.closest('[data-g88stay]'); if (!c) return;
+  c.checked ? G58.stay.add(c.dataset.g88stay) : G58.stay.delete(c.dataset.g88stay);
+  const n = document.getElementById('g88stc'); if (n) n.textContent = G58.stay.size;
+});
+document.addEventListener('input', e => {
+  const q = e.target.closest && e.target.closest('[data-g88sq]'); if (!q) return; const v = q.value.trim().toLowerCase();
+  document.querySelectorAll('tr[data-g88q]').forEach(r => { r.style.display = !v || r.dataset.g88q.includes(v) ? '' : 'none' });
+});
+g58Do = async function (apply) {
+  if (G58.busy) return; G58.busy = true;
+  try {
+    const clear = Object.assign({}, G58.clear, { promote: !!G58.promote }), o = { year: G58.year.trim(), clear, stay: [...G58.stay], apply: !!apply };
+    const r = await srv('api_rollover', o);
+    if (!apply) { G58.prev = r; render(); return }
+    S = r; index(); G58.prev = null; G58.year = ''; G58.stay = new Set();
+    if (typeof SX != 'undefined') SX.ac = null;
+    UX.done(t('New year started') + ': ' + r.rolled.year + (r.rolled.moved ? ' · ' + r.rolled.moved + ' ' + t('students') : '')); render();
+  } catch (e) { } finally { G58.busy = false }
+};
+document.addEventListener('click', async e => {
+  const a = e.target.closest && e.target.closest('[data-g58a=go]'); if (!a) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const P = G58.prev, y = P && P.year; if (!y) return;
+  const mv = G58.promote && P.counts && P.counts.promote && !P.counts.promoDone ? '<br>' + esc(t('These students will also move up one grade (repeaters stay):')) + ' <b>' + (P.counts.promote - G58.stay.size) + '</b>' : '';
+  const ok = await UX.ask(t('Start the new year?'), '<b>' + esc(P.from) + ' → ' + esc(y) + '</b><br>' + esc(t('The ticked data is cleared (an archive copy is kept). This cannot be undone from the app.')) + mv, { danger: true, yes: t('Yes, start') });
+  if (ok) g58Do(true);
+}, true);
+
+/* ===== 11: special days (a short day, Ramadan): other times for some periods, or no lesson, on chosen dates ===== */
+Object.assign(AR, {
+  'Special days': 'أيام خاصة (يوم قصير / رمضان)', 'On these dates a stage can use other times for some periods, or have no lesson in some periods. Everything else stays as the normal timetable.': 'في هذه التواريخ يمكن لمرحلة أن تستخدم أوقاتاً أخرى لبعض الحصص، أو تُلغى بعض الحصص. وباقي الجدول كما هو.',
+  'Add a special day': 'أضف يوماً خاصاً', 'Save special days': 'احفظ الأيام الخاصة', 'From': 'من', 'To': 'إلى', 'Weekdays (none = every day)': 'أيام الأسبوع (بدون اختيار = كل الأيام)', 'Stages (none = all)': 'المراحل (بدون اختيار = الكل)',
+  'Periods of the stage': 'حصص المرحلة', 'Normal time': 'الوقت العادي', 'New start': 'بداية جديدة', 'New end': 'نهاية جديدة', 'No lesson': 'بدون حصة', 'Delete this special day?': 'حذف هذا اليوم الخاص؟', 'Special day': 'يوم خاص',
+  'Choose the stage to edit its periods': 'اختر المرحلة لتعديل حصصها', 'Set the dates first.': 'حدّد التواريخ أولاً.', 'Today is a special day': 'اليوم يوم خاص', 'periods have other times or no lesson': 'حصص بأوقات أخرى أو بدون حصة',
+  'Substitute suggestions and absence lists use these times. The weekly timetable grids still show the normal times.': 'اقتراحات البديل وقوائم الغياب تستخدم هذه الأوقات. أما جداول الأسبوع فتعرض الأوقات العادية.'
+});
+const G88M = { m: null, st: {} };
+const g88Hm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const g88Modes = () => G88M.m || (G88M.m = JSON.parse(JSON.stringify((S.set && S.set.dayModes) || [])));
+function g88Slots(stage) {
+  const days = I.sch[stage] || {}, d0 = Object.keys(days).find(d => (days[d] || []).length); return d0 ? (days[d0] || []).filter(x => !x.brk) : [];
+}
+function g88DmHtml() {
+  const M = g88Modes(), names = schedNames();
+  const card = (m, mi) => {
+    const pick = m.stages && m.stages.length ? m.stages : names, cur = pick.includes(G88M.st[mi]) ? G88M.st[mi] : pick[0], sl = cur ? g88Slots(cur) : [];
+    const rows = sl.map(x => { const k = cur + '|' + x.k, o = (m.ov || {})[k] || {}; return `<tr><td>${esc(x.label || x.k)}</td><td>${g88Hm(x.s)}–${g88Hm(x.e)}</td>
+<td><input type="time" step="300" data-g88m="s|${mi}|${esc(k)}" value="${esc(o.s || '')}"${o.off ? ' disabled' : ''}></td><td><input type="time" step="300" data-g88m="e|${mi}|${esc(k)}" value="${esc(o.e || '')}"${o.off ? ' disabled' : ''}></td>
+<td><input type="checkbox" data-g88m="off|${mi}|${esc(k)}"${o.off ? ' checked' : ''}></td></tr>` }).join('');
+    return `<div class="gp"><div class="row"><label>${t('Name')} <input type="text" data-g88m="name|${mi}" value="${esc(m.name)}" style="width:170px"></label>
+<label>${t('From')} <input type="date" data-g88m="s0|${mi}" value="${esc(m.s)}"></label><label>${t('To')} <input type="date" data-g88m="e0|${mi}" value="${esc(m.e)}"></label>
+<button class="b dng" type="button" data-g88dm="del|${mi}" style="margin-inline-start:auto">${ic('trash')}</button></div>
+<div class="row"><b>${t('Weekdays (none = every day)')}</b> ${DAYS.map((d, i) => `<label style="display:inline-flex;gap:3px"><input type="checkbox" data-g88m="day|${mi}|${i}"${(m.days || []).includes(i) ? ' checked' : ''}> ${esc(t(d).slice(0, 3))}</label>`).join('')}</div>
+<div class="row"><b>${t('Stages (none = all)')}</b> ${names.map(n => `<label style="display:inline-flex;gap:3px"><input type="checkbox" data-g88m="stg|${mi}|${esc(n)}"${(m.stages || []).includes(n) ? ' checked' : ''}> ${esc(n)}</label>`).join('')}</div>
+<div class="row"><label>${t('Periods of the stage')} <select data-g88m="cur|${mi}">${opts(pick.map(n => [n, n]), cur)}</select></label></div>
+<div class="sc"><table class="ed"><tr><th></th><th>${t('Normal time')}</th><th>${t('New start')}</th><th>${t('New end')}</th><th>${t('No lesson')}</th></tr>${rows}</table></div></div>`;
+  };
+  return `<h3>${t('Special days')}</h3><p class="msg">${t('On these dates a stage can use other times for some periods, or have no lesson in some periods. Everything else stays as the normal timetable.')} ${t('Substitute suggestions and absence lists use these times. The weekly timetable grids still show the normal times.')}</p>
+${M.map(card).join('')}<div class="bar" style="position:static;margin:10px 0 0"><button class="b" type="button" data-g88dm="add">${ic('plus')} ${t('Add a special day')}</button><button class="b pri" type="button" data-g88dm="save">${ic('check')} ${t('Save special days')}</button></div>`;
+}
+const g88sSl0 = sSlots;
+sSlots = function () { const h = g88sSl0.apply(this, arguments); return S.role == 'admin' && !(typeof G36 != 'undefined' && G36.view == 'list') ? h + `<div class="card g88pb g88dm">${g88DmHtml()}</div>` : h };
+function g88DmDraw() { const el = document.querySelector('#v .g88dm'); if (el) el.innerHTML = g88DmHtml() }
+document.addEventListener('input', e => g88DmEdit(e.target));
+document.addEventListener('change', e => g88DmEdit(e.target, true));
+function g88DmEdit(T, ch) {
+  const k = T.dataset && T.dataset.g88m; if (!k) return; const [f, mi, key, ...rest] = k.split('|'), m = g88Modes()[+mi]; if (!m) return; const kk = [key].concat(rest).join('|');
+  m.ov = m.ov || {};
+  if (f == 'name') m.name = T.value; else if (f == 's0') m.s = T.value; else if (f == 'e0') m.e = T.value;
+  else if (f == 'day') { const d = +kk; m.days = (m.days || []).filter(x => x != d); if (T.checked) m.days.push(d) }
+  else if (f == 'stg') { m.stages = (m.stages || []).filter(x => x != kk); if (T.checked) m.stages.push(kk); if (ch) g88DmDraw() }
+  else if (f == 'cur') { G88M.st[mi] = T.value; g88DmDraw() }
+  else if (f == 'off') { if (T.checked) m.ov[kk] = { off: 1 }; else delete m.ov[kk]; if (ch) g88DmDraw() }
+  else if (f == 's' || f == 'e') { const o = m.ov[kk] = Object.assign({}, m.ov[kk], { [f]: T.value }); delete o.off; if (!o.s && !o.e) delete m.ov[kk] }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-g88dm]'); if (!b) return; const [a, mi] = b.dataset.g88dm.split('|'), M = g88Modes();
+  if (a == 'add') { M.push({ id: '', name: t('Special day'), s: '', e: '', days: [], stages: [], ov: {} }); return g88DmDraw() }
+  if (a == 'del') { if (!(await exAsk2(t('Delete this special day?')))) return; M.splice(+mi, 1); return g88DmDraw() }
+  if (a == 'save') {
+    if (M.some(m => !m.s)) return toast(t('Set the dates first.'), 1);
+    const out = M.map(m => { const ov = {}; Object.keys(m.ov || {}).forEach(k => { const o = m.ov[k]; if (o.off) ov[k] = { off: 1 }; else if (o.s && o.e) ov[k] = { s: o.s, e: o.e } }); return { id: m.id, name: m.name, s: m.s, e: m.e || m.s, days: m.days || [], stages: m.stages || [], ov } });
+    S = await srv('api_saveSettingsX', 'dayModes', out); index(); G88M.m = null; toast(t('Saved')); render();
+  }
+});
+/* a line on the home page when today is a special day */
+function g88Banner() {
+  const host = document.querySelector('#v .g80col'); const old = document.querySelector('#v .g88bn');
+  const M = (S && S.set && S.set.dayModes) || [], td = tdDate(), dow = new Date(td + 'T00:00').getDay();
+  const hit = M.filter(m => td >= m.s && td <= (m.e || m.s) && (!(m.days || []).length || m.days.includes(dow)));
+  if (!host || !hit.length) { if (old && !host) old.remove(); if (old && !hit.length) old.remove(); return }
+  const html = hit.map(m => `<b>${esc(m.name)}</b>: ${Object.keys(m.ov || {}).length} ${t('periods have other times or no lesson')}`).join(' · ');
+  if (old) { if (old.innerHTML != html) old.innerHTML = html; return }
+  const d = document.createElement('div'); d.className = 'g88bn card'; d.style.cssText = 'margin:0 0 10px;padding:10px 14px'; d.innerHTML = html; (document.getElementById('v') || host.parentNode).insertBefore(d, (document.getElementById('v') || host.parentNode).firstChild);
+}
+new MutationObserver(() => { clearTimeout(g88Banner.T); g88Banner.T = setTimeout(g88Banner, 120) }).observe(document.body, { childList: true, subtree: true });
 </script>
 
 <script>
