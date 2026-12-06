@@ -11519,7 +11519,7 @@ function x84FromPop() {
   x84Apply(tb);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('.xfb'); if (b) { e.preventDefault(); e.stopPropagation(); if (X84.pop && X84.pop.dataset.c == b.dataset.xfc && X84.pop.dataset.key == x84Key(b.closest('table'))) return x84Close(); return x84Open(b) }
+  const b0 = e.target.closest('.xfb'), b = b0 && b0.closest('table') && b0.closest('table').tHead ? b0 : null; if (b) { e.preventDefault(); e.stopPropagation(); if (X84.pop && X84.pop.dataset.c == b.dataset.xfc && X84.pop.dataset.key == x84Key(b.closest('table'))) return x84Close(); return x84Open(b) }
   const a = e.target.closest('[data-xfa]');
   if (a) {
     const act = a.dataset.xfa;
@@ -12246,11 +12246,11 @@ function gxCard() {
 <div class="g85f"><b>${t('Term weights')}:</b>${D.terms.map(x => `<label>${esc(x)} <input type="number" min="0" step="any" style="width:80px" placeholder="1" data-g85g="tw" data-k="${esc(x)}" value="${d.termW[x] == null ? '' : esc(d.termW[x])}"></label>`).join('')}<span class="g85up">${gxAr(HL) ? 'الفارغ = متساوي. مثال: 30 / 30 / 40' : 'Empty = equal. Example: 30 / 30 / 40'}</span></div>
 <div class="g85f"><b>${t('Parts of the subject')}:</b><select data-g85g="scope"><option value="*"${GXS.scope == '*' ? ' selected' : ''}>${gxAr(HL) ? 'كل المواد والمراحل' : 'All subjects and stages'}</option>${D.stages.map(x => `<option value="stage:${x}"${GXS.scope == 'stage:' + x ? ' selected' : ''}>${gxAr(HL) ? 'مرحلة ' : 'Stage '}${x}</option>`).join('')}${D.subjects.map(x => `<option value="subject:${esc(x)}"${GXS.scope == 'subject:' + x ? ' selected' : ''}>${gxAr(HL) ? 'مادة ' : 'Subject '}${esc(x)}</option>`).join('')}</select><span class="g85up">${gxAr(HL) ? 'المادة تتغلب على المرحلة، والمرحلة على العام. كل نوع تقييم = جزء (Quiz, Project / Homework, Exam…) ومن «أنواع التقييم» في الإعدادات.' : 'A subject rule wins over its stage, the stage over the general one. Each assessment type is a part.'}</span></div>
 <div class="sc"><table class="g85t"><thead><tr><th>${gxAr(HL) ? 'الجزء (نوع التقييم)' : 'Part (assessment type)'}</th><th>${gxAr(HL) ? 'الوزن' : 'Weight'}</th><th>%</th></tr></thead><tbody>${D.types.concat(d.addTypes || []).map(x => `<tr><td>${esc(t(x))}</td><td><input type="number" min="0" step="any" style="width:90px" data-g85g="sw" data-k="${esc(x)}" value="${sc[x] == null ? '' : esc(sc[x])}"></td><td>${tot && sc[x] ? Math.round(sc[x] / tot * 1000) / 10 + '%' : '—'}</td></tr>`).join('')}</tbody></table></div>
-<div class="g85f"><input data-g85g="newpart" placeholder="${gxAr(HL) ? 'جزء جديد، مثلًا Homework' : 'New part, e.g. Homework'}" style="width:200px"><button class="b" data-g85g="addpart">${ic('plus')} ${gxAr(HL) ? 'إضافة جزء' : 'Add a part'}</button></div>
+<p class="g85up">${gxAr(HL) ? 'لإضافة نوع تقييم جديد استخدم «أنواع التقييم» في قواعد الدرجات (Basics) — يظهر هنا تلقائياً.' : 'To add an assessment type, use “Assessment types” in Grading rules (Basics); it appears here by itself.'}</p>
 <p class="g85up">${gxAr(HL) ? 'المجموع: ' : 'Total: '}<b>${Math.round(tot * 100) / 100}</b> ${tot && tot != 100 ? (gxAr(HL) ? '(مش لازم يساوي 100، النسب بتتحسب منه)' : '(need not be 100; shares are computed from it)') : ''} ${d.termCalc == 'avg' ? '' : (gxAr(HL) ? '— الأوزان بتشتغل لما نتيجة الترم = «متوسط موزون».' : '— weights apply when the term result is a weighted average.')}</p>${skipNote}
 <div class="g85f"><b>${t('GPA')}:</b>${D.stages.map(x => `<label class="ck"><input type="checkbox" data-g85g="gst" data-k="${x}"${g.stages[x] ? ' checked' : ''}> ${x}</label>`).join('')}<label>${gxAr(HL) ? 'الإجمالي' : 'Overall'} <select data-g85g="gmode"><option value="equal"${g.mode == 'equal' ? ' selected' : ''}>${gxAr(HL) ? 'متوسط متساوي للمواد' : 'Equal average of subjects'}</option><option value="credit"${g.mode == 'credit' ? ' selected' : ''}>${gxAr(HL) ? 'بالساعات المعتمدة' : 'By credit hours'}</option></select></label></div>
 <div class="sc"><table class="g85t"><thead><tr><th>${gxAr(HL) ? 'من نسبة' : 'From %'}</th><th>${gxAr(HL) ? 'الحرف' : 'Letter'}</th><th>${gxAr(HL) ? 'نقاط GPA' : 'GPA points'}</th><th></th></tr></thead><tbody>${g.scale.map((r, i) => `<tr><td><input type="number" style="width:80px" data-g85g="sc" data-i="${i}" data-f="min" value="${esc(r.min)}"></td><td><input style="width:60px" data-g85g="sc" data-i="${i}" data-f="letter" value="${esc(r.letter)}"></td><td><input type="number" step="any" style="width:80px" data-g85g="sc" data-i="${i}" data-f="pts" value="${esc(r.pts)}"></td><td><button class="b" data-g85g="scdel" data-i="${i}" title="${t('Remove')}">✕</button></td></tr>`).join('')}</tbody></table></div>
-<div class="g85f"><b>${gxAr(HL) ? 'زيادة مواد Honors / AP (تضاف لنقاط GPA الموزون):' : 'Honors / AP bonus (added to the weighted GPA):'}</b>${D.subjects.map(x => `<label>${esc(x)} <input type="number" min="0" max="2" step="0.1" style="width:64px" placeholder="0" data-g85g="bn" data-k="${esc(x)}" value="${g.bonus && g.bonus[x] != null ? esc(g.bonus[x]) : ''}"></label>`).join('')}</div>
+<div class="sc"><table class="g85t"><thead><tr><th>${gxAr(HL) ? 'المادة' : 'Subject'}</th><th>${gxAr(HL) ? 'زيادة Honors / AP (تضاف لنقاط GPA الموزون)' : 'Honors / AP bonus (added to the weighted GPA)'}</th></tr></thead><tbody>${D.subjects.map(x => `<tr><td>${esc(x)}</td><td><input type="number" min="0" max="2" step="0.1" style="width:90px" placeholder="0" data-g85g="bn" data-k="${esc(x)}" value="${g.bonus && g.bonus[x] != null ? esc(g.bonus[x]) : ''}"></td></tr>`).join('')}</tbody></table></div>
 <div class="g85f"><button class="b" data-g85g="scadd">${ic('plus')} ${gxAr(HL) ? 'صف جديد' : 'Add a row'}</button></div>`;
   if (g.mode == 'credit') h += `<div class="g85f"><b>${gxAr(HL) ? 'الساعات المعتمدة لكل مادة' : 'Credit hours per subject'}:</b>${D.subjects.map(x => `<label>${esc(x)} <input type="number" min="0" step="any" style="width:70px" placeholder="1" data-g85g="cr" data-k="${esc(x)}" value="${g.credits[x] == null ? '' : esc(g.credits[x])}"></label>`).join('')}</div>`;
   h += `<div class="g85f"><button class="b" data-g85g="save"${GXS.busy ? ' disabled' : ''}>${ic('check')} ${gxAr(HL) ? 'حفظ نظام الدرجات' : 'Save the grading system'}</button>${GXS.ok ? `<span class="tag ok">${gxAr(HL) ? 'تم الحفظ' : 'Saved'}</span>` : ''}${GXS.err ? `<span class="tag e">${esc(GXS.err)}</span>` : ''}</div></div>`;
@@ -12865,6 +12865,47 @@ function g88Banner() {
   const d = document.createElement('div'); d.className = 'g88bn card'; d.style.cssText = 'margin:0 0 10px;padding:10px 14px'; d.innerHTML = html; (document.getElementById('v') || host.parentNode).insertBefore(d, (document.getElementById('v') || host.parentNode).firstChild);
 }
 new MutationObserver(() => { clearTimeout(g88Banner.T); g88Banner.T = setTimeout(g88Banner, 120) }).observe(document.body, { childList: true, subtree: true });
+</script>
+
+<style id="g89css">
+.g89rm td,.g89rm th{padding:5px 8px}.g89rm .bad{color:#b3261e;font-weight:600}
+</style>
+<script>
+/* ---------- G89: remove assessments created in bulk (admin, with a warning when marks exist); the old "Year & backup" tab leaves Exams > Setup (it lives in Admin) ---------- */
+Object.assign(AR, {
+  'Remove assessments created in bulk': 'حذف الاختبارات المنشأة دفعة واحدة', 'Choose the groups to remove. A group = the same name, term and type for many classes. Groups where marks were already entered are marked in red.': 'اختر المجموعات المراد حذفها. المجموعة = نفس الاسم والترم والنوع لعدة فصول. المجموعات التي أُدخلت فيها درجات بالفعل تظهر بالأحمر.',
+  'Assessments': 'التقييمات', 'With marks': 'بها درجات', 'Remove the selected': 'احذف المحدد', 'Nothing to remove': 'لا يوجد شيء للحذف', 'Loading...': 'جارٍ التحميل...',
+  'Remove %1 assessments?': 'حذف %1 تقييم؟', '%1 of them already have marks entered by teachers.': '%1 منها فيها درجات أدخلها المدرسون.',
+  'Delete the marks too?': 'حذف الدرجات أيضاً؟', 'Teachers entered marks in %1 assessments. Deleting them removes these marks for good. Choose “Keep them” to delete only the assessments without marks.': 'أدخل المدرسون درجات في %1 تقييم. حذفها يمسح هذه الدرجات نهائياً. اختر «أبقِها» لحذف التقييمات التي بلا درجات فقط.',
+  'Yes, delete marks too': 'نعم، احذف الدرجات أيضاً', 'Keep them': 'أبقِها', 'Yes, remove': 'نعم، احذف', 'Removed': 'تم الحذف', 'Kept (marks entered)': 'تُرك (بها درجات)'
+});
+const G89 = { D: null, sel: new Set(), busy: false };
+async function g89Load() { if (G89.busy) return; G89.busy = true; try { G89.D = await srv('api_grBulkGroups') } catch (e) { G89.D = { groups: [] } } G89.busy = false; g89Paint() }
+function g89Card() {
+  if (!G89.D) { setTimeout(g89Load, 0); return `<div class="card g68 g89rm" id="g89rm"><h3>${ic('trash')} ${t('Remove assessments created in bulk')}</h3><p class="msg">${t('Loading...')}</p></div>` }
+  const L = G89.D.groups;
+  return `<div class="card g68 g89rm" id="g89rm"><h3>${ic('trash')} ${t('Remove assessments created in bulk')}</h3><p class="msg">${t('Choose the groups to remove. A group = the same name, term and type for many classes. Groups where marks were already entered are marked in red.')}</p>
+${L.length ? `<div class="tw" style="max-height:340px;overflow:auto"><table class="g61t"><tr><th></th><th>${t('Name')}</th><th>${t('Term')}</th><th>${t('Type')}</th><th class="n">${t('Assessments')}</th><th class="n">${t('With marks')}</th></tr>${L.map(x => `<tr><td><input type="checkbox" data-g89c="${esc(x.key)}"${G89.sel.has(x.key) ? ' checked' : ''}></td><td>${esc(x.name)}</td><td>${esc(x.term)}</td><td>${esc(t(x.type))}</td><td class="n">${x.n}</td><td class="n${x.withMarks ? ' bad' : ''}">${x.withMarks}</td></tr>`).join('')}</table></div>
+<div class="row"><button class="b dng" type="button" data-g89a="del"${G89.sel.size ? '' : ' disabled'}>${ic('trash')} ${t('Remove the selected')}</button></div>` : `<p class="msg">${t('Nothing to remove')}</p>`}</div>`;
+}
+function g89Paint() { const c = document.getElementById('g89rm'); if (c) { const d = c.style.display; c.outerHTML = g89Card(); const n = document.getElementById('g89rm'); if (n && d) n.style.display = d } }
+const _g61s89 = g61Setup;
+g61Setup = function () { let h = _g61s89.apply(this, arguments); try { if (GR.D && GR.D.mgr && S.role == 'admin') h += g89Card() } catch (e) { } return h };
+document.addEventListener('change', e => { const c = e.target.closest && e.target.closest('[data-g89c]'); if (!c) return; if (c.checked) G89.sel.add(c.dataset.g89c); else G89.sel.delete(c.dataset.g89c); const b = document.querySelector('[data-g89a=del]'); if (b) b.disabled = !G89.sel.size });
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g89a=del]'); if (!b || !G89.D) return;
+  const pick = G89.D.groups.filter(x => G89.sel.has(x.key)), n = pick.reduce((a, x) => a + x.n, 0), wm = pick.reduce((a, x) => a + x.withMarks, 0); if (!n) return;
+  try {
+    if (!(await UX.ask(t('Remove %1 assessments?').replace('%1', n), wm ? esc(t('%1 of them already have marks entered by teachers.').replace('%1', wm)) : '', { danger: true, yes: t('Yes, remove') }))) return;
+    let force = false;
+    if (wm) force = await UX.ask(t('Delete the marks too?'), esc(t('Teachers entered marks in %1 assessments. Deleting them removes these marks for good. Choose “Keep them” to delete only the assessments without marks.').replace('%1', wm)), { danger: true, yes: t('Yes, delete marks too'), swal: { cancelButtonText: t('Keep them') } });
+    const r = await srv('api_grBulkDel', [...G89.sel], force); G89.D = { groups: r.groups }; G89.sel = new Set();
+    toast(t('Removed') + ': ' + r.removed + (r.kept ? ' · ' + t('Kept (marks entered)') + ': ' + r.kept : ''));
+    GR.D = await srv('api_grBoot'); GR.ass = null; try { G67.R = null } catch (x) { } G68.last = null; render();
+  } catch (x) { }
+});
+/* the Year & backup tab: year move and backup are in Admin only (note 49/50) */
+try { const i = G72_TABS.findIndex(x => x[0] == 'year'); if (i >= 0) G72_TABS.splice(i, 1) } catch (e) { }
 </script>
 
 <script>
