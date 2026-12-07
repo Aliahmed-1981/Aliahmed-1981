@@ -13106,6 +13106,42 @@ document.addEventListener('click', e => {
 </script>
 
 <script>
+/* G96: the teacher's menus are kept simple
+   - no "Reports" tab and no "Custom timetables" for a teacher (his own timetable is in Timetables, with Print / PDF beside Share)
+   - "My exam duties" becomes "My duties", sits in Home next to the dashboard, and appears only when something is assigned to him */
+Object.assign(AR, { 'My duties': 'مهامي', 'Print / PDF': 'طباعة / PDF', 'Duties': 'المهام' });
+{ const r = G41.find(g => g[0] == 'rep'), h = G41.find(g => g[0] == 'home');
+  if (r) r[3] = r[3].filter(x => x != 'du'); if (h && !h[3].includes('du')) h[3].push('du'); }
+const G96 = { asked: false, du: ['du', 'My duties', 'clock'] };
+{ const d = TABS.find(x => x[0] == 'du'); if (d) d[1] = 'My duties' }
+{ const _rd = rDuty; rDuty = function () { return _rd.apply(this, arguments).split(t('My exam duties')).join(t('My duties')) } }
+function g96Tabs() {
+  if (!S || !S.role || S.register) return;
+  const drop = id => { const i = TABS.findIndex(x => x[0] == id); if (i >= 0) { TABS.splice(i, 1); if (TAB == id) TAB = 'td' } };
+  if (S.role == 'teacher') { drop('rp'); drop('ct') }
+  if (S.role != 'admin') {
+    if (!DU.D && !DU.loading && !G96.asked) { G96.asked = true; duLoad() }
+    const has = !!(DU.D && ((DU.D.duties || []).length || DU.D.hod || DU.D.admin)), at = TABS.findIndex(x => x[0] == 'du');
+    if (has && at < 0 && G96.du) { TABS.splice(Math.max(TABS.findIndex(x => x[0] == 'cal') + 1, 1), 0, G96.du) }
+    if (!has && at >= 0) { TABS.splice(at, 1); if (TAB == 'du') TAB = 'td' }
+  }
+}
+const _g96r = render;
+render = function () { try { g96Tabs() } catch (e) { console.error(e) } return _g96r.apply(this, arguments) };
+const _g96tt = rTimetables;
+rTimetables = function () {
+  const h = _g96tt.apply(this, arguments);
+  if (!g47Id()) return h;
+  return h.replace('<button class="b" data-g47="open">', `<button class="b" data-g96="print">${ic('print')} ${t('Print / PDF')}</button> <button class="b" data-g47="open">`);
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g96=print]'); if (!b) return;
+  const id = g47Id(); if (!id) return;
+  printHtml(buildPrint(VIEW, [id]));
+});
+</script>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 </body></html>
