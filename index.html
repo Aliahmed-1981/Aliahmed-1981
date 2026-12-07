@@ -8155,6 +8155,15 @@ const g100T = () => S && S.role == 'teacher' && !S.register;
 }
 </script>
 
+<script>
+/* ---------- G101: pressing the button of the group you are already in goes to the FIRST page of that group (Home -> Dashboard) ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.g41b[data-g41g]'); if (!b || !window.TABS) return;
+  const g = G41.find(x => x[0] == b.dataset.g41g); if (!g) return;
+  const first = g[3].find(id => TABS.some(x => x[0] == id)); if (first) b.dataset.g41 = first;
+}, true);
+</script>
+
 <style id="g61css">
 .g61 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0}
 .g61 .row label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
