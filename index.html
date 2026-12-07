@@ -8158,7 +8158,7 @@ const g100T = () => S && S.role == 'teacher' && !S.register;
 <script>
 /* ---------- G101: pressing the button of the group you are already in goes to the FIRST page of that group (Home -> Dashboard) ---------- */
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('.g41b[data-g41g]'); if (!b || !window.TABS) return;
+  const b = e.target.closest && e.target.closest('.g41b[data-g41g]'); if (!b) return;
   const g = G41.find(x => x[0] == b.dataset.g41g); if (!g) return;
   const first = g[3].find(id => TABS.some(x => x[0] == id)); if (first) b.dataset.g41 = first;
 }, true);
@@ -12962,8 +12962,9 @@ try { const i = G72_TABS.findIndex(x => x[0] == 'year'); if (i >= 0) G72_TABS.sp
 <script>
 function g90Mark(){const g=document.querySelector('.g61');if(!g||!g.querySelector(':scope>nav.sub'))return;if(!g.classList.contains('g90'))g.classList.add('g90');const b=g.querySelector(':scope>.g72tabs');if(b&&!b.dataset.h){b.dataset.h=t('Setup sections')}}
 (function(){const r=G41.find(g=>g[0]=='rep'),h=G41.find(g=>g[0]=='home');if(r&&h){r[3]=r[3].filter(x=>x!='ab');if(!h[3].includes('ab'))h[3].push('ab')}})();
+const _g90r=render;render=function(){const r=_g90r.apply(this,arguments);setTimeout(()=>{try{g90Mark()}catch(e){}},0);return r};
 Object.assign(AR,{'Setup sections':'أقسام الإعداد'});
-(function(){let tm=0;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{try{g90Mark()}catch(x){}},80)}).observe(document.body,{childList:true,subtree:true})})();
+(function(){let tm=0;new MutationObserver(()=>{if(tm)return;tm=setTimeout(()=>{tm=0;try{g90Mark()}catch(x){}},80)}).observe(document.body,{childList:true,subtree:true})})();
 </script>
 
 <style id="g91css">
