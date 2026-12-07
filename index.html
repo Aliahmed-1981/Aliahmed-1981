@@ -13142,6 +13142,52 @@ document.addEventListener('click', e => {
 </script>
 
 <script>
+/* ---------- G97: after "Assign another teacher" the lessons with NO teacher in that class+subject follow at once (admin) ---------- */
+const _srv97 = srv;
+srv = async function (fn) {
+  const a = Array.prototype.slice.call(arguments, 1), r = await _srv97.apply(this, arguments);
+  if (fn !== 'api_assign' || !S || S.role !== 'admin' || !r) return r;
+  try {
+    const c = a[0], s = lc(a[1]), id = a[2];
+    const ch = (S.lessons || []).filter(l => l.c == c && lc(l.s) == s && !l.l && !(l.t || []).length).map(l => ({ id: l.id, t: [id] }));
+    if (!ch.length) return r;
+    const b = await _srv97.call(this, 'api_syncLessons', ch);
+    if (b && b.lessons) { S.lessons = b.lessons; r.asg = b.asg || r.asg; r.conflicts = b.conflicts || r.conflicts; toast(ch.length + ' ' + t('lessons updated')) }
+  } catch (e) { console.error(e) }
+  return r;
+};
+</script>
+
+<script>
+/* ---------- G98: one button on the Master sheet: fill every lesson that has no teacher from the Assignments (admin) ---------- */
+Object.assign(AR, { 'Fill from assignments': 'ملء من التعيينات', 'Fill the lessons without a teacher from the assignments?': 'ملء الحصص التي بلا مدرس من التعيينات؟', 'lessons filled': 'حصة اتملت', 'left (several teachers or none assigned)': 'متبقية (أكثر من مدرس أو بلا تعيين)', 'Nothing to fill': 'لا يوجد ما يُملأ' });
+function g98Plan() {
+  const m = new Map();
+  (S.asg || []).filter(r => !/^n/i.test(r[5] || '')).forEach(r => { const k = r[0] + '|' + lc(r[1]); if (!m.has(k)) m.set(k, []); m.get(k).push(r) });
+  const ch = []; let left = 0;
+  (S.lessons || []).forEach(l => {
+    if (l.l || (l.t || []).length) return;
+    const v = m.get(l.c + '|' + lc(l.s)) || [], mains = v.filter(r => /^y/i.test(r[4]));
+    const pick = v.length == 1 ? v[0] : (mains.length == 1 ? mains[0] : null);
+    if (pick) ch.push({ id: l.id, t: [pick[2]] }); else left++;
+  });
+  return { ch, left };
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g98]'); if (!b || !S || S.role !== 'admin') return;
+  const p = g98Plan();
+  if (!p.ch.length) return toast(t('Nothing to fill') + (p.left ? ' · ' + p.left + ' ' + t('left (several teachers or none assigned)') : ''));
+  if (!(await UX.ask(t('Fill the lessons without a teacher from the assignments?'), p.ch.length + ' ' + t('lessons') + (p.left ? ' · ' + p.left + ' ' + t('left (several teachers or none assigned)') : ''), { yes: t('Fill from assignments') }))) return;
+  try { S = await srv('api_syncLessons', p.ch); index(); render(); toast(p.ch.length + ' ' + t('lessons filled')) } catch (x) { }
+});
+new MutationObserver(() => {
+  if (!S || S.role !== 'admin') return;
+  const u = document.querySelector('.bmk[data-bmk=un]');
+  if (u && !document.querySelector('[data-g98]')) u.insertAdjacentHTML('afterend', `<button class="b" data-g98="1" title="${esc(t('Fill from assignments'))}">${ic('check')} ${t('Fill from assignments')}</button>`);
+}).observe(document.body, { childList: true, subtree: true });
+</script>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 </body></html>
