@@ -1054,7 +1054,7 @@ function ownerTags(pred) {
   const cs = S.conflicts.list.filter(c => !c.ign && !c.ids.length && pred(c));
   return cs.map(c => `<span class="tag ${c.sev == 'error' ? 'e' : 'w'}" data-cf="${esc(c.id)}" style="cursor:pointer">${esc(cmsg(c))}</span>`).join('');
 }
-const teachersWithLessons = () => [...new Set(S.lessons.flatMap(l => l.t))].sort((a, b) => tname(a).localeCompare(tname(b)));
+function teachersWithLessons() { return [...new Set(S.lessons.flatMap(l => l.t))].sort((a, b) => tname(a).localeCompare(tname(b))) }
 const roomsWithLessons = () => [...new Set(S.lessons.map(l => l.r).filter(Boolean))].sort(natural);
 const opts = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}"${v == cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
 
@@ -8135,6 +8135,26 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'Start year': 'ابدأ سنة', 'Start the new year?': 'بدء السنة الجديدة؟', 'The ticked data is cleared (an archive copy is kept). This cannot be undone from the app.': 'سيتم تفريغ البيانات المحددة (مع حفظ نسخة أرشيف). لا يمكن التراجع من داخل البرنامج.', 'Yes, start': 'نعم، ابدأ', 'New year started': 'بدأت السنة الجديدة'
 }).filter(([k]) => !(k in AR))));
 </script>
+<script>
+/* ---------- G100: a teacher sees only HIS OWN timetable in the Teacher view (classes he teaches stay complete); no Room view ---------- */
+const g100T = () => S && S.role == 'teacher' && !S.register;
+{ const _tw = teachersWithLessons;
+  teachersWithLessons = function () {
+    const a = _tw.apply(this, arguments);
+    if (!g100T()) return a;
+    const my = new Set(S.myTids || []), f = a.filter(x => my.has(x));
+    return f.length ? f : a.filter(x => my.has(x));
+  };
+  const _rt = rTimetables;
+  rTimetables = function () {
+    if (g100T() && VIEW == 'room') VIEW = 'class';
+    let h = _rt.apply(this, arguments);
+    if (g100T()) h = h.replace(/<button data-view="room"[^>]*>[\s\S]*?<\/button>/, '');
+    return h;
+  };
+}
+</script>
+
 <style id="g61css">
 .g61 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0}
 .g61 .row label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
@@ -13185,6 +13205,22 @@ new MutationObserver(() => {
   const u = document.querySelector('.bmk[data-bmk=un]');
   if (u && !document.querySelector('[data-g98]')) u.insertAdjacentHTML('afterend', `<button class="b" data-g98="1" title="${esc(t('Fill from assignments'))}">${ic('check')} ${t('Fill from assignments')}</button>`);
 }).observe(document.body, { childList: true, subtree: true });
+</script>
+
+<script>
+/* ---------- G99: an OLD request (its date has passed) still pending / prelim gets buttons: Reject (whoever decides) and Cancel (administrator) ---------- */
+{ const _r = abxRow;
+  abxRow = function (a, D) {
+    let h = _r.apply(this, arguments);
+    try {
+      if (a.date < D.today && (a.status == 'pending' || a.status == 'prelim')) {
+        const btn = (D.canDecide !== false ? `<button class="b dng" data-abx="no" data-id="${a.id}">${t('Reject')}</button> ` : '') + (S.role == 'admin' ? `<button class="b dng" data-abx="cancel" data-id="${a.id}">${t('Cancel the request')}</button>` : '');
+        if (btn) h = h.replace('</span></div>', btn + '</span></div>');
+      }
+    } catch (e) { console.error(e) }
+    return h;
+  };
+}
 </script>
 
 <script>
