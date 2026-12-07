@@ -13094,6 +13094,17 @@ rSettings = function () {
 };
 </script>
 
+<style id="g95css">#wb-av,#wb .who b{cursor:pointer}#wb .who b:hover{text-decoration:underline}#pfe-btn{display:none!important}</style>
+<script>
+/* G95: no floating profile button at the bottom; the photo or the name at the top opens "My profile" (where the picture is changed) */
+pfeBtn = function () { const b = document.getElementById('pfe-btn'); if (b) b.remove() };
+document.addEventListener('click', e => {
+  const x = e.target.closest && e.target.closest('#wb-av,#wb .who b'); if (!x || e.target.closest('#wb-rm')) return;
+  e.stopImmediatePropagation(); e.preventDefault(); if (typeof pfeOpen == 'function') pfeOpen();
+}, true);
+(function () { const f = () => { const w = document.querySelector('#wb-av'); if (w) w.title = t('My profile') }; new MutationObserver(f).observe(document.body, { childList: true, subtree: true }); f() })();
+</script>
+
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
