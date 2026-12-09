@@ -7526,6 +7526,7 @@ function g51Label() {
 }
 /* ---- knowledge: what each page offers (ar / en) ---- */
 const g51KB = [
+  { id: 'gradew', p: ['st', '*'], kw: 'اوزان الدرجات وزن المكونات المادة الفرعية الصف quiz امتحان grading weights', q: ['كيف أحدد أوزان الدرجات لكل مادة وصف؟', 'How do I set grading weights per subject and grade?'], a: ['<ol><li>الإعدادات ← المواد (الشجرة).</li><li>تحت المادة الفرعية، اضغط «أوزان الدرجات» جنب الصف المطلوب.</li><li>اكتب وزن كل مكوّن (امتحان الترم، Quiz …) — المجموع الأفضل ١٠٠.</li><li>حفظ الأوزان. «استخدم الإعداد العام» بيرجّع المادة للقاعدة العامة.</li></ol><p>الأوزان بتشتغل لما نتيجة الترم = «متوسط موزون» في قواعد الدرجات. ترتيب الأولوية: مادة+صف ← مادة ← مرحلة ← الكل.</p>'] },
   { id: 'subjtree', p: ['st', '*'], kw: 'مواد شجره مادة رئيسيه فرعيه نظام مصري امريكي حصص الاسبوع اجباري اختياري subjects tree main sub', q: ['إزاي أعدّ المواد والشجرة؟', 'How do I set up subjects and the tree?'],
     a: ['<ol><li>من الإعدادات ← المواد ← اضغط «إضافة مادة رئيسية» واكتب اسمها.</li><li>اضغط «إضافة مادة فرعية» تحت المادة الرئيسية، واكتب اسمها واختر لونها وأيقونتها.</li><li>اختار الأنظمة (مصري / أمريكي) والصفوف اللي بتتدرس فيها.</li><li>لكل صف: اكتب عدد الحصص أسبوعيًا، واختار إجباري أو اختياري.</li><li>اضغط «حفظ التغييرات». تغيير الاسم والحذف من الشاشات القديمة حاليًا.</li></ol>'],
 },
@@ -13375,7 +13376,9 @@ function g104Row(s, si) {
   const lines = (s.grades || []).map(g => {
     const w = s.weekly[g] === undefined ? '' : s.weekly[g], kd = s.kinds[g] || '';
     return `<div class="g104gl"><b>${g}</b><span class="g104row"><select data-g104f="kind" data-s="${si}" data-v="${g}"><option value="">${t('Compulsory (default)')}</option><option value="compulsory"${kd === 'compulsory' ? ' selected' : ''}>${t('Compulsory')}</option><option value="elective"${kd === 'elective' ? ' selected' : ''}>${t('Elective')}</option></select></span>
-      <span class="g104step"><button type="button" data-g104a="step" data-s="${si}" data-v="${g}" data-d="-1" aria-label="-">−</button><input type="number" min="0" max="30" value="${g104Esc(w)}" data-g104f="weekly" data-s="${si}" data-v="${g}"><button type="button" data-g104a="step" data-s="${si}" data-v="${g}" data-d="1" aria-label="+">+</button><small>${t('lessons / week')}</small></span></div>`;
+      <span class="g104step"><button type="button" data-g104a="step" data-s="${si}" data-v="${g}" data-d="-1" aria-label="-">−</button><input type="number" min="0" max="30" value="${g104Esc(w)}" data-g104f="weekly" data-s="${si}" data-v="${g}"><button type="button" data-g104a="step" data-s="${si}" data-v="${g}" data-d="1" aria-label="+">+</button><small>${t('lessons / week')}</small></span>
+      ${s.isNew ? '' : `<button type="button" class="g104btn" data-g105="open" data-sn="${g104Esc(s.name)}" data-v="${g}">${t('Grading weights')}</button>`}
+    </div>`;
   }).join('');
   return `<div class="g104sub" data-s="${si}">
     <div class="g104row"><input type="text" class="g104in" style="min-width:180px" data-g104f="name" data-s="${si}" value="${g104Esc(s.name)}" placeholder="${t('Sub-subject name')}"${s.isNew ? '' : ' readonly title="' + g104Esc(t('Rename in the old screen for now')) + '"'}>
@@ -13517,6 +13520,108 @@ document.addEventListener('input', e => {
   if (f === 'mname') { D.main[mi].name = el.value; return; }
   if (f === 'newmain') return;
 }, true);
+</script>
+
+<style>
+#g105bk{position:fixed;inset:0;background:rgba(10,25,40,.5);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+#g105 {background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh);width:min(640px,100%);padding:18px}
+#g105 h3{margin:0 0 4px;color:var(--navy);font-size:19px}
+#g105 .g105k{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#g105 .g105k span{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:6px 10px;font-size:13px}
+#g105 table{width:100%;border-collapse:collapse;margin:8px 0}
+#g105 th,#g105 td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:start;font-size:14px}
+#g105 input[type=number]{width:84px;padding:6px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)}
+#g105 input[type=text]{padding:6px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)}
+#g105 .g105tot{font-weight:700;padding:8px 10px;border-radius:10px;background:var(--bg);margin:6px 0}
+#g105 .g105tot.ok{background:#e4f3ef;color:#0b6b57}
+#g105 .g105tot.no{background:#fdecea;color:#a3271b}
+#g105 .g105off{color:var(--mut);font-size:12px;display:flex;gap:6px;align-items:center;margin:4px 0}
+#g105 .g105off:before{content:"";width:9px;height:9px;border-radius:50%;background:#9aa5b1;flex:none}
+#g105 .g105bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+#g105 button{border:1px solid var(--ln);background:var(--sf);color:var(--navy);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
+#g105 button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+#g105 .g105e{color:#a3271b;margin:6px 0}
+#g105 .g105w{color:#8a5a00;background:#fff6e0;border-radius:10px;padding:6px 10px;margin:6px 0;font-size:13px}
+</style>
+<script>
+const G105 = { open: false, subj: '', grade: '', D: null, d: null, busy: false, err: '', ok: false };
+const g105Key = () => 'sg:' + G105.subj + '|' + G105.grade;
+const g105Cp = o => JSON.parse(JSON.stringify(o));
+Object.assign(AR, {
+  'Grading weights': 'أوزان الدرجات', 'Close': 'إغلاق', 'Subject': 'المادة', 'Grade': 'الصف',
+  'Component': 'المكوّن', 'Weight': 'الوزن', 'Share': 'النسبة', 'Total': 'المجموع',
+  'Total is 100%': 'المجموع ١٠٠٪', 'Total is not 100% (shares are still computed from it)': 'المجموع مش ١٠٠٪ (النسب بتتحسب منه برضه)',
+  'Add component': 'إضافة مكوّن', 'New component name': 'اسم المكوّن الجديد', 'Save weights': 'حفظ الأوزان',
+  'Use the school default': 'استخدم الإعداد العام للمدرسة', 'Saved': 'تم الحفظ',
+  'Not counted in the total': 'غير محسوب في المجموع', 'Counted in total': 'محسوب في المجموع',
+  'Weights apply only when the term result is a weighted average. Change it in Grading rules.': 'الأوزان بتشتغل بس لما نتيجة الترم = «متوسط موزون». غيّرها من قواعد الدرجات.',
+  'Show in certificate': 'يظهر في الشهادة', 'Draft / Confirmed': 'مسودة / معتمد', 'Change history': 'سجل التغييرات', 'Not active yet': 'غير مفعّل',
+  'This subject and grade use the general rule until you save weights.': 'المادة والصف دول ماشيين على القاعدة العامة لحد ما تحفظ أوزان.',
+  'Loading...': 'جارٍ التحميل...'
+});
+Object.assign(AR, {
+  'A main subject needs a name.': 'المادة الرئيسية لازم لها اسم.', 'A sub-subject needs a name.': 'المادة الفرعية لازم لها اسم.',
+  'Add Main Subject': 'إضافة مادة رئيسية', 'Add sub-subject': 'إضافة مادة فرعية', 'Colour': 'اللون', 'Compulsory (default)': 'إجباري (الافتراضي)',
+  'Core': 'أساسية', 'Icon': 'الأيقونة', 'Inactive': 'غير نشطة', 'Main Subjects': 'المواد الرئيسية', 'Main subject': 'مادة رئيسية',
+  'Main subject name': 'اسم المادة الرئيسية', 'Manage main subjects and their sub-subjects, stages, and system affiliations. Parent rows own their sub-subjects.': 'إدارة المواد الرئيسية وموادها الفرعية والمراحل والنظام (مصري / أمريكي). كل مادة رئيسية تملك مواد فرعية تحتها.',
+  'No main subject': 'بدون مادة رئيسية', 'No sub-subjects yet.': 'لا توجد مواد فرعية بعد.', 'No subjects yet. Press Add Main Subject.': 'لا توجد مواد بعد. اضغط «إضافة مادة رئيسية».',
+  'Not under a main subject yet': 'غير تابعة لمادة رئيسية بعد', 'Pick a main subject for each row.': 'اختر مادة رئيسية لكل صف.', 'Reload': 'إعادة تحميل',
+  'Rename in the old screen for now': 'تغيير الاسم من الشاشة القديمة حاليا', 'Renaming and deleting stay in the old screens for now. Active only marks a subject; it does not change the timetable yet.': 'تغيير الاسم والحذف لسه من الشاشات القديمة. «نشطة» مجرد علامة ولا تغيّر الجدول حاليا.',
+  'Save Changes': 'حفظ التغييرات', 'Search subjects...': 'ابحث في المواد...', 'Stages / classes': 'المراحل / الصفوف', 'Sub-Subjects': 'المواد الفرعية',
+  'Sub-subject': 'مادة فرعية', 'Sub-subject name': 'اسم المادة الفرعية', 'Subjects Setup': 'إعداد المواد', 'System Affiliations': 'النظام (مصري / أمريكي)', 'Systems': 'الأنظمة',
+  'This subject already exists.': 'المادة دي موجودة بالفعل.', 'Tick the grades this sub-subject is taught in.': 'علّم الصفوف اللي بتتدرس فيها المادة الفرعية دي.',
+  'lessons / week': 'حصص / أسبوع', 'sub-subject': 'مادة فرعية', 'sub-subjects': 'مواد فرعية', 'This value is already in the list.': 'القيمة دي موجودة بالفعل.'
+});
+async function g105Open(subj, grade) {
+  Object.assign(G105, { open: true, subj, grade, D: null, d: null, busy: true, err: '', ok: false }); g105Paint();
+  try { G105.D = await srv('api_grGradingGet'); G105.d = g105Cp(G105.D.gx); } catch (e) { G105.err = String(e.message || e); }
+  G105.busy = false; g105Paint();
+}
+function g105Paint() {
+  let bk = document.getElementById('g105bk');
+  if (!G105.open) { if (bk) bk.remove(); return; }
+  if (!bk) { bk = document.createElement('div'); bk.id = 'g105bk'; document.body.appendChild(bk); }
+  bk.innerHTML = g105Html();
+}
+function g105Html() {
+  const D = G105.D, d = G105.d, head = `<h3>${t('Grading weights')}</h3>`;
+  if (!D) return `<div id="g105" role="dialog" aria-modal="true">${head}${G105.err ? `<p class="g105e">${esc(G105.err)}</p>` : `<p>${t('Loading...')}</p>`}<div class="g105bt"><button data-g105="close">${t('Close')}</button></div></div>`;
+  const k = g105Key(), sc = d.scheme[k] || {}, types = D.types.concat(d.addTypes || []);
+  const tot = types.reduce((a, x) => a + (Number(sc[x]) || 0), 0), skip = D.skip || [];
+  const rows = types.map(x => `<tr><td>${esc(t(x))}${skip.indexOf(x) >= 0 ? ` <small class="g105off">${t('Not counted in the total')}</small>` : ''}</td><td><input type="number" min="0" step="any" data-g105="w" data-k="${esc(x)}" value="${sc[x] == null ? '' : esc(sc[x])}"></td><td>${tot && sc[x] ? Math.round(sc[x] / tot * 1000) / 10 + '%' : '—'}</td></tr>`).join('');
+  return `<div id="g105" role="dialog" aria-modal="true">${head}
+  <div class="g105k"><span>${t('Subject')}: <b>${esc(G105.subj)}</b></span><span>${t('Grade')}: <b>${esc(G105.grade)}</b></span></div>
+  ${D.can === false ? '' : ''}${d.termCalc === 'avg' ? '' : `<div class="g105w">${t('Weights apply only when the term result is a weighted average. Change it in Grading rules.')}</div>`}
+  ${d.scheme[k] ? '' : `<p class="g105off">${t('This subject and grade use the general rule until you save weights.')}</p>`}
+  <table><thead><tr><th>${t('Component')}</th><th>${t('Weight')}</th><th>${t('Share')}</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="g105tot ${tot === 100 ? 'ok' : (tot ? 'no' : '')}">${t('Total')}: ${Math.round(tot * 100) / 100} — ${tot === 100 ? t('Total is 100%') : t('Total is not 100% (shares are still computed from it)')}</div>
+  <div><input type="text" data-g105="newn" placeholder="${esc(t('New component name'))}"> <button data-g105="add">${t('Add component')}</button></div>
+  <div class="g105off">${t('Show in certificate')} — ${t('Not active yet')}</div><div class="g105off">${t('Draft / Confirmed')} — ${t('Not active yet')}</div><div class="g105off">${t('Change history')} — ${t('Not active yet')}</div>
+  ${G105.err ? `<p class="g105e">${esc(G105.err)}</p>` : ''}${G105.ok ? `<p class="g105tot ok">${t('Saved')}</p>` : ''}
+  <div class="g105bt"><button data-g105="reset">${t('Use the school default')}</button><button data-g105="close">${t('Close')}</button><button class="pri" data-g105="save"${G105.busy ? ' disabled' : ''}>${t('Save weights')}</button></div></div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g105]'); if (!b) return;
+  const a = b.dataset.g105; if (a === 'w' || a === 'newn') return;
+  e.preventDefault(); e.stopPropagation();
+  if (a === 'open') return g105Open(b.dataset.sn, b.dataset.v);
+  if (a === 'close') { G105.open = false; return g105Paint(); }
+  if (!G105.d) return; const d = G105.d, k = g105Key(); G105.ok = false;
+  if (a === 'add') { const i = document.querySelector('[data-g105=newn]'), v = (i && i.value || '').trim(); if (!v) return; if (G105.D.types.concat(d.addTypes || []).some(x => x.toLowerCase() === v.toLowerCase())) { G105.err = t('This value is already in the list.'); return g105Paint(); } (d.addTypes = d.addTypes || []).push(v); G105.err = ''; return g105Paint(); }
+  if (a === 'reset') { delete d.scheme[k]; return g105Paint(); }
+  if (a === 'save') {
+    G105.busy = true; G105.err = ''; g105Paint();
+    try { G105.D = await srv('api_grGradingSave', d); G105.d = g105Cp(G105.D.gx); G105.ok = true; if (typeof GXS !== 'undefined') { GXS.D = null; GXS.d = null; } if (typeof RS !== 'undefined') { RS.key = ''; RS.R = null; } } catch (x) { G105.err = String(x.message || x); }
+    G105.busy = false; g105Paint();
+  }
+}, true);
+document.addEventListener('input', e => {
+  const i = e.target; if (!i || !i.dataset || i.dataset.g105 !== 'w' || !G105.d) return;
+  const k = g105Key(), sc = G105.d.scheme[k] = G105.d.scheme[k] || {};
+  if (i.value === '') delete sc[i.dataset.k]; else sc[i.dataset.k] = i.value;
+  G105.ok = false; const pos = i.dataset.k; g105Paint(); const n = document.querySelector('#g105 [data-k="' + (window.CSS && CSS.escape ? CSS.escape(pos) : pos) + '"]'); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (_) { } }
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && G105.open) { G105.open = false; g105Paint(); } });
 </script>
 
 <script>
