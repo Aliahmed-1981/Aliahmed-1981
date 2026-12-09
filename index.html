@@ -4566,7 +4566,7 @@ function acPanel(r, i) {
   }
   const tag = (c, x) => `<span class="tag ${c}" style="margin-inline-end:6px">${x}</span>`;
   return `<tr class="usp"><td colspan="9"><p class="msg" style="margin:0 0 6px"><b dir="ltr">${esc(a.u)}</b> · ${t('Last sign-in')}: ${esc(a.last || t('Never'))} · ${t('Devices signed in')}: ${a.n}</p>
-<p style="margin:0 0 8px">${a.must ? tag('w', t('Temporary password, not changed yet')) : ''}${a.locked ? tag('b', t('Locked')) : ''}${a.req ? tag('b', t('Asked for a new password') + ' · ' + esc(a.req)) : ''}</p>
+<p style="margin:0 0 8px">${a.must ? tag('w', t('Temporary password, not changed yet')) : ''}${a.locked ? tag('b', t('Locked')) : ''}${a.req ? tag('b', t('Asked for a new password') + ' · ' + esc(a.req)) : ''}${typeof g102Wa == 'function' && a.ph ? g102Wa(a.ph) : ''}</p>
 <div class="bar" style="position:static;margin:0;flex-wrap:wrap"><button class="b pri" data-usa="acrs" data-i="${i}">${t('Reset password')}</button>${a.locked ? `<button class="b" data-usa="acul" data-i="${i}">${t('Unlock')}</button>` : ''}${a.n ? `<button class="b" data-usa="acso" data-i="${i}">${t('Sign out everywhere')}</button>` : ''}<button class="b dng" data-usa="acrm" data-i="${i}">${ic('trash')} ${t('Remove account')}</button></div></td></tr>`;
 }
 function acBox() {
@@ -4658,7 +4658,7 @@ document.addEventListener('toggle', e => { const d = e.target; if (d && d.datase
 function usAcctList() {
   const rows = US.rows.map((r, i) => [r, i, acInfo(r)]).filter(x => x[2]).sort((a, b) => (b[2].req ? 1 : 0) - (a[2].req ? 1 : 0));
   if (!rows.length) return `<div class="card"><p class="msg">${t('Nobody has an account yet. Open a person and press the key button.')}</p></div>`;
-  return `<div class="card">${rows.map(([r, i, a]) => `<div class="pr"><span><b>${esc(r[1] || r[2])}</b> <small class="msg" dir="ltr">${esc(a.u)}</small><small class="msg" style="display:block">${t('Last sign-in')}: ${esc(a.last || t('Never'))} · ${t('Devices signed in')}: ${a.n}</small></span><span>${a.must ? `<span class="tag w">${t('Temporary password, not changed yet')}</span> ` : ''}${a.locked ? `<span class="tag b">${t('Locked')}</span> ` : ''}${a.req ? `<span class="tag b">${t('Asked for a new password')}</span> ` : ''}<button class="b${a.req ? ' pri' : ''}" data-usgo="${i}">${t('Open')}</button></span></div>`).join('')}</div>`;
+  return `<div class="card">${rows.map(([r, i, a]) => `<div class="pr"><span><b>${esc(r[1] || r[2])}</b> <small class="msg" dir="ltr">${esc(a.u)}</small><small class="msg" style="display:block">${t('Last sign-in')}: ${esc(a.last || t('Never'))} · ${t('Devices signed in')}: ${a.n}</small></span><span>${a.must ? `<span class="tag w">${t('Temporary password, not changed yet')}</span> ` : ''}${a.locked ? `<span class="tag b">${t('Locked')}</span> ` : ''}${a.req ? `<span class="tag b">${t('Asked for a new password')}</span> ` : ''}${typeof g102Wa == 'function' && a.ph ? g102Wa(a.ph) + ' ' : ''}<button class="b${a.req ? ' pri' : ''}" data-usgo="${i}">${t('Open')}</button></span></div>`).join('')}</div>`;
 }
 const _g13 = rUsers;
 rUsers = function () {
@@ -8135,35 +8135,6 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'Start year': 'ابدأ سنة', 'Start the new year?': 'بدء السنة الجديدة؟', 'The ticked data is cleared (an archive copy is kept). This cannot be undone from the app.': 'سيتم تفريغ البيانات المحددة (مع حفظ نسخة أرشيف). لا يمكن التراجع من داخل البرنامج.', 'Yes, start': 'نعم، ابدأ', 'New year started': 'بدأت السنة الجديدة'
 }).filter(([k]) => !(k in AR))));
 </script>
-<script>
-/* ---------- G100: a teacher sees only HIS OWN timetable in the Teacher view (classes he teaches stay complete); no Room view ---------- */
-const g100T = () => S && S.role == 'teacher' && !S.register;
-{ const _tw = teachersWithLessons;
-  teachersWithLessons = function () {
-    const a = _tw.apply(this, arguments);
-    if (!g100T()) return a;
-    const my = new Set(S.myTids || []), f = a.filter(x => my.has(x));
-    return f.length ? f : a.filter(x => my.has(x));
-  };
-  const _rt = rTimetables;
-  rTimetables = function () {
-    if (g100T() && VIEW == 'room') VIEW = 'class';
-    let h = _rt.apply(this, arguments);
-    if (g100T()) h = h.replace(/<button data-view="room"[^>]*>[\s\S]*?<\/button>/, '');
-    return h;
-  };
-}
-</script>
-
-<script>
-/* ---------- G101: pressing the button of the group you are already in goes to the FIRST page of that group (Home -> Dashboard) ---------- */
-document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('.g41b[data-g41g]'); if (!b) return;
-  const g = G41.find(x => x[0] == b.dataset.g41g); if (!g) return;
-  const first = g[3].find(id => TABS.some(x => x[0] == id)); if (first) b.dataset.g41 = first;
-}, true);
-</script>
-
 <style id="g61css">
 .g61 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0}
 .g61 .row label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
@@ -10157,7 +10128,7 @@ document.addEventListener('input', e => { const T = e.target, d = T.dataset || {
 <script>
 /* ---------- G71: (1) My profile for every signed-in person  (2) Excel-style filter + sort on every column header of every list ---------- */
 Object.assign(AR, Object.fromEntries(Object.entries({
-  'My profile': 'ملفي الشخصي', 'Name': 'الاسم', 'E-mail': 'البريد الإلكتروني', 'Phone': 'الهاتف', 'Username': 'اسم المستخدم', 'Save': 'حفظ', 'Close': 'إغلاق', 'Saved': 'تم الحفظ',
+  'My profile': 'ملفي الشخصي', 'Name': 'الاسم', 'E-mail': 'البريد الإلكتروني', 'Phone': 'الهاتف', 'WhatsApp number': 'رقم الواتساب', 'Username': 'اسم المستخدم', 'Save': 'حفظ', 'Close': 'إغلاق', 'Saved': 'تم الحفظ',
   'Picture': 'الصورة', 'Change picture': 'تغيير الصورة', 'Remove photo': 'إزالة الصورة', 'Password': 'كلمة السر', 'Current password': 'كلمة السر الحالية', 'New password': 'كلمة السر الجديدة', 'Change password': 'تغيير كلمة السر', 'Password changed. Please sign in again.': 'تم تغيير كلمة السر. سجّل الدخول مرة أخرى.',
   'Ask the administrator to reset my password': 'اطلب من الإدارة إعادة تعيين كلمة السر', 'Your request is with the administrator.': 'طلبك عند الإدارة.', 'Request sent to the administrator.': 'أُرسل الطلب إلى الإدارة.',
   'Your role and your access can be changed by the administrator only.': 'الدور والصلاحيات تغيّرها الإدارة فقط.', 'This sign-in has no editable account.': 'هذا الدخول ليس له حساب قابل للتعديل.',
@@ -10179,7 +10150,7 @@ async function pfeOpen() {
   const draw = () => {
     o.innerHTML = `<div class="pfe-mb"><h3>${ic('users')} ${t('My profile')}</h3>
 <div class="row"><div class="pfe-av">${P.photo ? `<img src="${esc(P.photo)}" alt="">` : esc((P.name || '?').charAt(0).toUpperCase())}</div><div><button class="b" data-pfe="pic">${t('Change picture')}</button>${P.photo ? ` <button class="b" data-pfe="nopic">${t('Remove photo')}</button>` : ''}<input type="file" accept="image/*" data-pfe="file" hidden></div></div>
-${P.editable ? `<label>${t('Name')}<input type="text" data-pfe-f="name" value="${esc(P.name)}" maxlength="60"></label><label>${t('E-mail')}<input type="text" data-pfe-f="email" value="${esc(P.email)}" dir="ltr" inputmode="email" maxlength="100"></label><label>${t('Phone')}<input type="text" data-pfe-f="phone" value="${esc(P.phone)}" dir="ltr" inputmode="tel" maxlength="25"></label>
+${P.editable ? `<label>${t('Name')}<input type="text" data-pfe-f="name" value="${esc(P.name)}" maxlength="60"></label><label>${t('E-mail')}<input type="text" data-pfe-f="email" value="${esc(P.email)}" dir="ltr" inputmode="email" maxlength="100"></label><label>${t('WhatsApp number')}<input type="text" data-pfe-f="phone" value="${esc(P.phone)}" dir="ltr" inputmode="tel" maxlength="25"></label>
 ${P.username ? `<label>${t('Username')}<input type="text" value="${esc(P.username)}" dir="ltr" disabled></label>` : ''}<div class="row"><button class="b pri" data-pfe="save">${ic('check')} ${t('Save')}</button></div>
 <p class="msg">${t('Your role and your access can be changed by the administrator only.')}</p>
 <hr><b>${t('Password')}</b>${P.hasPw ? `<label>${t('Current password')}<input type="password" data-pfe-p="old" autocomplete="current-password"></label><label>${t('New password')}<input type="password" data-pfe-p="new" autocomplete="new-password"></label><div class="row"><button class="b" data-pfe="pw">${t('Change password')}</button></div>` : ''}
@@ -13231,6 +13202,71 @@ new MutationObserver(() => {
     return h;
   };
 }
+</script>
+
+<script>
+/* ---------- G100: a teacher sees only HIS OWN timetable in the Teacher view (classes he teaches stay complete); no Room view ---------- */
+const g100T = () => S && S.role == 'teacher' && !S.register;
+{ const _tw = teachersWithLessons;
+  teachersWithLessons = function () {
+    const a = _tw.apply(this, arguments);
+    if (!g100T()) return a;
+    const my = new Set(S.myTids || []), f = a.filter(x => my.has(x));
+    return f.length ? f : a.filter(x => my.has(x));
+  };
+  const _rt = rTimetables;
+  rTimetables = function () {
+    if (g100T() && VIEW == 'room') VIEW = 'class';
+    let h = _rt.apply(this, arguments);
+    if (g100T()) h = h.replace(/<button data-view="room"[^>]*>[\s\S]*?<\/button>/, '');
+    return h;
+  };
+}
+</script>
+
+<script>
+/* ---------- G101: pressing the button of the group you are already in goes to the FIRST page of that group (Home -> Dashboard) ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.g41b[data-g41g]'); if (!b) return;
+  const g = G41.find(x => x[0] == b.dataset.g41g); if (!g) return;
+  const first = g[3].find(id => TABS.some(x => x[0] == id)); if (first) b.dataset.g41 = first;
+}, true);
+</script>
+
+<script>
+/* ---------- G102: (1) the WhatsApp number of a person next to his password request / account, with a WhatsApp button;
+              (2) a head of department / anyone without the Users & links tab never gets the "Open Users & links" button (it caused "You do not have permission") ---------- */
+Object.assign(AR, { 'WhatsApp': 'واتساب' });
+function g102Wa(ph) {
+  ph = String(ph || '').trim(); if (!ph) return '';
+  let d = ph.replace(/[^0-9]/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (/^0[1-9]/.test(d)) d = '2' + d;
+  return `<span dir="ltr" style="margin-inline-end:6px">📞 ${esc(ph)}</span><a class="b" target="_blank" rel="noopener" href="https://wa.me/${d}">${t('WhatsApp')}</a>`;
+}
+{ const _s = g61Students;
+  g61Students = function () {
+    let h = _s.apply(this, arguments);
+    if (!TABS.some(x => x[0] == 'us')) h = h.replace(/<div class="g84stn[\s\S]*?<\/button><\/div>/, '');
+    return h;
+  };
+}
+</script>
+
+<style id="g103css">
+/* G103: the page menus (Home, Timetables, Checks, Reports) are a side menu on wide screens, like Admin and Exams & Grades; filters stay at the top of each page */
+@media(min-width:861px){
+body.g103 #g41nav .g41s{float:inline-start;width:230px;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:10px;margin:10px 0 0;box-sizing:border-box;border-radius:16px}
+body.g103 #g41nav .g41s .g41c{width:100%;justify-content:flex-start;text-align:start;padding:9px 10px}
+body.g103 #g41nav .g41s .g41c.on{background:var(--navy);color:#fff;box-shadow:none}
+body.g103 main#v{margin-inline-start:246px}
+}
+</style>
+<script>
+function g103Mark() {
+  const n = document.getElementById('g41nav'), s = n && n.querySelector('.g41s'), adm = n && n.querySelector('.g41b.on[data-g41g=adm]');
+  document.body.classList.toggle('g103', !!(s && !adm));
+}
+{ const _r = render; render = function () { const r = _r.apply(this, arguments); try { g103Mark() } catch (e) { } return r } }
+try { g103Mark() } catch (e) { }
 </script>
 
 <script>
