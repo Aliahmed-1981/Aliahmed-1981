@@ -29,8 +29,9 @@ jobs:
           SCRIPT_ID: ${{ secrets.DEV_SCRIPT_ID }}
       - name: Overlay the .gs files from this branch (server/)
         run: |
-          cp server/*.gs /tmp/dev/
           ls /tmp/dev
+          for f in server/*.gs; do b=$(basename "$f" .gs); rm -f "/tmp/dev/$b.js" "/tmp/dev/$b.gs"; cp "$f" "/tmp/dev/$b.gs"; done
+          echo ---; ls /tmp/dev
       - name: Push and update the DEV web app deployment
         run: |
           cd /tmp/dev
