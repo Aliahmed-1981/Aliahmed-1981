@@ -17,12 +17,19 @@ function gr_agg_(list, key) {            // list: [{name, cls, v}]  ->  {avg, n,
  * gpa: { stages: {stage: true}, mode: 'equal' | 'credit', credits: {Subject: hours}, scale: [{min, letter, pts}] } */
 var GR_SCALE0 = [[97, 'A+', 4], [93, 'A', 4], [90, 'A-', 3.7], [87, 'B+', 3.3], [83, 'B', 3], [80, 'B-', 2.7], [77, 'C+', 2.3], [73, 'C', 2], [70, 'C-', 1.7], [67, 'D+', 1.3], [63, 'D', 1], [60, 'D-', 0.7], [0, 'F', 0]];
 var GR_GX_;
+var GR_EGY0 = [[85, 'Excellent', 'ممتاز'], [75, 'Very Good', 'جيد جدا'], [65, 'Good', 'جيد'], [50, 'Pass', 'مقبول'], [0, 'Fail', 'راسب']];
+/** the Egyptian (Ministry) bands: [{min, en, ar}] highest first; the default when nothing valid is saved */
+function gr_egyClean_(a) {
+  var out = (Array.isArray(a) ? a : []).slice(0, 10).map(function (x) { return { min: Number(x && x.min), en: String((x && x.en) || '').slice(0, 24), ar: String((x && x.ar) || '').slice(0, 24) }; }).filter(function (x) { return isFinite(x.min) && x.min >= 0 && x.min <= 100 && (x.en || x.ar); });
+  if (!out.length || !out.some(function (x) { return x.min === 0; })) return GR_EGY0.map(function (x) { return { min: x[0], en: x[1], ar: x[2] }; });
+  return out.sort(function (p, q) { return q.min - p.min; });
+}
 function gr_gx_() {
   if (GR_GX_) return GR_GX_;
   var o = {}; try { o = getSettings_().gradingX || {}; } catch (e) { o = {}; } if (!o || typeof o !== 'object') o = {};
   var g = o.gpa && typeof o.gpa === 'object' ? o.gpa : {};
   var sc = (Array.isArray(g.scale) && g.scale.length ? g.scale : GR_SCALE0.map(function (x) { return { min: x[0], letter: x[1], pts: x[2] }; })).map(function (x) { return { min: Number(x.min), letter: String(x.letter || ''), pts: Number(x.pts) }; }).sort(function (a, b) { return b.min - a.min; });
-  return (GR_GX_ = { termCalc: o.termCalc === 'avg' ? 'avg' : 'sum', yearCalc: o.yearCalc === 'sum' ? 'sum' : 'avg', termW: (o.termW && typeof o.termW === 'object') ? o.termW : {}, scheme: (o.scheme && typeof o.scheme === 'object') ? o.scheme : {}, pass: (o.pass && typeof o.pass === 'object') ? o.pass : {},
+  return (GR_GX_ = { termCalc: o.termCalc === 'avg' ? 'avg' : 'sum', yearCalc: o.yearCalc === 'sum' ? 'sum' : 'avg', termW: (o.termW && typeof o.termW === 'object') ? o.termW : {}, scheme: (o.scheme && typeof o.scheme === 'object') ? o.scheme : {}, pass: (o.pass && typeof o.pass === 'object') ? o.pass : {}, egy: gr_egyClean_(o.egy),
     gpa: { stages: g.stages && typeof g.stages === 'object' ? g.stages : { 'G10-G12': true }, mode: g.mode === 'credit' ? 'credit' : 'equal', credits: (g.credits && typeof g.credits === 'object') ? g.credits : {}, bonus: (g.bonus && typeof g.bonus === 'object') ? g.bonus : {}, scale: sc } });
 }
 function gr_schemeOf_(subj, stage, grade) { var S = gr_gx_().scheme; return (grade && S['sg:' + subj + '|' + grade]) || S['subject:' + subj] || S['stage:' + stage] || S['*'] || null; }   // sg:Subject|Grade (the Subjects page) wins, then the subject, the stage, then everyone
@@ -39,7 +46,7 @@ function gr_termPct_(s, subj, items) {
 /** pass mark (%) of a subject in a grade: the one saved in the Subjects page, else the school default */
 function gr_passOf_(subj, grade, cfg) { var v = Number((gr_gx_().pass || {})[subj + '|' + grade]); return v > 0 ? v : cfg.pass; }
 function gr_gradeOf_(pct) { var sc = gr_gx_().gpa.scale, i; if (pct == null) return null; for (i = 0; i < sc.length; i++) if (pct >= sc[i].min) return { letter: sc[i].letter, pts: sc[i].pts }; return { letter: sc[sc.length - 1].letter, pts: sc[sc.length - 1].pts }; }
-function gr_gxOut_() { var g = gr_gx_(); return { termCalc: g.termCalc, yearCalc: g.yearCalc, termW: g.termW, scheme: g.scheme, pass: g.pass, gpa: g.gpa }; }
+function gr_gxOut_() { var g = gr_gx_(); return { termCalc: g.termCalc, yearCalc: g.yearCalc, termW: g.termW, scheme: g.scheme, pass: g.pass, egy: g.egy, gpa: g.gpa }; }
 function api_grGradingGet() {
   var cfg = gr_cfg_(); return { gx: gr_gxOut_(), passDef: cfg.pass, terms: cfg.terms, types: cfg.types, skip: cfg.skip, stages: GR_STAGES.map(function (x) { return x[0]; }), subjects: Db.read('Subjects').map(function (r) { return r[0]; }), can: gr_mgr_() };
 }
@@ -59,6 +66,8 @@ function api_grGradingSave(o) {
   });
   var pm = {}; Object.keys(o.pass || {}).slice(0, 600).forEach(function (k) { var i = k.lastIndexOf('|'); if (!(i > 0 && subs[k.slice(0, i)] && GR_ORDER.indexOf(k.slice(i + 1)) >= 0)) throw new Error('Unknown scope: ' + k); var v = o.pass[k]; if (v == null || String(v).trim() === '') return; pm[k] = num(v, 1, 100, 'The pass mark of ' + k.replace('|', ' ')); });
   out.pass = pm;
+  if (o.egy != null) { var eg = (Array.isArray(o.egy) ? o.egy : []).map(function (x, i) { var mn = gr_num_(x && x.min); if (mn == null || mn < 0 || mn > 100) throw new Error('Egyptian band ' + (i + 1) + ': the minimum must be 0-100.'); var en = gr_clip_(x.en, 24), ar = gr_clip_(x.ar, 24); if (!en && !ar) throw new Error('Egyptian band ' + (i + 1) + ' needs a name.'); return { min: mn, en: en, ar: ar }; });
+    if (eg.length > 10) throw new Error('At most 10 Egyptian bands.'); if (eg.length && !eg.some(function (x) { return x.min === 0; })) throw new Error('The Egyptian bands must include one that starts at 0.'); out.egy = gr_egyClean_(eg); } else out.egy = gr_gx_().egy;
   var g = o.gpa || {}, sc = (g.scale || []).map(function (x, i) { return { min: num(x.min, 0, 100, 'Row ' + (i + 1) + ' minimum'), letter: gr_clip_(x.letter, 4), pts: num(x.pts, 0, 10, 'Row ' + (i + 1) + ' points') }; });
   if (sc.length) { if (sc.length > 30) throw new Error('At most 30 rows in the scale.'); sc.forEach(function (x) { if (!x.letter) throw new Error('Every row needs a letter.'); }); if (!sc.some(function (x) { return x.min === 0; })) throw new Error('The scale must reach 0 (the lowest grade starts at 0).'); }
   var st = {}; Object.keys(g.stages || {}).forEach(function (k) { if (stg[k] && g.stages[k]) st[k] = true; });
