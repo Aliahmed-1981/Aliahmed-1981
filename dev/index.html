@@ -8,7 +8,7 @@
 <meta name="description" content="جداول الحصص والغياب والامتحانات في مكان واحد. School timetables, absence and exams in one place.">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DEV - Time Table</title>
+<title>VIA Timetable</title>
 <link rel="manifest" href="manifest.webmanifest" id="mf">
 <meta name="theme-color" content="#173B5E">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13006,7 +13006,7 @@ function g92Print() {
   rows.forEach(r => (by[r.id] = by[r.id] || { name: r.name, r: [] }).r.push(r));
   const body = Object.keys(by).map(id => `<div class="s"><b>${esc(by[id].name)}</b>${by[id].r.map(r => `<p>${esc(SmartEngine.text(R, r, L))}</p>`).join('')}</div>`).join('');
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f);
-  const d = f.contentWindow.document; d.open(); d.write(`<html dir="${L == 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><style>body{font:14px Arial,sans-serif;margin:18px}h2{margin:0 0 4px}.s{break-inside:avoid;border-bottom:1px solid #ccc;padding:6px 0}p{margin:3px 0}</style></head><body><h2>${esc(R.cls)}</h2><div>${esc(R.updated || '')}</div>${body}<div id="devbanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:700 13px/22px sans-serif;pointer-events:none">DEV - نسخة تجريبية - مش الحقيقية</div><style>body{border-top:22px solid #d32f2f !important}</style><script>setInterval(function(){if(document.title.indexOf('DEV')!==0)document.title='DEV - '+document.title},1000)</script></body></html>`); d.close();
+  const d = f.contentWindow.document; d.open(); d.write(`<html dir="${L == 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><style>body{font:14px Arial,sans-serif;margin:18px}h2{margin:0 0 4px}.s{break-inside:avoid;border-bottom:1px solid #ccc;padding:6px 0}p{margin:3px 0}</style></head><body><h2>${esc(R.cls)}</h2><div>${esc(R.updated || '')}</div>${body}</body></html>`); d.close();
   setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print() } catch (e) { } setTimeout(() => f.remove(), 2000) }, 300);
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-g92=print]'); if (b) g92Print() });
@@ -13640,4 +13640,4 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && G105.open)
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
-</body></html>
+<div id="devbanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:700 13px/22px sans-serif;pointer-events:none">DEV - نسخة تجريبية - مش الحقيقية</div><style>body{border-top:22px solid #d32f2f !important}</style><script>setInterval(function(){if(document.title.indexOf('DEV')!==0)document.title='DEV - '+document.title},1000)</script></body></html>
