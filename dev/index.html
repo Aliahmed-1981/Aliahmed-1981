@@ -7526,6 +7526,7 @@ function g51Label() {
 }
 /* ---- knowledge: what each page offers (ar / en) ---- */
 const g51KB = [
+  { id: 'subjpar', p: ['st', '*'], kw: 'متوازية بلوك parallel block مواد في نفس الوقت فرنساوي المانى ربط مادة بمادة رئيسية مواد موجودة', q: ['كيف أضيف مواد متوازية أو بلوكات؟ وكيف أربط مادة موجودة بمادة رئيسية؟', 'How do I add parallel/block subjects, or attach an existing subject to a main subject?'], a: ['<ol><li>الإعدادات ← المواد.</li><li>متوازية/بلوك: اضغط ⫴ في صف المادة الفرعية، واختر المواد اللي بتتدرس معها في نفس الوقت والفصل، ثم «إنشاء المجموعة» و«حفظ».</li><li>مادة موجودة بدون مادة رئيسية: عند المادة الرئيسية اضغط «إضافة مواد موجودة» واختر المواد، أو اختر المادة الرئيسية من القائمة في صف المادة.</li></ol>'] },
   { id: 'gradew', p: ['st', '*'], kw: 'اوزان الدرجات وزن المكونات المادة الفرعية الصف quiz امتحان grading weights', q: ['كيف أحدد أوزان الدرجات لكل مادة وصف؟', 'How do I set grading weights per subject and grade?'], a: ['<ol><li>الإعدادات ← المواد (الشجرة).</li><li>في صف المادة الفرعية اضغط خانة «الصفوف»، وبعدها «أوزان الدرجات» جنب الصف المطلوب.</li><li>اكتب وزن كل مكوّن (امتحان الترم، Quiz …) — المجموع الأفضل ١٠٠، ودرجة النجاح للمادة في الصف.</li><li>تحت: النظام الدولي (الساعات المعتمدة وHonors وحدود GPA) والنظام المصري (تقديرات الوزارة) ومعاينة كارت.</li><li>«حفظ التغييرات». «تطبيق على كل صفوف المادة» بينسخ الأوزان للصفوف التانية، و«استعادة الافتراضي» بيرجّع للقاعدة العامة.</li></ol><p>الأوزان بتشتغل لما نتيجة الترم = «متوسط موزون» في قواعد الدرجات. ترتيب الأولوية: مادة+صف ← مادة ← مرحلة ← الكل.</p>'] },
   { id: 'subjtree', p: ['st', '*'], kw: 'مواد شجره مادة رئيسيه فرعيه نظام مصري امريكي حصص الاسبوع اجباري اختياري subjects tree main sub', q: ['إزاي أعدّ المواد والشجرة؟', 'How do I set up subjects and the tree?'],
     a: ['<ol><li>من الإعدادات ← المواد ← اضغط «إضافة مادة رئيسية» واكتب اسمها.</li><li>اضغط «إضافة مادة فرعية» تحت المادة الرئيسية، واكتب اسمها واختر لونها وأيقونتها.</li><li>اختار الأنظمة (مصري / أمريكي) والصفوف اللي بتتدرس فيها.</li><li>لكل صف: اكتب عدد الحصص أسبوعيًا، واختار إجباري أو اختياري.</li><li>اضغط «حفظ التغييرات». تغيير الاسم والحذف من الشاشات القديمة حاليًا.</li></ol>'],
@@ -12574,6 +12575,16 @@ function g88PbEdit(T, ch) {
   if (f == 'name') g.name = T.value; else if (f == 'n') g.n = Math.max(1, Math.min(10, +T.value || 1)); else if (f == 'gc') g.c = T.value;
   else if (f == 'kind' && ch) { g.kind = T.value; g88PbDraw() }
 }
+async function g88Save() {
+  const P = g88Pb(), out = [];
+  for (const g of P) {
+    const mem = g.members.map(m => ({ c: g.kind == 'block' ? m.c : g.c, s: m.s, g: m.g, t: m.t })).filter(m => m.c && m.s);
+    if (!mem.length && !g.members.some(m => m.s)) continue;
+    if (mem.length < 2) { toast(t('Add at least two members with a class and a subject.'), 1); return false }
+    out.push({ id: g.id, name: g.name, kind: g.kind, n: g.n, members: mem });
+  }
+  S = await srv('api_saveSettingsX', 'subjPar', out); index(); G88.pb = null; G88.rev++; toast(t('Saved')); render(); return true;
+}
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-g88a]'); if (!b) return;
   const [a, gi, mi] = b.dataset.g88a.split('|'), P = g88Pb();
@@ -12581,16 +12592,7 @@ document.addEventListener('click', async e => {
   if (a == 'delg') { if (!(await exAsk2(t('Delete this group?')))) return; P.splice(+gi, 1); return g88PbDraw() }
   if (a == 'addm') { P[+gi].members.push(g88NewMem()); return g88PbDraw() }
   if (a == 'delm') { P[+gi].members.splice(+mi, 1); return g88PbDraw() }
-  if (a == 'saveg') {
-    const out = [];
-    for (const g of P) {
-      const mem = g.members.map(m => ({ c: g.kind == 'block' ? m.c : g.c, s: m.s, g: m.g, t: m.t })).filter(m => m.c && m.s);
-      if (!mem.length && !g.members.some(m => m.s)) continue;
-      if (mem.length < 2) return toast(t('Add at least two members with a class and a subject.'), 1);
-      out.push({ id: g.id, name: g.name, kind: g.kind, n: g.n, members: mem });
-    }
-    S = await srv('api_saveSettingsX', 'subjPar', out); index(); G88.pb = null; G88.rev++; toast(t('Saved')); render();
-  }
+  if (a == 'saveg') return g88Save();
 });
 const exAsk2 = async m => { try { if (typeof Swal != 'undefined') return (await Swal.fire({ text: m, showCancelButton: true, confirmButtonText: 'OK' })).isConfirmed } catch (e) { } return window.confirm(m) };
 
@@ -12601,7 +12603,7 @@ g84SubTabs = function () {
   const main = c.querySelector(':scope > .card:not(.g64):not(.g84req):not(.g88pb)'), kind = c.querySelector(':scope > .card.g64');
   if (!main) return;
   let bar = c.querySelector(':scope > .g84tabs'), mx = c.querySelector(':scope > .g84req'), pb = c.querySelector(':scope > .g88pb');
-  const adm = S.role == 'admin', tabs = [['list', 'Subjects list'], ['req', 'Weekly requirements']].concat(kind ? [['kind', 'Kinds (optional / required)']] : []).concat(adm ? [['pb', 'Parallel & blocks']] : []);
+  const adm = S.role == 'admin', tabs = [['list', 'Subjects list']].concat(kind ? [['kind', 'Kinds (optional / required)']] : []);   // weekly requirements are now on the Subjects page; parallel & blocks open from a button on each sub-subject row
   if (!bar) { c.insertAdjacentHTML('afterbegin', '<div class="g84tabs"></div>'); bar = c.querySelector('.g84tabs') }
   if (!mx) { main.insertAdjacentHTML('afterend', '<div class="card g84req"></div>'); mx = c.querySelector('.g84req') }
   if (!pb && adm) { mx.insertAdjacentHTML('afterend', '<div class="card g88pb"></div>'); pb = c.querySelector('.g88pb') }
@@ -13348,6 +13350,9 @@ try { g103Mark() } catch (e) { }
 .g104 .g104gl .g104gw{padding:4px 8px;font-size:12px}
 .g104 .g104bar{display:flex;gap:8px;align-items:center;padding:8px 14px 8px 44px;border-top:1px dashed var(--ln);background:var(--bg)}
 .g104 .g104addsub{flex:1;border:1px dashed var(--teal);color:var(--teal);background:transparent;border-radius:10px;padding:7px;cursor:pointer;font:inherit;font-size:13px}
+.g104 .g104attp{position:absolute;z-index:30;inset-inline-start:44px;top:100%;margin-top:4px;width:min(360px,86vw);background:var(--sf);border:1px solid var(--ln);border-radius:12px;box-shadow:0 10px 30px rgba(10,25,40,.22);padding:10px}
+.g104 .g104attp label{display:flex;gap:6px;align-items:center;padding:4px 0;font-size:13px;cursor:pointer}
+.g104 .g104bar{position:relative}
 .g104 .g104hintbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 14px;background:var(--bg);border-top:1px solid var(--ln);font-size:12px;color:var(--mut);cursor:pointer}
 .g104 .g104hintbar b{color:var(--teal)}
 .g104 .g104foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:10px 14px;position:sticky;bottom:8px;box-shadow:var(--sh);z-index:20}
@@ -13370,7 +13375,7 @@ try { g103Mark() } catch (e) { }
 <script>
 /* ---- Subjects page (G104): the main-subject tree in Settings › Subjects. Admin only. Server: Subj.gs (api_subjBoot, api_subjSave). ---- */
 const G104_ORDER = ['PKG', 'KG1', 'KG2', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12'];   // same order as GR_ORDER on the server (the client has no GR_ORDER)
-const G104 = { loaded: false, loading: false, data: null, draft: null, open: {}, pop: null, addMain: false, q: '', err: '' };
+const G104 = { loaded: false, loading: false, data: null, draft: null, open: {}, pop: null, attach: null, attSel: {}, addMain: false, q: '', err: '' };
 function g104Load() {
   if (G104.loading) return; G104.loading = true;
   srv('api_subjBoot').then(d => { G104.data = d; G104.loaded = true; G104.draft = g104Draft(d); G104.loading = false; G104.err = ''; if (TAB === 'st' && SUB === 'subjects') render(); })
@@ -13453,8 +13458,12 @@ function g104Sub(s, si, color) {
     <div><span class="g104lbl">${t('Subject type')}</span><select class="g104sel" data-g104f="stype" data-s="${si}">${types}</select><div class="g104hint" style="margin-top:3px;display:flex;gap:5px;align-items:center" title="${g104Esc(t('Not active yet'))}">${g104Nd()} ${t('Add new type')}</div></div>
     <div><span class="g104lbl">${t('System affiliation')}</span><div class="g104sys">${sys}<span class="g104dash" title="${g104Esc(t('Not active yet'))}">${g104Nd()} ${t('Add new system')}</span></div></div>
     <div><span class="g104lbl">${t('lessons / week')}</span><span class="g104step"><button type="button" data-g104a="rstep" data-s="${si}" data-d="-1" aria-label="-">−</button><input type="number" min="0" max="30" value="${cm === null ? '' : g104Esc(cm)}" placeholder="${cm === null ? '—' : ''}" data-g104f="rweekly" data-s="${si}"><button type="button" data-g104a="rstep" data-s="${si}" data-d="1" aria-label="+">+</button></span></div>
-    <div class="g104act"><button type="button" data-g104a="copy" data-s="${si}" title="${g104Esc(t('Copy as a new row'))}">⧉</button>${s.isNew ? `<button type="button" class="dng" data-g104a="delsub" data-s="${si}" title="${g104Esc(t('Remove this new row'))}">${ic('trash')}</button>` : `<button type="button" class="dng" disabled title="${g104Esc(t('Deleting stays in the old screens for now'))}">${ic('trash')}</button>`}</div>
+    <div class="g104act">${s.isNew ? '' : `<button type="button" data-g106="open" data-sn="${g104Esc(s.name)}" title="${g104Esc(t('Parallel & blocks'))}">⫴</button>`}<button type="button" data-g104a="copy" data-s="${si}" title="${g104Esc(t('Copy as a new row'))}">⧉</button>${s.isNew ? `<button type="button" class="dng" data-g104a="delsub" data-s="${si}" title="${g104Esc(t('Remove this new row'))}">${ic('trash')}</button>` : `<button type="button" class="dng" disabled title="${g104Esc(t('Deleting stays in the old screens for now'))}">${ic('trash')}</button>`}</div>
   </div>`;
+}
+function g104Attach(mn) {
+  const D = G104.draft, orph = D.subs.map((x, i) => ({ x, i })).filter(o => !o.x.parent || !D.main.some(mm => lc(mm.name) === lc(o.x.parent)));
+  return `<div class="g104attp" role="dialog"><h5 style="margin:0 0 6px;font-size:13px;color:var(--navy)">${t('Existing subjects without a main subject')}</h5>${orph.length ? orph.map(o => `<label><input type="checkbox" data-g104f="att" data-s="${o.i}"${G104.attSel[o.i] ? ' checked' : ''}> ${g104Esc(o.x.name || t('(no name)'))}</label>`).join('') + `<div class="g104row" style="margin-top:8px"><button type="button" class="g104btn pri" data-g104a="attgo" data-n="${g104Esc(mn)}">${t('Add selected under')} ${g104Esc(mn)}</button></div>` : `<div class="g104hint">${t('Every subject already has a main subject.')}</div>`}</div>`;
 }
 function g104Page() {
   if (!G104.loaded) { g104Load(); return `<div class="g104"><p class="msg">${t('Loading...')}</p></div>`; }
@@ -13479,12 +13488,12 @@ function g104Page() {
         <div class="g104act"><button type="button" data-g104a="addsub" data-n="${g104Esc(m.name)}" title="${g104Esc(t('Add sub-subject'))}">+</button>${kids.length || allKids || !m.isNew ? '' : `<button type="button" class="dng" data-g104a="delmain" data-m="${mi}">${ic('trash')}</button>`}</div>
       </div>
       ${open ? `${kids.map(x => g104Sub(x.s, x.si)).join('') || `<div class="g104off">${t('No sub-subjects yet.')}</div>`}
-        <div class="g104bar"><button type="button" class="g104addsub" data-g104a="addsub" data-n="${g104Esc(m.name)}">+ ${t('Add sub-subject to')} ${g104Esc(m.name)}</button><span class="g104hint">${t('Press to add a new row under this parent')}</span></div>`
+        <div class="g104bar"><button type="button" class="g104addsub" data-g104a="addsub" data-n="${g104Esc(m.name)}">+ ${t('Add sub-subject to')} ${g104Esc(m.name)}</button><button type="button" class="g104btn" data-g104a="attach" data-n="${g104Esc(m.name)}" aria-expanded="${G104.attach === m.name}">${t('Add existing subjects')}${D.subs.filter(x => !x.parent || !D.main.some(mm => lc(mm.name) === lc(x.parent))).length ? ' (' + D.subs.filter(x => !x.parent || !D.main.some(mm => lc(mm.name) === lc(x.parent))).length + ')' : ''}</button>${G104.attach === m.name ? g104Attach(m.name) : ''}<span class="g104hint">${t('Press to add a new row under this parent')}</span></div>`
         : `<div class="g104hintbar" data-g104a="toggle" data-n="${g104Esc(m.name)}"><span>${t('Click to expand sub-subjects underneath')}</span><b>${t('Expand to view')} ${allKids} ${allKids === 1 ? t('sub-subject') : t('sub-subjects')} ${g104Arrow()}</b></div>`}
     </div>`;
   }).join('');
   const orphans = D.subs.map((s, si) => ({ s, si })).filter(x => (!x.s.parent || !D.main.some(m => lc(m.name) === lc(x.s.parent))) && matchS(x.s));
-  const orphanBlock = orphans.length ? `<div class="g104grp"><div class="g104off" style="margin:8px 14px"><b>${t('Not under a main subject yet')}</b> — ${t('Pick a main subject for each row.')}</div>${orphans.map(x => g104Sub(x.s, x.si)).join('')}</div>` : '';
+  const orphanBlock = orphans.length ? `<div class="g104grp"><div class="g104off" style="margin:8px 14px"><b>${t('Not under a main subject yet')} (${orphans.length})</b> — ${t('Pick a main subject for each row, or use “Add existing subjects” on a main subject.')}</div>${orphans.map(x => g104Sub(x.s, x.si)).join('')}</div>` : '';
   const addMain = G104.addMain ? `<div class="g104card"><div class="g104chead"><div class="g104row"><input type="text" class="g104in" style="min-width:220px" data-g104f="newmain" placeholder="${t('Main subject name')}"><button class="g104btn pri" data-g104a="confirmmain">+ ${t('Add Main Subject')}</button><button class="g104btn" data-g104a="cancelmain">${t('Cancel')}</button></div></div></div>` : '';
   const expanded = D.main.filter((m, mi) => isOpen(m, mi)).length;
   return `<div class="g104">
@@ -13537,6 +13546,7 @@ async function g104Save() {
 }
 document.addEventListener('click', e => {
   if (TAB !== 'st' || SUB !== 'subjects') return;
+  if (G104.attach !== null && !(e.target.closest && (e.target.closest('.g104attp') || e.target.closest('[data-g104a="attach"]')))) { G104.attach = null; G104.attSel = {}; if (!(e.target.closest && e.target.closest('[data-g104a]'))) { render(); return; } }
   if (G104.pop !== null && !(e.target.closest && (e.target.closest('.g104pop') || e.target.closest('[data-g104a="pop"]')))) { G104.pop = null; if (!(e.target.closest && e.target.closest('[data-g104a]'))) { render(); return; } }
   const b = e.target.closest && e.target.closest('[data-g104a]'); if (!b) return;
   if (!G104.loaded || !G104.draft) return;
@@ -13544,6 +13554,8 @@ document.addEventListener('click', e => {
   const a = b.dataset.g104a, D = G104.draft;
   if (a === 'toggle') { const n = b.dataset.n, cur = G104.open[n] === undefined ? D.main.findIndex(m => m.name === n) === 0 : G104.open[n]; G104.open[n] = !cur; }
   else if (a === 'collapseall') { D.main.forEach(m => { G104.open[m.name] = false; }); }
+  else if (a === 'attach') { const n = b.dataset.n; G104.attach = G104.attach === n ? null : n; G104.attSel = {}; G104.pop = null; }
+  else if (a === 'attgo') { const n = b.dataset.n; Object.keys(G104.attSel).forEach(i => { if (G104.attSel[i] && D.subs[+i]) D.subs[+i].parent = n; }); G104.attach = null; G104.attSel = {}; G104.open[n] = true; }
   else if (a === 'pop') { const i = +b.dataset.s; G104.pop = G104.pop === i ? null : i; }
   else if (a === 'addmain') { G104.addMain = true; }
   else if (a === 'cancelmain') { G104.addMain = false; }
@@ -13551,7 +13563,7 @@ document.addEventListener('click', e => {
     const v = (document.querySelector('[data-g104f="newmain"]') || {}).value || '';
     if (!v.trim()) { G104.err = t('A main subject needs a name.'); }
     else if (D.main.some(m => lc(m.name) === lc(v))) { G104.err = t('This subject already exists.'); }
-    else { D.main.push({ name: v.trim(), color: '#173B5E', icon: '', active: true, isNew: true }); G104.open[v.trim()] = true; G104.addMain = false; G104.err = ''; }
+    else { D.main.push({ name: v.trim(), color: '#173B5E', icon: '', active: true, isNew: true }); G104.open[v.trim()] = true; G104.addMain = false; G104.err = ''; G104.attach = v.trim(); G104.attSel = {}; }
   }
   else if (a === 'addsub') { D.subs.push({ name: '', parent: b.dataset.n, category: '', systems: [], active: true, color: '#888888', icon: '', weekly: {}, kinds: {}, grades: [], isNew: true }); G104.open[b.dataset.n] = true; G104.pop = null; }
   else if (a === 'copy') { const s = D.subs[+b.dataset.s], n = JSON.parse(JSON.stringify(s)); n.name = ''; n.isNew = true; D.subs.splice(+b.dataset.s + 1, 0, n); G104.err = t('Give the copied row a name.'); G104.pop = null; }
@@ -13576,6 +13588,7 @@ document.addEventListener('change', e => {
   const el = e.target; if (!el.dataset || !el.dataset.g104f) return;
   const D = G104.draft, f = el.dataset.g104f, si = +el.dataset.s, mi = +el.dataset.m;
   if (f === 'sys') { const s = D.subs[si], v = el.dataset.v; s.systems = el.checked ? [...new Set([...s.systems, v])] : s.systems.filter(x => x !== v); }
+  else if (f === 'att') { G104.attSel[el.dataset.s] = el.checked; return; }
   else if (f === 'grade') { const s = D.subs[si], g = el.dataset.v; if (el.checked) { if (!s.grades.includes(g)) s.grades.push(g); s.grades.sort((a, b) => G104_ORDER.indexOf(a) - G104_ORDER.indexOf(b)); } else { s.grades = s.grades.filter(x => x !== g); delete s.weekly[g]; delete s.kinds[g]; } }
   else if (f === 'kind') { D.subs[si].kinds[el.dataset.v] = el.value; }
   else if (f === 'stype') { const s = D.subs[si], v = el.value; if (v === 'activity' || v === 'language') { s.category = v; } else { s.category = ''; g104Gr(s).forEach(g => { s.kinds[g] = v === 'elective' ? 'elective' : ''; }); } }
@@ -13673,6 +13686,10 @@ const g105Key = () => 'sg:' + G105.subj + '|' + G105.grade;
 const g105Pk = () => G105.subj + '|' + G105.grade;
 const g105Cp = o => JSON.parse(JSON.stringify(o));
 const g105Nd = () => '<span class="g5nd"></span>';
+Object.assign(AR, {
+  'Add existing subjects': 'إضافة مواد موجودة', 'Existing subjects without a main subject': 'مواد موجودة بدون مادة رئيسية', 'Add selected under': 'أضف المختار تحت', 'Every subject already has a main subject.': 'كل المواد ليها مادة رئيسية.',
+  '(no name)': '(بدون اسم)', 'Pick a main subject for each row, or use “Add existing subjects” on a main subject.': 'اختر المادة الرئيسية لكل صف، أو استخدم «إضافة مواد موجودة» عند المادة الرئيسية.', 'Parallel & blocks': 'متوازية وبلوكات'
+});
 Object.assign(AR, {
   'Status': 'الحالة', 'Subject type': 'نوع المادة', 'System affiliation': 'النظام', 'Tree view': 'عرض شجري', 'List view': 'عرض قائمة', 'Filter': 'تصفية',
   'Add new type': 'إضافة نوع جديد', 'Add new system': 'إضافة نظام جديد', 'Pick stages': 'اختر الصفوف', 'Activity': 'نشاط', 'Language': 'لغة', 'Elective': 'اختيارية', 'Core': 'أساسية', 'Compulsory': 'إجباري',
@@ -13836,6 +13853,110 @@ document.addEventListener('input', e => {
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && G105.open) g105Close(); });
 </script>
+<style>
+#g106bk{position:fixed;inset:0;background:rgba(10,25,40,.55);z-index:9100;overflow:auto;padding:16px 10px}
+#g106{background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh);width:min(760px,100%);margin:0 auto;padding:16px}
+#g106 *{box-sizing:border-box}
+#g106 h3{margin:0 0 4px;color:var(--navy);font-size:19px}
+#g106 .g6s{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:10px 0}
+#g106 .g6s h4{margin:0 0 6px;font-size:14px;color:var(--navy)}
+#g106 .g6r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:5px 0}
+#g106 input[type=text],#g106 input[type=number],#g106 select{padding:6px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;min-width:0}
+#g106 .g6m{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--ln);padding:5px 0}
+#g106 .g6pick{max-height:170px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:6px 8px;background:var(--bg)}
+#g106 .g6pick label{display:flex;gap:6px;align-items:center;padding:3px 0;font-size:13px;cursor:pointer;flex-wrap:wrap}
+#g106 .g6hint{color:var(--mut);font-size:12px}
+#g106 button.g6b{border:1px solid var(--ln);background:var(--sf);color:var(--navy);border-radius:10px;padding:7px 12px;cursor:pointer;font:inherit;font-size:13.5px}
+#g106 button.g6b.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+#g106 button.g6b.dng{color:#c62828}
+#g106 .g6e{color:#a3271b;font-size:13px;margin:6px 0}
+#g106 .g6foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
+</style>
+<script>
+/* ---- G106: "Parallel & blocks" as a button on a sub-subject row (Settings > Subjects). Same data as before (S.set.subjPar), same save (g88Save). ---- */
+const G106 = { open: false, subj: '', nw: null, err: '' };
+Object.assign(AR, {
+  'Parallel & blocks of': 'المتوازية والبلوكات لمادة', 'Groups this subject is in': 'المجموعات اللي المادة فيها', 'This subject is not in any group yet.': 'المادة دي مش في أي مجموعة لسه.',
+  'New group with this subject': 'مجموعة جديدة بهذه المادة', 'Choose the other subjects taught at the same time': 'اختر المواد التانية اللي بتتدرس في نفس الوقت',
+  'Create the group': 'إنشاء المجموعة', 'Add to this group': 'أضف لهذه المجموعة', 'Remove this subject': 'إزالة هذه المادة', 'Pick a class': 'اختر الفصل',
+  'Pick at least one other subject.': 'اختر مادة تانية على الأقل.', 'Pick the class.': 'اختر الفصل.', 'Close': 'إغلاق', 'Save': 'حفظ', 'Name': 'الاسم', 'Kind': 'النوع',
+  'Parallel': 'متوازية', 'Block': 'بلوك', 'Lessons a week': 'حصص في الأسبوع', 'Class': 'الفصل', 'Group': 'المجموعة', 'e.g. French A': 'مثلا فرنساوي أ'
+});
+function g106Groups() { return g88Pb().map((g, gi) => ({ g, gi })).filter(x => x.g.members.some(m => lc(m.s) === lc(G106.subj))); }
+function g106Open(subj) { G88.pb = null; Object.assign(G106, { open: true, subj, nw: { name: '', kind: 'parallel', n: 1, c: '', picks: {} }, err: '' }); document.body.style.overflow = 'hidden'; g106Paint(); }
+function g106Close() { G106.open = false; G88.pb = null; document.body.style.overflow = ''; g106Paint(); }
+function g106Paint() {
+  let bk = document.getElementById('g106bk');
+  if (!G106.open) { if (bk) bk.remove(); return; }
+  const pos = bk ? bk.scrollTop : 0, keep = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.fid;
+  if (!bk) { bk = document.createElement('div'); bk.id = 'g106bk'; document.body.appendChild(bk); }
+  bk.innerHTML = g106Html(); bk.scrollTop = pos;
+  if (keep) { const n = bk.querySelector('[data-fid="' + keep + '"]'); if (n) n.focus(); }
+}
+function g106Html() {
+  const cls = Object.keys(I.cs).sort(natural).map(x => [x, x]), all = S.subj.map(r => r[0]).sort(natural), ts = teacherOpts(), nw = G106.nw, me = G106.subj;
+  const mine = g106Groups();
+  const gcard = ({ g, gi }) => `<div class="g6s"><div class="g6r"><label>${t('Name')} <input type="text" data-g106="gname" data-gi="${gi}" data-fid="gn${gi}" value="${esc(g.name)}" style="width:150px"></label>
+    <span class="g6hint">${g.kind == 'block' ? t('Block') : t('Parallel')}</span><label>${t('Lessons a week')} <input type="number" min="1" max="10" data-g106="gn" data-gi="${gi}" data-fid="gl${gi}" value="${+g.n || 1}" style="width:64px"></label>
+    ${g.kind != 'block' ? `<label>${t('Class')} <select data-g106="gc" data-gi="${gi}"><option value=""></option>${opts(cls, g.c)}</select></label>` : ''}</div>
+    ${g.members.map((m, mi) => `<div class="g6m">${g.kind == 'block' ? `<select data-g106="mc" data-gi="${gi}" data-mi="${mi}"><option value=""></option>${opts(cls, m.c)}</select>` : ''}<b style="min-width:120px">${esc(m.s) || '—'}</b>
+      <input type="text" data-g106="mg" data-gi="${gi}" data-mi="${mi}" data-fid="mg${gi}_${mi}" value="${esc(m.g)}" placeholder="${esc(t('e.g. French A'))}" style="width:120px">
+      <select data-g106="mt" data-gi="${gi}" data-mi="${mi}"><option value="">${t('automatic')}</option>${opts(ts, m.t)}</select>
+      <button class="g6b dng" type="button" data-g106="delm" data-gi="${gi}" data-mi="${mi}" aria-label="${esc(t('Remove this subject'))}">✕</button></div>`).join('')}
+    <div class="g6r"><select data-g106="addsel" data-gi="${gi}"><option value="">${t('Add to this group')}…</option>${all.filter(x => !g.members.some(m => lc(m.s) === lc(x))).map(x => `<option>${esc(x)}</option>`).join('')}</select></div></div>`;
+  const pick = all.filter(x => lc(x) !== lc(me)).map(x => `<label><input type="checkbox" data-g106="pick" data-s="${esc(x)}"${nw.picks[x] !== undefined ? ' checked' : ''}> ${esc(x)}${nw.kind == 'block' && nw.picks[x] !== undefined ? ` <select data-g106="pickc" data-s="${esc(x)}"><option value="">${t('Pick a class')}</option>${opts(cls, nw.picks[x])}</select>` : ''}</label>`).join('');
+  return `<div id="g106" role="dialog" aria-modal="true"><h3>${t('Parallel & blocks of')} ${esc(me)}</h3>
+    <div class="g6hint">${t('Parallel: one class split into groups (French / German) taught at the same time. Block: groups from several classes taught at the same time.')}</div>
+    <div class="g6s"><h4>${t('Groups this subject is in')}</h4>${mine.length ? mine.map(gcard).join('') : `<div class="g6hint">${t('This subject is not in any group yet.')}</div>`}</div>
+    <div class="g6s"><h4>${t('New group with this subject')}</h4>
+      <div class="g6r"><label>${t('Name')} <input type="text" data-g106="nname" data-fid="nname" value="${esc(nw.name)}" style="width:150px"></label>
+      <label>${t('Kind')} <select data-g106="nkind"><option value="parallel"${nw.kind != 'block' ? ' selected' : ''}>${t('Parallel')}</option><option value="block"${nw.kind == 'block' ? ' selected' : ''}>${t('Block')}</option></select></label>
+      <label>${t('Lessons a week')} <input type="number" min="1" max="10" data-g106="nn" data-fid="nn" value="${nw.n}" style="width:64px"></label>
+      ${nw.kind != 'block' ? `<label>${t('Class')} <select data-g106="nc"><option value="">${t('Pick a class')}</option>${opts(cls, nw.c)}</select></label>` : `<label>${t('Class')} (${esc(me)}) <select data-g106="nmc"><option value="">${t('Pick a class')}</option>${opts(cls, nw.mc || '')}</select></label>`}</div>
+      <div class="g6hint">${t('Choose the other subjects taught at the same time')}</div><div class="g6pick">${pick}</div>
+      <div class="g6r"><button class="g6b" type="button" data-g106="create">${t('Create the group')}</button></div></div>
+    ${G106.err ? `<div class="g6e">${esc(G106.err)}</div>` : ''}
+    <div class="g6foot"><button class="g6b" type="button" data-g106="close">${t('Close')}</button><button class="g6b pri" type="button" data-g106="save">${t('Save')}</button></div></div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('button[data-g106]'); if (!b) return;
+  const a = b.dataset.g106; e.preventDefault(); e.stopPropagation();
+  if (a === 'open') return g106Open(b.dataset.sn);
+  if (a === 'close') return g106Close();
+  const P = g88Pb();
+  if (a === 'delm') { const g = P[+b.dataset.gi]; g.members.splice(+b.dataset.mi, 1); G106.err = ''; return g106Paint(); }
+  if (a === 'create') {
+    const nw = G106.nw, picks = Object.keys(nw.picks);
+    if (!picks.length) { G106.err = t('Pick at least one other subject.'); return g106Paint(); }
+    if (nw.kind == 'block') { if (!nw.mc || picks.some(x => !nw.picks[x])) { G106.err = t('Pick the class.'); return g106Paint(); } }
+    else if (!nw.c) { G106.err = t('Pick the class.'); return g106Paint(); }
+    const mem = [{ c: nw.kind == 'block' ? nw.mc : '', s: G106.subj, g: '', t: '' }].concat(picks.map(x => ({ c: nw.kind == 'block' ? nw.picks[x] : '', s: x, g: '', t: '' })));
+    P.push({ id: '', name: nw.name, kind: nw.kind, n: Math.max(1, Math.min(10, +nw.n || 1)), c: nw.kind == 'block' ? '' : nw.c, members: mem });
+    G106.nw = { name: '', kind: 'parallel', n: 1, c: '', picks: {} }; G106.err = ''; return g106Paint();
+  }
+  if (a === 'save') { try { const ok = await g88Save(); if (ok) { G106.open = false; document.body.style.overflow = ''; g106Paint(); } else { G106.err = t('Add at least two members with a class and a subject.'); g106Paint(); } } catch (x) { G106.err = String(x.message || x); g106Paint(); } }
+}, true);
+document.addEventListener('change', e => {
+  const el = e.target; if (!G106.open || !el.dataset || !el.dataset.g106) return; const a = el.dataset.g106, nw = G106.nw, P = g88Pb();
+  const g = P[+el.dataset.gi], m = g && g.members[+el.dataset.mi];
+  if (a === 'nkind') { nw.kind = el.value; nw.picks = Object.keys(nw.picks).reduce((o, k) => (o[k] = '', o), {}); }
+  else if (a === 'nc') nw.c = el.value; else if (a === 'nmc') nw.mc = el.value;
+  else if (a === 'pick') { if (el.checked) nw.picks[el.dataset.s] = ''; else delete nw.picks[el.dataset.s]; }
+  else if (a === 'pickc') nw.picks[el.dataset.s] = el.value;
+  else if (a === 'gc' && g) g.c = el.value; else if (a === 'mc' && m) m.c = el.value; else if (a === 'mt' && m) m.t = el.value;
+  else if (a === 'addsel' && g && el.value) { g.members.push({ c: g.kind == 'block' ? '' : g.c, s: el.value, g: '', t: '' }); }
+  else return;
+  g106Paint();
+}, true);
+document.addEventListener('input', e => {
+  const el = e.target; if (!G106.open || !el.dataset || !el.dataset.g106) return; const a = el.dataset.g106, P = g88Pb(), g = P[+el.dataset.gi];
+  if (a === 'nname') G106.nw.name = el.value; else if (a === 'nn') G106.nw.n = el.value;
+  else if (a === 'gname' && g) g.name = el.value; else if (a === 'gn' && g) g.n = Math.max(1, Math.min(10, +el.value || 1));
+  else if (a === 'mg' && g) g.members[+el.dataset.mi].g = el.value;
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && G106.open) g106Close(); });
+</script>
+
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
