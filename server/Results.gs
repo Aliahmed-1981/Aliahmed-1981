@@ -80,7 +80,7 @@ function api_grGradingSave(o) {
 /** mean of a list of {name, cls, v} with the top and the lowest */
 function api_grResults(f) {
   f = f || {}; var cfg = gr_cfg_(), gx = gr_gx_(), all = cfg.terms || [], terms = (f.terms || []).map(String).filter(function (t) { return all.indexOf(t) >= 0; });
-  if (!terms.length) terms = [cfg.term];
+  if (!terms.length) terms = f.detail ? all.slice() : [cfg.term];   // detail (annual certificate): every term of the year
   var cset = {}, nc = 0; (f.classes || []).forEach(function (c) { cset[String(c)] = 1; nc++; });
   var stage = String(f.stage || ''), subj = String(f.subject || ''), per = {}, subjects = {};
   terms.forEach(function (t) {
@@ -136,6 +136,7 @@ function api_grResults(f) {
   var out = stu.slice(0, 1500).map(function (p) {
     var o = { id: p.id, name: p.name, cls: p.cls, stage: p.stage, t: p.t, year: p.year, yearPct: p.yearPct, gpa: p.gpa, gpaW: hasBonus ? p.gpaW : null, letter: p.letter, gpaOn: p.gpaOn };
     if (cum && p.gpaOn) { var c = cum[p.id] || { s: 0, sw: 0, h: 0, years: [] }, H = c.h + p._ch; o.past = c.years; o.cum = H ? Math.round((c.s + p._cs) / H * 100) / 100 : null; o.cumW = hasBonus && H ? Math.round((c.sw + p._csW) / H * 100) / 100 : null; }
+    if (f.detail) { o.subs = {}; Object.keys(p.subs).forEach(function (b) { var x = p.subs[b], g = x.yearPct == null ? null : gr_gradeOf_(x.yearPct); o.subs[b] = { t: x.t, yearPct: x.yearPct == null ? null : gr_round_(x.yearPct), letter: g ? g.letter : '', pts: g ? g.pts : null, hours: gx.gpa.mode === 'credit' && Number(gx.gpa.credits[b]) > 0 ? Number(gx.gpa.credits[b]) : 1, bonus: Number(gx.gpa.bonus[b]) || 0 }; }); }
     return o; });
   return { terms: terms, allTerms: all, yearFull: terms.length === all.length, termCalc: gx.termCalc, yearCalc: gx.yearCalc, weights: terms.map(function (t) { return tw(t); }), gpaAny: stu.some(function (p) { return p.gpaOn; }), hasBonus: hasBonus, cumulative: !!cum, subjects: subs, stages: GR_STAGES.map(function (x) { return x[0]; }), groups: groups, students: out, capped: stu.length > 1500 };
 }
