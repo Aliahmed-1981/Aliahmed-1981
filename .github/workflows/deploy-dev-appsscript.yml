@@ -1,0 +1,40 @@
+# Deploys the server/*.gs files of THIS branch to the DEV Apps Script project only.
+# Manual run only (Actions tab -> "Deploy to DEV Apps Script" -> Run workflow).
+# Secrets (added by the owner in GitHub, never in chat): CLASPRC_JSON, DEV_SCRIPT_ID, DEV_DEPLOYMENT_ID
+name: Deploy to DEV Apps Script
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install -g @google/clasp@2
+      - name: Write clasp login from the secret
+        run: |
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+      - name: Clone the current DEV project (keeps every file we do not change)
+        run: |
+          mkdir /tmp/dev && cd /tmp/dev
+          clasp clone "$SCRIPT_ID" --rootDir .
+        env:
+          SCRIPT_ID: ${{ secrets.DEV_SCRIPT_ID }}
+      - name: Overlay the .gs files from this branch (server/)
+        run: |
+          cp server/*.gs /tmp/dev/
+          ls /tmp/dev
+      - name: Push and update the DEV web app deployment
+        run: |
+          cd /tmp/dev
+          clasp push -f
+          clasp deploy -i "$DEPLOYMENT_ID" -d "auto ${GITHUB_SHA::7}"
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEV_DEPLOYMENT_ID }}
+      - name: Remove the login file
+        if: always()
+        run: rm -f ~/.clasprc.json
