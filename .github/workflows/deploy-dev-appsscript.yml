@@ -1,8 +1,11 @@
 # Deploys the server/*.gs files of THIS branch to the DEV Apps Script project only.
-# Manual run only (Actions tab -> "Deploy to DEV Apps Script" -> Run workflow).
+# Runs on every push to the dev/out159 branch that touches server/ (never on main), or by hand.
 # Secrets (added by the owner in GitHub, never in chat): CLASPRC_JSON, DEV_SCRIPT_ID, DEV_DEPLOYMENT_ID
 name: Deploy to DEV Apps Script
 on:
+  push:
+    branches: [dev/out159]
+    paths: ['server/**', '.github/workflows/deploy-dev-appsscript.yml']
   workflow_dispatch:
 jobs:
   deploy:
