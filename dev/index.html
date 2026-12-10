@@ -13353,6 +13353,8 @@ try { g103Mark() } catch (e) { }
 .g104 .g104attp{position:absolute;z-index:30;inset-inline-start:44px;top:100%;margin-top:4px;width:min(360px,86vw);background:var(--sf);border:1px solid var(--ln);border-radius:12px;box-shadow:0 10px 30px rgba(10,25,40,.22);padding:10px}
 .g104 .g104attp label{display:flex;gap:6px;align-items:center;padding:4px 0;font-size:13px;cursor:pointer}
 .g104 .g104bar{position:relative}
+.g104 .g104par{border:1px solid var(--teal);color:var(--teal);background:transparent;border-radius:999px;padding:1px 9px;font:inherit;font-size:11px;cursor:pointer;margin-inline-start:6px;white-space:nowrap}
+.g104 .g104par:hover{background:#e4f3ef}
 .g104 .g104hintbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 14px;background:var(--bg);border-top:1px solid var(--ln);font-size:12px;color:var(--mut);cursor:pointer}
 .g104 .g104hintbar b{color:var(--teal)}
 .g104 .g104foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:10px 14px;position:sticky;bottom:8px;box-shadow:var(--sh);z-index:20}
@@ -13449,22 +13451,25 @@ function g104Sub(s, si, color) {
   const sys = G.systems.map(x => `<label><input type="checkbox" data-g104f="sys" data-s="${si}" data-v="${x}"${s.systems.includes(x) ? ' checked' : ''}>${t(x === 'Egyptian' ? 'Egyptian' : 'American')}</label>`).join('');
   const first = gs[0] ? esc(gs[0]) : t('Pick stages');
   return `<div class="g104r sub" style="--g104c:${g104Esc(s.color)}" data-s="${si}">
-    <div class="g104c1 g104nm"><span class="g104box">${g104Esc(s.icon || (s.name || '?').charAt(0))}</span><span class="g104tx"><input type="text" class="g104in" data-g104f="name" data-s="${si}" value="${g104Esc(s.name)}" placeholder="${t('Sub-subject name')}"${s.isNew ? '' : ' readonly title="' + g104Esc(t('Rename in the old screen for now')) + '"'}>
-      <small><span class="g104tag sub">${t('Sub-subject')}</span>${orphan ? `<select class="g104sel" style="margin-top:3px" data-g104f="parent" data-s="${si}">${mainOpts}</select>` : ''}</small></span></div>
+    <div class="g104c1 g104nm">${g104Box(s.icon, s.name)}<span class="g104tx"><input type="text" class="g104in" data-g104f="name" data-s="${si}" value="${g104Esc(s.name)}" placeholder="${t('Sub-subject name')}"${s.isNew ? '' : ' readonly title="' + g104Esc(t('Rename in the old screen for now')) + '"'}>
+      <small><span class="g104tag sub">${t('Sub-subject')}</span>${s.isNew ? '' : `<button type="button" class="g104par" data-g106="open" data-sn="${g104Esc(s.name)}" title="${g104Esc(t('Subjects taught at the same time (French / German, blocks)'))}">⇉ ${t('Parallel & blocks')}</button>`}${orphan ? `<select class="g104sel" style="margin-top:3px" data-g104f="parent" data-s="${si}">${mainOpts}</select>` : ''}</small></span></div>
     <div><span class="g104lbl">${t('Colour')}</span><input type="color" data-g104f="color" data-s="${si}" value="${g104Esc(s.color)}" title="${t('Colour')}"></div>
-    <div><span class="g104lbl">${t('Icon')}</span><input type="text" class="g104in g104ic" data-g104f="icon" data-s="${si}" value="${g104Esc(s.icon)}" title="${t('Icon')}"></div>
+    <div><span class="g104lbl">${t('Icon')}</span>${g104IcIn(s.icon, 'icon', 'data-s="' + si + '"')}</div>
     <div><span class="g104lbl">${t('Status')}</span><label class="g104sw"><input type="checkbox" data-g104f="active" data-s="${si}"${s.active ? ' checked' : ''}><i></i>${s.active ? t('Active') : t('Inactive')}</label></div>
     <div class="g104stg"><span class="g104lbl">${t('Stages / classes')}</span><button type="button" class="g104stgb" data-g104a="pop" data-s="${si}" aria-expanded="${G104.pop === si}"><span>${first}</span>${gs.length > 1 ? `<em>+${gs.length - 1}</em>` : ''}<span style="margin-inline-start:auto">▾</span></button>${G104.pop === si ? g104Pop(s, si) : ''}</div>
     <div><span class="g104lbl">${t('Subject type')}</span><select class="g104sel" data-g104f="stype" data-s="${si}">${types}</select><div class="g104hint" style="margin-top:3px;display:flex;gap:5px;align-items:center" title="${g104Esc(t('Not active yet'))}">${g104Nd()} ${t('Add new type')}</div></div>
     <div><span class="g104lbl">${t('System affiliation')}</span><div class="g104sys">${sys}<span class="g104dash" title="${g104Esc(t('Not active yet'))}">${g104Nd()} ${t('Add new system')}</span></div></div>
     <div><span class="g104lbl">${t('lessons / week')}</span><span class="g104step"><button type="button" data-g104a="rstep" data-s="${si}" data-d="-1" aria-label="-">−</button><input type="number" min="0" max="30" value="${cm === null ? '' : g104Esc(cm)}" placeholder="${cm === null ? '—' : ''}" data-g104f="rweekly" data-s="${si}"><button type="button" data-g104a="rstep" data-s="${si}" data-d="1" aria-label="+">+</button></span></div>
-    <div class="g104act">${s.isNew ? '' : `<button type="button" data-g106="open" data-sn="${g104Esc(s.name)}" title="${g104Esc(t('Parallel & blocks'))}">⫴</button>`}<button type="button" data-g104a="copy" data-s="${si}" title="${g104Esc(t('Copy as a new row'))}">⧉</button>${s.isNew ? `<button type="button" class="dng" data-g104a="delsub" data-s="${si}" title="${g104Esc(t('Remove this new row'))}">${ic('trash')}</button>` : `<button type="button" class="dng" disabled title="${g104Esc(t('Deleting stays in the old screens for now'))}">${ic('trash')}</button>`}</div>
+    <div class="g104act"><button type="button" data-g104a="copy" data-s="${si}" title="${g104Esc(t('Copy as a new row'))}">⧉</button>${s.isNew ? `<button type="button" class="dng" data-g104a="delsub" data-s="${si}" title="${g104Esc(t('Remove this new row'))}">${ic('trash')}</button>` : `<button type="button" class="dng" disabled title="${g104Esc(t('Deleting stays in the old screens for now'))}">${ic('trash')}</button>`}</div>
   </div>`;
 }
 function g104Attach(mn) {
   const D = G104.draft, orph = D.subs.map((x, i) => ({ x, i })).filter(o => !o.x.parent || !D.main.some(mm => lc(mm.name) === lc(o.x.parent)));
   return `<div class="g104attp" role="dialog"><h5 style="margin:0 0 6px;font-size:13px;color:var(--navy)">${t('Existing subjects without a main subject')}</h5>${orph.length ? orph.map(o => `<label><input type="checkbox" data-g104f="att" data-s="${o.i}"${G104.attSel[o.i] ? ' checked' : ''}> ${g104Esc(o.x.name || t('(no name)'))}</label>`).join('') + `<div class="g104row" style="margin-top:8px"><button type="button" class="g104btn pri" data-g104a="attgo" data-n="${g104Esc(mn)}">${t('Add selected under')} ${g104Esc(mn)}</button></div>` : `<div class="g104hint">${t('Every subject already has a main subject.')}</div>`}</div>`;
 }
+const g104IsImg = v => /^(data:image\/|https?:\/\/)/i.test(String(v || ''));
+const g104Box = (icon, name) => g104IsImg(icon) ? `<span class="g104box" style="padding:2px"><img src="${g104Esc(icon)}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:7px"></span>` : `<span class="g104box">${g104Esc(icon || (name || '?').charAt(0))}</span>`;
+const g104IcIn = (icon, f, attr) => g104IsImg(icon) ? `<span class="g104hint" title="${g104Esc(t('This icon is a picture. It is kept as it is.'))}">🖼</span>` : `<input type="text" class="g104in g104ic" data-g104f="${f}" ${attr} value="${g104Esc(icon)}" title="${t('Icon')}">`;
 function g104Page() {
   if (!G104.loaded) { g104Load(); return `<div class="g104"><p class="msg">${t('Loading...')}</p></div>`; }
   const D = G104.draft, c = g104Counts(), q = lc(G104.q);
@@ -13479,10 +13484,10 @@ function g104Page() {
     const allKids = D.subs.filter(x => lc(x.parent) === lc(m.name)).length;
     return `<div class="g104grp">
       <div class="g104r main" style="--g104c:${g104Esc(m.color)}">
-        <div class="g104c1 g104nm"><button type="button" class="g104btn" style="padding:4px 9px" data-g104a="toggle" data-n="${g104Esc(m.name)}" aria-expanded="${open}">${g104Chev(open)}</button><span class="g104box">${g104Esc(m.icon || (m.name || '?').charAt(0))}</span>
+        <div class="g104c1 g104nm"><button type="button" class="g104btn" style="padding:4px 9px" data-g104a="toggle" data-n="${g104Esc(m.name)}" aria-expanded="${open}">${g104Chev(open)}</button>${g104Box(m.icon, m.name)}
           <span class="g104tx"><input type="text" class="g104in" data-g104f="mname" data-m="${mi}" value="${g104Esc(m.name)}" placeholder="${t('Main subject name')}"${m.isNew ? '' : ' readonly'}><small><span class="g104tag">${t('Main subject')}</span> ${allKids} ${allKids === 1 ? t('sub-subject') : t('sub-subjects')}</small></span></div>
         <div><span class="g104lbl">${t('Colour')}</span><input type="color" data-g104f="mcolor" data-m="${mi}" value="${g104Esc(m.color)}" title="${t('Colour')}"></div>
-        <div><span class="g104lbl">${t('Icon')}</span><input type="text" class="g104in g104ic" data-g104f="micon" data-m="${mi}" value="${g104Esc(m.icon)}" title="${t('Icon')}"></div>
+        <div><span class="g104lbl">${t('Icon')}</span>${g104IcIn(m.icon, 'micon', 'data-m="' + mi + '"')}</div>
         <div><span class="g104lbl">${t('Status')}</span><label class="g104sw"><input type="checkbox" data-g104f="mactive" data-m="${mi}"${m.active ? ' checked' : ''}><i></i>${m.active ? t('Active') : t('Inactive')}</label></div>
         <div class="g104hint" style="grid-column:5/9;text-align:center">— ${t('parent level')} —</div>
         <div class="g104act"><button type="button" data-g104a="addsub" data-n="${g104Esc(m.name)}" title="${g104Esc(t('Add sub-subject'))}">+</button>${kids.length || allKids || !m.isNew ? '' : `<button type="button" class="dng" data-g104a="delmain" data-m="${mi}">${ic('trash')}</button>`}</div>
@@ -13650,6 +13655,9 @@ document.addEventListener('input', e => {
 #g105 .g5tot.no{background:#fdecea;color:#a3271b}
 #g105 .g5bar{position:relative;height:8px;background:var(--ln);border-radius:99px;margin:12px 0 4px}
 #g105 .g5bar i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--navy);border-radius:99px}
+#g105 .g5rng{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:99px;margin:14px 0 4px;background:linear-gradient(to right,var(--navy) var(--v),var(--ln) var(--v));outline:none;cursor:pointer}
+#g105 .g5rng::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--navy);cursor:grab}
+#g105 .g5rng::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--navy);cursor:grab}
 #g105 .g5scale{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
 #g105 .g5qa{display:flex;flex-direction:column}
 #g105 .g5qa button{display:flex;gap:10px;align-items:center;text-align:start;border:none;border-bottom:1px solid var(--ln);background:transparent;padding:10px 14px;cursor:pointer;color:var(--ink);font:inherit}
@@ -13687,6 +13695,7 @@ const g105Pk = () => G105.subj + '|' + G105.grade;
 const g105Cp = o => JSON.parse(JSON.stringify(o));
 const g105Nd = () => '<span class="g5nd"></span>';
 Object.assign(AR, {
+  'This icon is a picture. It is kept as it is.': 'الأيقونة دي صورة وهتفضل زي ما هي.', 'Subjects taught at the same time (French / German, blocks)': 'مواد بتتدرس في نفس الوقت (فرنساوي / ألماني، بلوكات)',
   'Add existing subjects': 'إضافة مواد موجودة', 'Existing subjects without a main subject': 'مواد موجودة بدون مادة رئيسية', 'Add selected under': 'أضف المختار تحت', 'Every subject already has a main subject.': 'كل المواد ليها مادة رئيسية.',
   '(no name)': '(بدون اسم)', 'Pick a main subject for each row, or use “Add existing subjects” on a main subject.': 'اختر المادة الرئيسية لكل صف، أو استخدم «إضافة مواد موجودة» عند المادة الرئيسية.', 'Parallel & blocks': 'متوازية وبلوكات'
 });
@@ -13769,6 +13778,26 @@ function g105Paint() {
 function g105Bands(sc) { // [{min,max,letter,pts}] from the school scale, highest first
   const a = (sc || []).slice().sort((p, q) => q.min - p.min); return a.map((r, i) => ({ min: r.min, max: i ? Math.ceil(a[i - 1].min) - 1 : 100, letter: r.letter, pts: r.pts }));
 }
+function g105TotTxt(tot) { return t('Total') + ': ' + Math.round(tot * 100) / 100 + ' — ' + (tot === 100 ? t('Total is 100%') : t('Total is not 100% (shares are still computed from it)')); }
+function g105PmNote(pm, pmEff) { const D = G105.D; return pm === '' || pm == null ? t('School default') + ': ' + esc(D.passDef == null ? '' : D.passDef) + '%' : t('Pass threshold is at') + ' ' + pmEff + '% ' + t('of total marks'); }
+/* update only the numbers that depend on what was typed, so the cursor never jumps */
+function g105Live() {
+  const D = G105.D, d = G105.d, k = g105Key(), sc = d.scheme[k] || {}, types = D.types.concat(d.addTypes || []);
+  const tot = types.reduce((a, x) => a + (Number(sc[x]) || 0), 0), bk = document.getElementById('g105bk'); if (!bk) return;
+  bk.querySelectorAll('.g5sh').forEach(td => { const x = td.dataset.k; td.textContent = tot && sc[x] ? Math.round(sc[x] / tot * 1000) / 10 + '%' : '—'; });
+  const te = document.getElementById('g5tot'); if (te) { te.className = 'g5tot ' + (tot === 100 ? 'ok' : (tot ? 'no' : '')); te.textContent = g105TotTxt(tot); }
+  const pm = d.pass && d.pass[g105Pk()] != null ? d.pass[g105Pk()] : '', pmEff = pm !== '' ? Number(pm) : Number(D.passDef) || 50, v = Math.max(1, Math.min(100, pmEff));
+  const r = document.getElementById('g5rng'); if (r) { r.value = v; r.style.setProperty('--v', v + '%'); }
+  const l = document.getElementById('g5pml'); if (l) l.textContent = pmEff + '%'; const n = document.getElementById('g5pmn'); if (n) n.innerHTML = g105PmNote(pm, pmEff);
+  const pn = bk.querySelector('[data-g105=pm]'); if (pn && document.activeElement !== pn) pn.value = pm;
+  const pv = document.getElementById('g5prev'); if (pv) pv.innerHTML = g105PrevRows();
+}
+function g105PrevRows() {
+  const d = G105.d, sPct = Math.max(0, Math.min(100, Number(G105.sample) || 0));
+  const a = (d.gpa.scale || []).slice().sort((p, q) => q.min - p.min), grI = a.find(r => sPct >= r.min) || a[a.length - 1] || { letter: '—', pts: '' };
+  const e = (d.egy || []).slice().sort((p, q) => q.min - p.min), r = e.find(x => sPct >= Number(x.min)) || e[e.length - 1], grE = r ? (HL === 'ar' ? r.ar || r.en : r.en || r.ar) : '—';
+  return `<td><b>${esc(G105.subj)}</b> ${esc(G105.grade)}</td><td>100</td><td>${esc(G105.sample)}</td><td>${sPct}%</td><td><span class="g5gr">${esc(grI.letter)}</span></td><td>${esc(grE)}</td><td>${esc(grI.pts)}</td>`;
+}
 function g105Html() {
   const D = G105.D, d = G105.d;
   const head = (back) => `<div class="g5h"><div><div class="g5bc">${t('Subjects')}${g105Main() ? ' › ' + esc(g105Main()) : ''} › ${esc(G105.subj)} › ${esc(G105.grade)}</div><h3>${t('Advanced settings')} — ${t('Grading weights')}</h3>
@@ -13780,7 +13809,7 @@ function g105Html() {
   const pm = d.pass && d.pass[g105Pk()] != null ? d.pass[g105Pk()] : '', pmEff = pm !== '' ? Number(pm) : Number(D.passDef) || 50;
   const stage = g105Stage(G105.grade), gpaOn = !!(d.gpa.stages && d.gpa.stages[stage]);
   const bands = g105Bands(d.gpa.scale), maxPts = d.gpa.scale.reduce((a, r) => Math.max(a, Number(r.pts) || 0), 0);
-  const rows = types.map(x => `<tr><td>${esc(t(x))}${skip.indexOf(x) >= 0 ? ` <span class="g5off">${g105Nd()} ${t('Not counted in the total')}</span>` : ''}</td><td><input type="number" min="0" step="any" data-fid="w:${esc(x)}" data-g105="w" data-k="${esc(x)}" value="${sc[x] == null ? '' : esc(sc[x])}"></td><td>${tot && sc[x] ? Math.round(sc[x] / tot * 1000) / 10 + '%' : '—'}</td></tr>`).join('');
+  const rows = types.map(x => `<tr><td>${esc(t(x))}${skip.indexOf(x) >= 0 ? ` <span class="g5off">${g105Nd()} ${t('Not counted in the total')}</span>` : ''}</td><td><input type="number" min="0" step="any" data-fid="w:${esc(x)}" data-g105="w" data-k="${esc(x)}" value="${sc[x] == null ? '' : esc(sc[x])}"></td><td class="g5sh" data-k="${esc(x)}">${tot && sc[x] ? Math.round(sc[x] / tot * 1000) / 10 + '%' : '—'}</td></tr>`).join('');
   const sec = (id, ico, title, sub, body, right) => `<div class="g5card"><div class="g5ch tg" data-g105="sec" data-id="${id}"><div><b>${title}</b><small>${sub}</small></div><div class="g5row" style="align-items:center">${right || ''}<span>${G105.sec[id] ? '▾' : (HL === 'ar' ? '◂' : '▸')}</span></div></div>${G105.sec[id] ? `<div class="g5b">${body}</div>` : ''}</div>`;
   const intlBody = `<div class="g5row"><div class="g5f">${t('GPA scale')}<b style="font-size:16px;color:var(--ink)">${maxPts || '—'}</b></div>
       <div class="g5f">${t('Counted in GPA')} (${esc(stage || '—')})<span class="g5sw ${gpaOn ? '' : 'off'}"><i></i>${gpaOn ? t('Enabled') : t('Disabled')}</span></div>
@@ -13794,21 +13823,21 @@ function g105Html() {
     <p class="g5off">${g105Nd()} ${t('These bands are for the whole school (Ministry subjects) and will be used by the report card.')}</p>`;
   const sPct = Math.max(0, Math.min(100, Number(G105.sample) || 0)), grI = (() => { const a = (d.gpa.scale || []).slice().sort((p, q) => q.min - p.min); return a.find(r => sPct >= r.min) || a[a.length - 1] || { letter: '—', pts: '' }; })(), grE = (() => { const a = (d.egy || []).slice().sort((p, q) => q.min - p.min); const r = a.find(x => sPct >= x.min) || a[a.length - 1]; return r ? (HL === 'ar' ? r.ar || r.en : r.en || r.ar) : '—'; })();
   const prevBody = `<label class="g5f" style="max-width:160px">${t('Sample student mark (out of 100)')}<input type="number" min="0" max="100" data-fid="smp" data-g105="smp" value="${esc(G105.sample)}"></label>
-    <table style="margin-top:8px"><thead><tr><th>${t('Subject')}</th><th>${t('Total mark')}</th><th>${t('Student mark')}</th><th>${t('Percentage')}</th><th>${t('Grade (Intl.)')}</th><th>${t('Grade (EGY)')}</th><th>GPA</th></tr></thead><tbody><tr><td><b>${esc(G105.subj)}</b> ${esc(G105.grade)}</td><td>100</td><td>${esc(G105.sample)}</td><td>${sPct}%</td><td><span class="g5gr">${esc(grI.letter)}</span></td><td>${esc(grE)}</td><td>${esc(grI.pts)}</td></tr></tbody></table>
+    <table style="margin-top:8px"><thead><tr><th>${t('Subject')}</th><th>${t('Total mark')}</th><th>${t('Student mark')}</th><th>${t('Percentage')}</th><th>${t('Grade (Intl.)')}</th><th>${t('Grade (EGY)')}</th><th>GPA</th></tr></thead><tbody><tr id="g5prev">${g105PrevRows()}</tr></tbody></table>
     <div class="g5row" style="margin-top:8px"><button class="g5btn" disabled>${g105Nd()} ${t('Export PDF')}</button><button class="g5btn" disabled>${g105Nd()} ${t('Print preview')}</button></div>`;
   return `<div id="g105" role="dialog" aria-modal="true">${head(`<button class="g5btn pri" data-g105="save"${G105.busy ? ' disabled' : ''}>${t('Save changes')}</button>`)}
   ${d.termCalc === 'avg' ? '' : `<div class="g5w">${t('Weights apply only when the term result is a weighted average. Change it in Grading rules.')}</div>`}
   <div class="g5card"><div class="g5ch"><div><b>${t('Components & weights')}</b><small>${d.scheme[k] ? '' : t('This subject and grade use the general rule until you save weights.')}</small></div></div><div class="g5b">
     <table><thead><tr><th>${t('Component')}</th><th>${t('Weight')}</th><th>${t('Share')}</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="g5tot ${tot === 100 ? 'ok' : (tot ? 'no' : '')}">${t('Total')}: ${Math.round(tot * 100) / 100} — ${tot === 100 ? t('Total is 100%') : t('Total is not 100% (shares are still computed from it)')}</div>
+    <div id="g5tot" class="g5tot ${tot === 100 ? 'ok' : (tot ? 'no' : '')}">${g105TotTxt(tot)}</div>
     <div class="g5row" style="align-items:center"><input type="text" data-fid="newn" data-g105="newn" placeholder="${esc(t('New component name'))}"> <button class="g5btn" data-g105="add">+ ${t('Add component')}</button></div>
     <div class="g5off">${g105Nd()} ${t('Show in certificate')} — ${t('Not active yet')}</div><div class="g5off">${g105Nd()} ${t('Draft / Confirmed')} — ${t('Not active yet')}</div><div class="g5off">${g105Nd()} ${t('Change history')} — ${t('Not active yet')}</div></div></div>
   <div class="g5grid">
     <div class="g5card"><div class="g5ch"><div><b>${t('Scoring thresholds')}</b><small>${t('Pass mark of this subject in this grade')}</small></div></div><div class="g5b">
       <div class="g5row"><label class="g5f">${t('Total mark')}<span class="g5big"><input type="number" value="100" disabled><span>${g105Nd()} ${t('Set on each assessment')}</span></span></label>
       <label class="g5f">${t('Pass mark (%)')}<span class="g5big"><input type="number" min="1" max="100" step="any" data-fid="pm" data-g105="pm" placeholder="${esc(D.passDef == null ? '' : D.passDef)}" value="${esc(pm)}"><span>%</span></span></label></div>
-      <div class="g5bar"><i style="width:${Math.max(0, Math.min(100, pmEff))}%"></i></div><div class="g5scale"><span>0</span><span>${pmEff}%</span><span>100</span></div>
-      <p class="g5off">${pm === '' ? t('School default') + ': ' + esc(D.passDef == null ? '' : D.passDef) + '%' : t('Pass threshold is at') + ' ' + pmEff + '% ' + t('of total marks')}</p></div></div>
+      <input type="range" id="g5rng" class="g5rng" min="1" max="100" step="1" value="${Math.max(1, Math.min(100, pmEff))}" data-g105="pmr" data-fid="pmr" style="--v:${Math.max(1, Math.min(100, pmEff))}%"><div class="g5scale"><span>0</span><span id="g5pml">${pmEff}%</span><span>100</span></div>
+      <p class="g5off" id="g5pmn">${g105PmNote(pm, pmEff)}</p></div></div>
     <div class="g5card"><div class="g5ch"><div><b>${t('Quick actions')}</b></div></div><div class="g5qa">
       <button disabled><span>${g105Nd()}</span><span><b>${t('Subject definition')}</b><small>${t('Manage subject info & curriculum')} — ${t('Not active yet')}</small></span></button>
       <button data-g105="applyall"${g105Siblings().length ? '' : ' disabled'}><span>⧉</span><span><b>${t('Apply to all stages of this subject')}</b><small>${g105Siblings().length ? t('Copies these weights and the pass mark to') + ' ' + esc(g105Siblings().join(', ')) : t('This subject has no other stages')}</small></span></button>
@@ -13823,7 +13852,7 @@ function g105Html() {
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-g105]'); if (!b) return;
-  const a = b.dataset.g105; if (/^(w|newn|pm|cr|bn|eg|smp)$/.test(a)) return;
+  const a = b.dataset.g105; if (/^(w|newn|pm|pmr|cr|bn|eg|smp)$/.test(a)) return;
   e.preventDefault(); e.stopPropagation();
   if (a === 'open') return g105Open(b.dataset.sn, b.dataset.v);
   if (a === 'close') return g105Close();
@@ -13844,12 +13873,12 @@ document.addEventListener('input', e => {
   const i = e.target; if (!i || !i.dataset || !G105.d || !G105.open) return; const a = i.dataset.g105; if (!a) return;
   const d = G105.d, k = g105Key(), v = i.value; G105.ok = false;
   if (a === 'w') { const sc = d.scheme[k] = d.scheme[k] || {}; if (v === '') delete sc[i.dataset.k]; else sc[i.dataset.k] = v; if (!Object.keys(sc).length) delete d.scheme[k]; }
-  else if (a === 'pm') { d.pass = d.pass || {}; if (v === '') delete d.pass[g105Pk()]; else d.pass[g105Pk()] = v; }
+  else if (a === 'pm' || a === 'pmr') { d.pass = d.pass || {}; if (v === '') delete d.pass[g105Pk()]; else d.pass[g105Pk()] = v; if (a === 'pmr') { const pn = document.querySelector('#g105 [data-g105=pm]'); if (pn) pn.value = v; } }
   else if (a === 'cr' || a === 'bn') { const m = d.gpa[a === 'cr' ? 'credits' : 'bonus'] = d.gpa[a === 'cr' ? 'credits' : 'bonus'] || {}; if (v === '') delete m[G105.subj]; else m[G105.subj] = v; return; }
-  else if (a === 'eg') { const r = d.egy[+i.dataset.i]; if (r) r[i.dataset.f] = i.dataset.f === 'min' ? v : v; }
+  else if (a === 'eg') { const r = d.egy[+i.dataset.i]; if (r) r[i.dataset.f] = v; }
   else if (a === 'smp') { G105.sample = v; }
   else return;
-  g105Paint();
+  g105Live();
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && G105.open) g105Close(); });
 </script>
