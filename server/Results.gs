@@ -22,7 +22,7 @@ function gr_gx_() {
   var o = {}; try { o = getSettings_().gradingX || {}; } catch (e) { o = {}; } if (!o || typeof o !== 'object') o = {};
   var g = o.gpa && typeof o.gpa === 'object' ? o.gpa : {};
   var sc = (Array.isArray(g.scale) && g.scale.length ? g.scale : GR_SCALE0.map(function (x) { return { min: x[0], letter: x[1], pts: x[2] }; })).map(function (x) { return { min: Number(x.min), letter: String(x.letter || ''), pts: Number(x.pts) }; }).sort(function (a, b) { return b.min - a.min; });
-  return (GR_GX_ = { termCalc: o.termCalc === 'avg' ? 'avg' : 'sum', yearCalc: o.yearCalc === 'sum' ? 'sum' : 'avg', termW: (o.termW && typeof o.termW === 'object') ? o.termW : {}, scheme: (o.scheme && typeof o.scheme === 'object') ? o.scheme : {},
+  return (GR_GX_ = { termCalc: o.termCalc === 'avg' ? 'avg' : 'sum', yearCalc: o.yearCalc === 'sum' ? 'sum' : 'avg', termW: (o.termW && typeof o.termW === 'object') ? o.termW : {}, scheme: (o.scheme && typeof o.scheme === 'object') ? o.scheme : {}, pass: (o.pass && typeof o.pass === 'object') ? o.pass : {},
     gpa: { stages: g.stages && typeof g.stages === 'object' ? g.stages : { 'G10-G12': true }, mode: g.mode === 'credit' ? 'credit' : 'equal', credits: (g.credits && typeof g.credits === 'object') ? g.credits : {}, bonus: (g.bonus && typeof g.bonus === 'object') ? g.bonus : {}, scale: sc } });
 }
 function gr_schemeOf_(subj, stage, grade) { var S = gr_gx_().scheme; return (grade && S['sg:' + subj + '|' + grade]) || S['subject:' + subj] || S['stage:' + stage] || S['*'] || null; }   // sg:Subject|Grade (the Subjects page) wins, then the subject, the stage, then everyone
@@ -36,10 +36,12 @@ function gr_termPct_(s, subj, items) {
   var sw = 0, sp = 0; Object.keys(cat).forEach(function (k) { var w = Number(sch[k]); if (!(w > 0)) return; sw += w; sp += w * cat[k][0] / cat[k][1] * 100; });
   return sw ? gr_round_(sp / sw) : null;
 }
+/** pass mark (%) of a subject in a grade: the one saved in the Subjects page, else the school default */
+function gr_passOf_(subj, grade, cfg) { var v = Number((gr_gx_().pass || {})[subj + '|' + grade]); return v > 0 ? v : cfg.pass; }
 function gr_gradeOf_(pct) { var sc = gr_gx_().gpa.scale, i; if (pct == null) return null; for (i = 0; i < sc.length; i++) if (pct >= sc[i].min) return { letter: sc[i].letter, pts: sc[i].pts }; return { letter: sc[sc.length - 1].letter, pts: sc[sc.length - 1].pts }; }
-function gr_gxOut_() { var g = gr_gx_(); return { termCalc: g.termCalc, yearCalc: g.yearCalc, termW: g.termW, scheme: g.scheme, gpa: g.gpa }; }
+function gr_gxOut_() { var g = gr_gx_(); return { termCalc: g.termCalc, yearCalc: g.yearCalc, termW: g.termW, scheme: g.scheme, pass: g.pass, gpa: g.gpa }; }
 function api_grGradingGet() {
-  var cfg = gr_cfg_(); return { gx: gr_gxOut_(), terms: cfg.terms, types: cfg.types, skip: cfg.skip, stages: GR_STAGES.map(function (x) { return x[0]; }), subjects: Db.read('Subjects').map(function (r) { return r[0]; }), can: gr_mgr_() };
+  var cfg = gr_cfg_(); return { gx: gr_gxOut_(), passDef: cfg.pass, terms: cfg.terms, types: cfg.types, skip: cfg.skip, stages: GR_STAGES.map(function (x) { return x[0]; }), subjects: Db.read('Subjects').map(function (r) { return r[0]; }), can: gr_mgr_() };
 }
 function api_grGradingSave(o) {
   o = o || {}; var cfg = gr_cfg_(), subs = {}, stg = {}; Db.read('Subjects').forEach(function (r) { subs[r[0]] = 1; }); GR_STAGES.forEach(function (x) { stg[x[0]] = 1; });
@@ -55,6 +57,8 @@ function api_grGradingSave(o) {
     var row = {}, any = false; Object.keys(o.scheme[k] || {}).forEach(function (t) { if (allT.indexOf(t) < 0) throw new Error('Unknown assessment type: ' + t); var v = o.scheme[k][t]; if (v == null || String(v).trim() === '') return; row[t] = num(v, 0, 1000, 'The weight of ' + t); any = true; });
     if (any) out.scheme[k] = row;
   });
+  var pm = {}; Object.keys(o.pass || {}).slice(0, 600).forEach(function (k) { var i = k.lastIndexOf('|'); if (!(i > 0 && subs[k.slice(0, i)] && GR_ORDER.indexOf(k.slice(i + 1)) >= 0)) throw new Error('Unknown scope: ' + k); var v = o.pass[k]; if (v == null || String(v).trim() === '') return; pm[k] = num(v, 1, 100, 'The pass mark of ' + k.replace('|', ' ')); });
+  out.pass = pm;
   var g = o.gpa || {}, sc = (g.scale || []).map(function (x, i) { return { min: num(x.min, 0, 100, 'Row ' + (i + 1) + ' minimum'), letter: gr_clip_(x.letter, 4), pts: num(x.pts, 0, 10, 'Row ' + (i + 1) + ' points') }; });
   if (sc.length) { if (sc.length > 30) throw new Error('At most 30 rows in the scale.'); sc.forEach(function (x) { if (!x.letter) throw new Error('Every row needs a letter.'); }); if (!sc.some(function (x) { return x.min === 0; })) throw new Error('The scale must reach 0 (the lowest grade starts at 0).'); }
   var st = {}; Object.keys(g.stages || {}).forEach(function (k) { if (stg[k] && g.stages[k]) st[k] = true; });

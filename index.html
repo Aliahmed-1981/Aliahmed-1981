@@ -13560,6 +13560,7 @@ Object.assign(AR, {
   'Loading...': 'جارٍ التحميل...'
 });
 Object.assign(AR, {
+  'Advanced settings': 'إعدادات متقدمة', 'Pass mark (%)': 'درجة النجاح (٪)', 'School default': 'الافتراضي للمدرسة', 'Credit hours (this subject, all grades)': 'الساعات المعتمدة (للمادة في كل الصفوف)', 'Honors / AP bonus (this subject)': 'زيادة Honors / AP (للمادة)', 'Credit hours count only when the GPA total is by credit hours (Grading rules).': 'الساعات المعتمدة بتحسب بس لما إجمالي GPA = بالساعات المعتمدة (قواعد الدرجات).',
   'A main subject needs a name.': 'المادة الرئيسية لازم لها اسم.', 'A sub-subject needs a name.': 'المادة الفرعية لازم لها اسم.',
   'Add Main Subject': 'إضافة مادة رئيسية', 'Add sub-subject': 'إضافة مادة فرعية', 'Colour': 'اللون', 'Compulsory (default)': 'إجباري (الافتراضي)',
   'Core': 'أساسية', 'Icon': 'الأيقونة', 'Inactive': 'غير نشطة', 'Main Subjects': 'المواد الرئيسية', 'Main subject': 'مادة رئيسية',
@@ -13595,6 +13596,12 @@ function g105Html() {
   ${d.scheme[k] ? '' : `<p class="g105off">${t('This subject and grade use the general rule until you save weights.')}</p>`}
   <table><thead><tr><th>${t('Component')}</th><th>${t('Weight')}</th><th>${t('Share')}</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="g105tot ${tot === 100 ? 'ok' : (tot ? 'no' : '')}">${t('Total')}: ${Math.round(tot * 100) / 100} — ${tot === 100 ? t('Total is 100%') : t('Total is not 100% (shares are still computed from it)')}</div>
+  <h4 style="margin:12px 0 4px;color:var(--navy)">${t('Advanced settings')}</h4>
+  <table><tbody>
+  <tr><td>${t('Pass mark (%)')}</td><td><input type="number" min="1" max="100" step="any" data-g105="pm" placeholder="${esc(D.passDef == null ? '' : D.passDef)}" value="${d.pass && d.pass[G105.subj + '|' + G105.grade] != null ? esc(d.pass[G105.subj + '|' + G105.grade]) : ''}"></td><td><small class="g105off">${t('School default')}: ${esc(D.passDef == null ? '' : D.passDef)}</small></td></tr>
+  <tr><td>${t('Credit hours (this subject, all grades)')}</td><td><input type="number" min="0" max="20" step="any" data-g105="cr" value="${d.gpa.credits && d.gpa.credits[G105.subj] != null ? esc(d.gpa.credits[G105.subj]) : ''}"></td><td><small class="g105off">${d.gpa.mode === 'credit' ? '' : t('Credit hours count only when the GPA total is by credit hours (Grading rules).')}</small></td></tr>
+  <tr><td>${t('Honors / AP bonus (this subject)')}</td><td><input type="number" min="0" max="2" step="0.1" data-g105="bn" value="${d.gpa.bonus && d.gpa.bonus[G105.subj] != null ? esc(d.gpa.bonus[G105.subj]) : ''}"></td><td></td></tr>
+  </tbody></table>
   <div><input type="text" data-g105="newn" placeholder="${esc(t('New component name'))}"> <button data-g105="add">${t('Add component')}</button></div>
   <div class="g105off">${t('Show in certificate')} — ${t('Not active yet')}</div><div class="g105off">${t('Draft / Confirmed')} — ${t('Not active yet')}</div><div class="g105off">${t('Change history')} — ${t('Not active yet')}</div>
   ${G105.err ? `<p class="g105e">${esc(G105.err)}</p>` : ''}${G105.ok ? `<p class="g105tot ok">${t('Saved')}</p>` : ''}
@@ -13602,7 +13609,7 @@ function g105Html() {
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-g105]'); if (!b) return;
-  const a = b.dataset.g105; if (a === 'w' || a === 'newn') return;
+  const a = b.dataset.g105; if (a === 'w' || a === 'newn' || a === 'pm' || a === 'cr' || a === 'bn') return;
   e.preventDefault(); e.stopPropagation();
   if (a === 'open') return g105Open(b.dataset.sn, b.dataset.v);
   if (a === 'close') { G105.open = false; return g105Paint(); }
@@ -13616,6 +13623,12 @@ document.addEventListener('click', async e => {
   }
 }, true);
 document.addEventListener('input', e => {
+  const i0 = e.target; if (i0 && i0.dataset && /^(pm|cr|bn)$/.test(i0.dataset.g105 || '') && G105.d) {
+    const d0 = G105.d, kk = G105.subj + '|' + G105.grade, v = i0.value; G105.ok = false;
+    if (i0.dataset.g105 === 'pm') { d0.pass = d0.pass || {}; if (v === '') delete d0.pass[kk]; else d0.pass[kk] = v; }
+    else { const m = d0.gpa[i0.dataset.g105 === 'cr' ? 'credits' : 'bonus'] = d0.gpa[i0.dataset.g105 === 'cr' ? 'credits' : 'bonus'] || {}; if (v === '') delete m[G105.subj]; else m[G105.subj] = v; }
+    return;
+  }
   const i = e.target; if (!i || !i.dataset || i.dataset.g105 !== 'w' || !G105.d) return;
   const k = g105Key(), sc = G105.d.scheme[k] = G105.d.scheme[k] || {};
   if (i.value === '') delete sc[i.dataset.k]; else sc[i.dataset.k] = i.value;
