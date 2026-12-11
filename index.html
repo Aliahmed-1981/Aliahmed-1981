@@ -13988,6 +13988,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && G106.open)
 </script>
 
 <style>
+.g107tabs{display:flex;gap:6px;margin:0 0 10px;border-bottom:2px solid var(--ln)}
+.g107tb{border:0;background:transparent;padding:9px 16px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:8px 8px 0 0}
+.g107tb.on{color:var(--navy);border-bottom-color:var(--navy);background:var(--sf)}
 .g107c{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-top:12px}
 .g107c h4{margin:0 0 6px;color:var(--navy)}
 .g107off{color:#888;font-size:12.5px}.g107off:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#aaa;margin-inline-end:6px}
@@ -14006,14 +14009,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && G106.open)
 <script>
 /* G107 - annual certificate (phase 4): all terms of the year, year %, letter + points, year / cumulative GPA. American format first; the Egyptian one is a temporary layout until the school sends its own. */
 Object.assign(AR, {
-  'Annual certificate': 'الشهادة السنوية', 'Annual report card': 'الشهادة السنوية', 'Format': 'النموذج', 'American (letters + GPA)': 'أمريكي (حروف + GPA)', 'Egyptian (temporary layout)': 'مصري (شكل مؤقت)',
+  'Annual certificate': 'الشهادة السنوية', 'Term report': 'تقرير الترم', 'Annual report card': 'الشهادة السنوية', 'Format': 'النموذج', 'American (letters + GPA)': 'أمريكي (حروف + GPA)', 'Egyptian (temporary layout)': 'مصري (شكل مؤقت)',
   'Show annual certificate': 'عرض الشهادة السنوية', 'Print annual certificate': 'طباعة الشهادة السنوية', 'Year result': 'نتيجة السنة', 'Grade': 'التقدير', 'Points': 'النقاط', 'Credit hours': 'الساعات',
   'Year average': 'متوسط السنة', 'Year GPA': 'GPA السنة', 'Weighted GPA': 'GPA بالـHonors', 'Cumulative GPA': 'GPA التراكمي', 'Attendance': 'الحضور', 'Conduct': 'السلوك', 'Not enabled': 'غير مفعّل',
   'GPA is not used for this stage': 'الـGPA غير مستخدم لهذه المرحلة', 'Temporary Egyptian layout - will change to the school format': 'شكل مصري مؤقت - هيتغير لشكل المدرسة', 'Class teacher': 'مشرف الفصل', 'Principal': 'المدير', 'Parent': 'ولي الأمر',
   'Showing the first 2 only; Print gives every certificate, one page each.': 'بيظهر أول شهادتين بس؛ الطباعة بتطلع كل الشهادات، كل واحدة في صفحة.', 'Grading scale': 'مقياس التقديرات', 'Earlier years': 'سنوات سابقة', 'Pick a class first': 'اختر الفصل الأول', 'Total': 'المجموع', 'Result': 'النتيجة',
   'Annual certificate: every term of the year, the year result, letter, points and GPA (year and cumulative). Attendance and conduct show as not enabled for now.': 'الشهادة السنوية: كل ترمات السنة ونتيجة السنة والتقدير والنقاط والـGPA (للسنة وتراكمي). الحضور والسلوك غير مفعّلين دلوقتي.'
 });
-const G107 = { R: null, gx: null, fmt: 'us', busy: false, err: '' };
+const G107 = { tab: 'term', R: null, gx: null, fmt: 'us', busy: false, err: '' };
 const g107Egy = (gx, pct) => { const e = ((gx && gx.egy) || []).slice().sort((a, b) => b.min - a.min), r = e.find(x => pct >= Number(x.min)) || e[e.length - 1]; return r ? (r.ar || r.en || '') : ''; };
 const g107Pc = v => v == null || v === '' ? '–' : String(Math.round(Number(v) * 10) / 10);
 function g107Card() {
@@ -14043,11 +14046,15 @@ ${!eg && scale ? `<div class="g7lg">${t('Grading scale')}: ${scale}</div>` : ''}
 <div class="g7sg"><span>${t('Class teacher')}</span><span>${t('Principal')}</span><span>${t('Parent')}</span></div></div>`;
 }
 const g107Rep = g61Reports;
-g61Reports = function () { return g107Rep() + g107Card(); };
+g61Reports = function () {
+  const T = G107.tab, tb = (k, l) => `<button type="button" class="g107tb${T == k ? ' on' : ''}" data-g107="tab" data-k="${k}" role="tab" aria-selected="${T == k}">${t(l)}</button>`;
+  return `<div class="g107tabs" role="tablist">${tb('term', 'Term report')}${tb('year', 'Annual certificate')}</div>` + (T == 'year' ? g107Card() : g107Rep());
+};
 document.addEventListener('change', e => { const i = e.target; if (i && i.dataset && i.dataset.g107 == 'fmt') { G107.fmt = i.value; e.stopPropagation(); render(); } }, true);
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-g107]'); if (!b || b.tagName == 'SELECT') return; e.stopPropagation();
   const a = b.dataset.g107, R = GR.rep || {};
+  if (a == 'tab') { G107.tab = b.dataset.k; return render(); }
   if (a == 'print') return printHtml(G107.R.list.map(s => g107Sheet(s)).join(''), true);
   if (a == 'show') {
     if (!R.cls) return toast(t('Pick a class first'));
