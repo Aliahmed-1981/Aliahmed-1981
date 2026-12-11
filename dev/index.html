@@ -7528,6 +7528,7 @@ function g51Label() {
 const g51KB = [
   { id: 'subjpar', p: ['st', '*'], kw: 'متوازية بلوك parallel block مواد في نفس الوقت فرنساوي المانى ربط مادة بمادة رئيسية مواد موجودة', q: ['كيف أضيف مواد متوازية أو بلوكات؟ وكيف أربط مادة موجودة بمادة رئيسية؟', 'How do I add parallel/block subjects, or attach an existing subject to a main subject?'], a: ['<ol><li>الإعدادات ← المواد.</li><li>متوازية/بلوك: اضغط زرار «⇉ مواد متوازية وبلوكات» في صف المادة الفرعية، واختر المواد اللي بتتدرس معها في نفس الوقت والفصل، ثم «إنشاء المجموعة» و«حفظ».</li><li>مادة موجودة بدون مادة رئيسية: عند المادة الرئيسية اضغط «إضافة مواد موجودة» واختر المواد، أو اختر المادة الرئيسية من القائمة في صف المادة.</li></ol>'] },
   { id: 'annualcert', p: ['gr', '*'], kw: 'شهادة سنوية annual report card certificate gpa تراكمي حروف مصري طباعة', q: ['كيف أطبع الشهادة السنوية للطالب؟', 'How do I print the annual certificate?'], a: ['<ol><li>الامتحانات والدرجات ← تقارير أولياء الأمور.</li><li>اختر الفصل (وممكن طالب واحد).</li><li>تحت «الشهادة السنوية» اختر النموذج: أمريكي (حروف + GPA) أو مصري (شكل مؤقت).</li><li>اضغط «عرض الشهادة السنوية» ثم «طباعة» (كل طالب في صفحة).</li></ol><p>فيها كل ترمات السنة ونتيجة السنة والتقدير والنقاط وGPA السنة والتراكمي. الحضور والسلوك غير مفعّلين دلوقتي.</p>'] },
+  { id: 'lessonrec', p: ['*'], kw: 'حصة سجل الحصة خطة الحصة واجب رابط درايف نشر حصصي lesson plan homework drive link publish', q: ['كيف أكتب خطة الحصة والواجب وأنشرها للطلاب؟', 'How do I write a lesson plan and homework and publish it to students?'], a: ['<ol><li>افتح تاب «حصصي» (في الشريط).</li><li>اختار اليوم (أي يوم، النهارده أو بعد شهر)، هتظهر حصصك في اليوم ده.</li><li>اضغط «فتح» على الحصة: اكتب الخطة، اختار النوع (شرح/مراجعة/امتحان/نشاط)، اكتب الواجب، وضيف روابط Google Drive (لازم تبدأ بـ https://).</li><li>اختار وقت الظهور للطلاب وأولياء الأمور: أول ما أنشر، 12 بالليل يوم الحصة، وقت بداية الحصة، أو بعد الحصة بكام يوم.</li><li>«حفظ كمسودة» (محدش يشوفها) أو «حفظ ونشر».</li></ol><p>الأدمن يختار أي مدرس. الحضور في الحصة غير مفعّل لحد الخطوة الجاية.</p>'] },
   { id: 'gradew', p: ['st', '*'], kw: 'اوزان الدرجات وزن المكونات المادة الفرعية الصف quiz امتحان grading weights', q: ['كيف أحدد أوزان الدرجات لكل مادة وصف؟', 'How do I set grading weights per subject and grade?'], a: ['<ol><li>الإعدادات ← المواد (الشجرة).</li><li>في صف المادة الفرعية اضغط خانة «الصفوف»، وبعدها «أوزان الدرجات» جنب الصف المطلوب.</li><li>اكتب وزن كل مكوّن (امتحان الترم، Quiz …) — المجموع الأفضل ١٠٠، ودرجة النجاح للمادة في الصف.</li><li>تحت: النظام الدولي (الساعات المعتمدة وHonors وحدود GPA) والنظام المصري (تقديرات الوزارة) ومعاينة كارت.</li><li>«حفظ التغييرات». «تطبيق على كل صفوف المادة» بينسخ الأوزان للصفوف التانية، و«استعادة الافتراضي» بيرجّع للقاعدة العامة.</li></ol><p>الأوزان بتشتغل لما نتيجة الترم = «متوسط موزون» في قواعد الدرجات. ترتيب الأولوية: مادة+صف ← مادة ← مرحلة ← الكل.</p>'] },
   { id: 'subjtree', p: ['st', '*'], kw: 'مواد شجره مادة رئيسيه فرعيه نظام مصري امريكي حصص الاسبوع اجباري اختياري subjects tree main sub', q: ['إزاي أعدّ المواد والشجرة؟', 'How do I set up subjects and the tree?'],
     a: ['<ol><li>من الإعدادات ← المواد ← اضغط «إضافة مادة رئيسية» واكتب اسمها.</li><li>اضغط «إضافة مادة فرعية» تحت المادة الرئيسية، واكتب اسمها واختر لونها وأيقونتها.</li><li>اختار الأنظمة (مصري / أمريكي) والصفوف اللي بتتدرس فيها.</li><li>لكل صف: اكتب عدد الحصص أسبوعيًا، واختار إجباري أو اختياري.</li><li>اضغط «حفظ التغييرات». تغيير الاسم والحذف من الشاشات القديمة حاليًا.</li></ol>'],
@@ -14066,6 +14067,138 @@ document.addEventListener('click', async e => {
     } catch (x) { G107.err = String((x && x.message) || x); }
     G107.busy = false; render();
   }
+}, true);
+</script>
+
+<style>
+.g108{color:var(--ink)}
+.g108 h2{margin:0 0 4px;color:var(--navy);font-size:22px}
+.g108 .g8bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.g108 .g8bar input[type=date],.g108 select{padding:7px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);font:inherit}
+.g108 .g8b{border:1px solid var(--ln);background:var(--sf);color:var(--navy);border-radius:10px;padding:7px 12px;cursor:pointer;font:inherit}
+.g108 .g8b.pri{background:var(--navy);color:#fff;border-color:var(--navy)}.g108 .g8b:disabled{opacity:.5;cursor:not-allowed}
+.g108 .g8wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0}
+.g108 .g8d{border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;font:inherit;color:var(--ink)}
+.g108 .g8d.on{background:var(--navy);color:#fff;border-color:var(--navy)}.g108 .g8d small{display:block;opacity:.8;font-size:11px}
+.g108 .g8d b{display:block}
+.g108 .g8l{background:var(--sf);border:1px solid var(--ln);border-radius:14px;margin:8px 0;box-shadow:var(--sh);overflow:hidden}
+.g108 .g8h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px}
+.g108 .g8t{font-variant-numeric:tabular-nums;color:var(--mut);min-width:96px;direction:ltr;text-align:start}
+.g108 .g8n{flex:1;min-width:160px;font-weight:600}
+.g108 .g8c{font-size:11.5px;padding:2px 9px;border-radius:999px;background:#e9eff4;color:var(--navy)}
+.g108 .g8c.dr{background:#fff3d6;color:#8a5a00}.g108 .g8c.pb{background:#e4f3ef;color:var(--teal)}
+.g108 .g8f{border-top:1px dashed var(--ln);padding:12px;display:grid;gap:10px;background:var(--bg)}
+.g108 .g8f label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.g108 .g8f textarea,.g108 .g8f input[type=text],.g108 .g8f input[type=number]{padding:8px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);font:inherit;width:100%;box-sizing:border-box}
+.g108 .g8f textarea{min-height:90px;resize:vertical}
+.g108 .g8lk{display:grid;grid-template-columns:1fr 2fr auto;gap:6px;align-items:center}
+.g108 .g8row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.g108 .g8err{color:var(--bad);font-size:12.5px}
+.g108 .g8off{color:#888;font-size:12.5px}.g108 .g8off:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#aaa;margin-inline-end:6px}
+@media (max-width:640px){.g108 .g8lk{grid-template-columns:1fr}.g108 .g8wk{gap:3px}}
+</style>
+<script>
+/* G108 - "My lessons" (phase 5): the lesson record. Tab 'lp'. Server: Lesson.gs (api_lpDay, api_lpWeek, api_lpSave). Attachments are Drive links for now. */
+Object.assign(AR, {
+  'My lessons': 'حصصي', 'Lesson record': 'سجل الحصة', 'Today': 'النهار ده', 'Previous day': 'اليوم اللي قبله', 'Next day': 'اليوم اللي بعده', 'Teacher': 'المدرس',
+  'No lessons on this day.': 'مفيش حصص في اليوم ده.', 'Open': 'فتح', 'Close': 'إغلاق', 'Empty': 'فاضية', 'Draft': 'مسودة', 'Published': 'منشورة',
+  'Lesson plan': 'خطة الحصة', 'Lesson type': 'نوع الحصة', 'Explanation': 'شرح', 'Revision': 'مراجعة', 'Exam': 'امتحان', 'Activity': 'نشاط', 'Homework': 'الواجب',
+  'Links (Google Drive)': 'روابط (Google Drive)', 'Link name': 'اسم الرابط', 'Link (https://...)': 'الرابط (https://...)', 'Add link': 'إضافة رابط',
+  'Show to students and parents': 'يظهر للطلاب وأولياء الأمور', 'As soon as I publish': 'أول ما أنشر', 'At 00:00 on the lesson day': 'الساعة 12 بالليل يوم الحصة', 'At the lesson start time': 'وقت بداية الحصة', 'Some days after the lesson': 'بعد الحصة بكام يوم',
+  'Days after': 'عدد الأيام', 'Save as draft': 'حفظ كمسودة', 'Save and publish': 'حفظ ونشر', 'Saved': 'اتحفظ', 'Group': 'مجموعة', 'Lessons': 'حصص',
+  'Students and parents see only published lessons, at the time you choose. Attendance for the lesson comes in the next step.': 'الطلاب وأولياء الأمور بيشوفوا المنشور بس، في الوقت اللي تختاره. الحضور في الحصة هييجي في الخطوة الجاية.',
+  'Attendance': 'الحضور', 'Not enabled': 'غير مفعّل', 'Lesson record: plan, type, Drive links, homework and when it shows to students.': 'سجل الحصة: الخطة والنوع وروابط Drive والواجب ووقت ظهورها للطلاب.'
+});
+Object.assign(AR, Object.fromEntries(Object.entries({ 'Sun': 'الأحد', 'Mon': 'الاثنين', 'Tue': 'الثلاثاء', 'Wed': 'الأربعاء', 'Thu': 'الخميس', 'Fri': 'الجمعة', 'Sat': 'السبت', 'All': 'الكل' }).filter(([k]) => !(k in AR))));
+const G108 = { date: '', day: null, week: null, tid: '', open: '', f: null, busy: false, err: '', load: '' };
+const g108Pad = n => ('0' + n).slice(-2), g108Str = d => d.getFullYear() + '-' + g108Pad(d.getMonth() + 1) + '-' + g108Pad(d.getDate());
+const g108Parse = s => { const p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+const g108Add = (s, n) => { const d = g108Parse(s); d.setDate(d.getDate() + n); return g108Str(d); };
+const g108Sun = s => g108Add(s, -g108Parse(s).getDay());
+const g108Tm = m => g108Pad(Math.floor(m / 60)) + ':' + g108Pad(m % 60);
+const g108Ok = () => !!(S && S.role && ['admin', 'teacher', 'hod', 'coordinator'].includes(S.role));
+TABS.splice(Math.max(TABS.findIndex(x => x[0] == 'rp'), 0), 0, ['lp', 'My lessons', 'book']);
+async function g108Load(force) {
+  if (!G108.date) G108.date = g108Str(new Date());
+  const k = G108.date + '|' + G108.tid + '|' + g108Sun(G108.date); if (G108.busy || (!force && G108.load === k)) return;
+  G108.busy = true; G108.load = k;
+  try {
+    const [d, w] = await Promise.all([srv('api_lpDay', G108.date, G108.tid || undefined), srv('api_lpWeek', g108Sun(G108.date), G108.tid || undefined)]);
+    G108.day = d; G108.week = w; G108.err = '';
+  } catch (e) { G108.err = String((e && e.message) || e).replace(/^Error:\s*/, ''); G108.load = ''; }
+  G108.busy = false; if (TAB == 'lp') render();
+}
+function g108Rule(m) { m = m || 'now'; if (/^delay:/.test(m)) return t('Some days after the lesson') + ' (' + m.split(':')[1] + ')'; return t(m == 'day' ? 'At 00:00 on the lesson day' : m == 'time' ? 'At the lesson start time' : 'As soon as I publish'); }
+function g108Form(x) {
+  const r = x.rec || {}, m = r.mode || 'now', dl = /^delay:/.test(m) ? m.split(':')[1] : '2', links = (r.links || []).map(l => ({ url: l.url, name: l.name }));
+  return { key: x.key, plan: r.plan || '', type: r.type || 'lesson', homework: r.homework || '', mode: /^delay:/.test(m) ? 'delay' : m, delay: dl, links };
+}
+function g108Card(x) {
+  const r = x.rec, st = !r || !(r.plan || r.homework || (r.links || []).length) && r.status != 'published' ? 'e' : r.status == 'published' ? 'p' : 'd', open = G108.open == x.key, F = G108.f;
+  const chip = st == 'e' ? `<span class="g8c">${t('Empty')}</span>` : st == 'p' ? `<span class="g8c pb">${t('Published')} · ${esc(g108Rule(r.mode))}</span>` : `<span class="g8c dr">${t('Draft')}</span>`;
+  let h = `<div class="g8l"><div class="g8h"><span class="g8t">${g108Tm(x.start)} – ${g108Tm(x.end)}</span><span class="g8n">${esc(x.s)} · ${esc(x.c)}${x.g ? ' · ' + esc(x.g) : ''}${G108.day.teachers.length ? ' · ' + esc((x.names || []).join(', ')) : ''}</span>${chip}<button class="g8b" data-g108="${open ? 'close' : 'open'}" data-key="${esc(x.key)}">${open ? t('Close') : t('Open')}</button></div>`;
+  if (open && F && F.key == x.key) {
+    const opt = (v, l) => `<option value="${v}"${F.type == v ? ' selected' : ''}>${t(l)}</option>`, mo = (v, l) => `<option value="${v}"${F.mode == v ? ' selected' : ''}>${t(l)}</option>`;
+    h += `<div class="g8f"><label>${t('Lesson plan')}<textarea data-g108f="plan" maxlength="4000">${esc(F.plan)}</textarea></label>
+<div class="g8row"><label>${t('Lesson type')}<select data-g108f="type">${opt('lesson', 'Explanation')}${opt('review', 'Revision')}${opt('exam', 'Exam')}${opt('activity', 'Activity')}</select></label></div>
+<label>${t('Homework')}<textarea data-g108f="homework" maxlength="2000" style="min-height:60px">${esc(F.homework)}</textarea></label>
+<div><b style="font-size:13px;color:var(--mut)">${t('Links (Google Drive)')}</b>${F.links.map((l, i) => `<div class="g8lk"><input type="text" data-g108f="lname" data-i="${i}" value="${esc(l.name)}" placeholder="${esc(t('Link name'))}"><input type="text" dir="ltr" data-g108f="lurl" data-i="${i}" value="${esc(l.url)}" placeholder="${esc(t('Link (https://...)'))}"><button class="g8b" data-g108="dellink" data-i="${i}" aria-label="x">✕</button></div>`).join('')}<div style="margin-top:6px"><button class="g8b" data-g108="addlink"${F.links.length >= 20 ? ' disabled' : ''}>+ ${t('Add link')}</button></div></div>
+<div class="g8row"><label>${t('Show to students and parents')}<select data-g108f="mode">${mo('now', 'As soon as I publish')}${mo('day', 'At 00:00 on the lesson day')}${mo('time', 'At the lesson start time')}${mo('delay', 'Some days after the lesson')}</select></label>${F.mode == 'delay' ? `<label>${t('Days after')}<input type="number" min="0" max="60" data-g108f="delay" value="${esc(F.delay)}" style="width:90px"></label>` : ''}</div>
+<div class="g8row"><span class="g8off">${t('Attendance')}: ${t('Not enabled')}</span></div>
+${G108.ferr ? `<div class="g8err">${esc(G108.ferr)}</div>` : ''}
+<div class="g8row"><button class="g8b" data-g108="save" data-st="draft"${G108.saving ? ' disabled' : ''}>${t('Save as draft')}</button><button class="g8b pri" data-g108="save" data-st="published"${G108.saving ? ' disabled' : ''}>${ic('check')} ${t('Save and publish')}</button></div></div>`;
+  }
+  return h + '</div>';
+}
+function rLp() {
+  if (!g108Ok()) return '<p class="msg">' + t('You do not have permission to do this.') + '</p>';
+  g108Load();
+  const D = G108.day, W = G108.week, dn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const wk = W ? `<div class="g8wk">${W.days.map(d => { const dt = g108Parse(d.date); return `<button class="g8d${d.date == G108.date ? ' on' : ''}" data-g108="go" data-d="${d.date}"><small>${t(dn[dt.getDay()])}</small><b>${dt.getDate()}</b><small>${d.total ? d.filled + '/' + d.total : '–'}</small></button>`; }).join('')}</div>` : '';
+  const tsel = D && D.teachers.length ? `<label>${t('Teacher')} <select data-g108f="tid"><option value="">${t('All')}</option>${D.teachers.map(x => `<option value="${esc(x.id)}"${G108.tid == x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '';
+  return `<div class="g108"><h2>${ic('book')} ${t('My lessons')}</h2><p class="msg">${t('Lesson record: plan, type, Drive links, homework and when it shows to students.')}</p>
+<div class="g8bar"><button class="g8b" data-g108="prev" aria-label="${esc(t('Previous day'))}">‹</button><input type="date" data-g108f="date" value="${esc(G108.date || g108Str(new Date()))}"><button class="g8b" data-g108="next" aria-label="${esc(t('Next day'))}">›</button><button class="g8b" data-g108="today">${t('Today')}</button>${tsel}</div>
+${wk}${G108.err ? `<p class="g8err">${esc(G108.err)}</p>` : ''}
+${D ? (D.lessons.length ? D.lessons.map(g108Card).join('') : `<p class="msg">${t('No lessons on this day.')}</p>`) : `<p class="msg">${t('Loading...')}</p>`}
+<p class="msg">${t('Students and parents see only published lessons, at the time you choose. Attendance for the lesson comes in the next step.')}</p></div>`;
+}
+const _rLp = render;
+render = function () {
+  if (S && !S.register && S.role && !g108Ok()) { const i = TABS.findIndex(x => x[0] == 'lp'); if (i >= 0) TABS.splice(i, 1); if (TAB == 'lp') TAB = 'tt' }
+  if (TAB != 'lp') return _rLp.apply(this, arguments);
+  const sy = window.scrollY;
+  TAB = 'tt'; try { _rLp.apply(this, arguments) } finally { TAB = 'lp' }
+  $$('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === 'lp'));
+  $('#v').innerHTML = rLp(); window.scrollTo(0, sy);
+};
+function g108Go(d) { G108.date = d; G108.open = ''; G108.f = null; G108.day = null; G108.ferr = ''; render(); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g108]'); if (!b || TAB != 'lp') return; e.stopPropagation();
+  const a = b.dataset.g108;
+  if (a == 'prev') return g108Go(g108Add(G108.date, -1)); if (a == 'next') return g108Go(g108Add(G108.date, 1)); if (a == 'today') return g108Go(g108Str(new Date())); if (a == 'go') return g108Go(b.dataset.d);
+  if (a == 'close') { G108.open = ''; G108.f = null; return render(); }
+  if (a == 'open') { const x = G108.day.lessons.find(z => z.key == b.dataset.key); G108.open = x.key; G108.f = g108Form(x); G108.ferr = ''; return render(); }
+  if (!G108.f) return;
+  if (a == 'addlink') { G108.f.links.push({ url: '', name: '' }); return render(); }
+  if (a == 'dellink') { G108.f.links.splice(+b.dataset.i, 1); return render(); }
+  if (a == 'save') {
+    const F = G108.f; G108.saving = true; G108.ferr = ''; render();
+    try {
+      await srv('api_lpSave', { date: G108.date, key: F.key, tid: G108.tid || undefined, plan: F.plan, type: F.type, homework: F.homework, links: F.links.filter(l => l.url.trim()), mode: F.mode, delay: F.delay, status: b.dataset.st });
+      toast(t('Saved')); G108.open = ''; G108.f = null; G108.saving = false; await g108Load(true);
+    } catch (x) { G108.ferr = String((x && x.message) || x).replace(/^Error:\s*/, ''); G108.saving = false; render(); }
+  }
+}, true);
+document.addEventListener('input', e => {
+  const i = e.target; if (TAB != 'lp' || !i.dataset || !i.dataset.g108f || !G108.f) return; const f = i.dataset.g108f;
+  if (f == 'plan') G108.f.plan = i.value; else if (f == 'homework') G108.f.homework = i.value; else if (f == 'delay') G108.f.delay = i.value;
+  else if (f == 'lname') G108.f.links[+i.dataset.i].name = i.value; else if (f == 'lurl') G108.f.links[+i.dataset.i].url = i.value;
+}, true);
+document.addEventListener('change', e => {
+  const i = e.target; if (TAB != 'lp' || !i.dataset || !i.dataset.g108f) return; const f = i.dataset.g108f;
+  if (f == 'date' && i.value) return g108Go(i.value);
+  if (f == 'tid') { G108.tid = i.value; G108.day = null; G108.open = ''; G108.f = null; return render(); }
+  if (!G108.f) return; if (f == 'type') G108.f.type = i.value; else if (f == 'mode') { G108.f.mode = i.value; render(); }
 }, true);
 </script>
 
