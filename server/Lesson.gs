@@ -7,13 +7,15 @@ var LP_COLS = ['Key', 'Date', 'Class', 'Period', 'Subject', 'Teacher', 'Plan', '
 var LP_TYPES = ['lesson', 'review', 'exam', 'activity'];           // explanation / revision / exam / activity
 var LP_KINDS = ['exam', 'homework', 'worksheet', 'other'];       // what a link is: exam file / homework / worksheet / other
 var LP_MODES = ['now', 'day', 'time', 'delay'];                    // as soon as published | lesson day 00:00 | lesson start time | N days after the lesson
-var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1 };
+var LA_COLS = ['Key', 'Date', 'Class', 'Subject', 'Student', 'Status', 'By', 'At'];   // attendance of one lesson (phase 6)
+var LA_ST = ['present', 'absent', 'late'];
+var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1 };
 
-function lpInit_() { if (typeof SHEETS !== 'undefined' && !SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; }
+function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; } }
 function lp_canWrite_() { return !!Auth.user && ['admin', 'teacher', 'hod', 'coordinator'].indexOf(Auth.role) >= 0; }
 function lp_dispatch_(fn, args) {
   if (!lp_canWrite_()) throw new Error('You do not have permission to do this.');
-  return ({ api_lpDay: api_lpDay, api_lpWeek: api_lpWeek, api_lpSave: api_lpSave })[fn].apply(null, args || []);
+  return ({ api_lpDay: api_lpDay, api_lpWeek: api_lpWeek, api_lpSave: api_lpSave, api_lpAtt: api_lpAtt, api_lpAttSave: api_lpAttSave, api_lpAttStu: api_lpAttStu })[fn].apply(null, args || []);
 }
 function lp_date_(d) { d = String(d || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Choose a valid date.'); return d; }
 function lp_key_(date, c, p, s) { return date + '|' + c + '|' + p + '|' + s; }
@@ -42,7 +44,8 @@ function lp_lessons_(ctx, tids, date) {
 /** one day: the caller's lessons with their records */
 function api_lpDay(date, tid) {
   lpInit_(); date = lp_date_(date); var ctx = absCtx_(), tids = lp_tids_(ctx, tid), L = lp_lessons_(ctx, tids, date), R = lp_rows_([date]);
-  L.forEach(function (x) { x.rec = R[x.key] || null; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); });
+  var A = lp_attCounts_(date);
+  L.forEach(function (x) { x.att = A[x.key] || null; x.rec = R[x.key] || null; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); });
   return { date: date, lessons: L, teachers: Auth.role === 'admin' ? Object.keys(ctx.name).map(function (t) { return { id: t, name: ctx.name[t] }; }) : [], types: LP_TYPES, modes: LP_MODES };
 }
 /** a week (from a Sunday-or-any date, 7 days): how many lessons per day and how many have a record */
@@ -86,4 +89,49 @@ function lp_visibleAt_(rec, lesson, nowMs, tzOffsetMin) {
   if (m === 'day') at = day0; else if (m === 'time') at = day0 + (+lesson.startMin || 0) * 60000;
   else if (/^delay:\d+$/.test(m)) at = day0 + (+m.split(':')[1]) * 86400000; else return false;
   return nowMs >= at;
+}
+
+/* ---------- attendance inside the lesson (phase 6) ---------- */
+function lp_attCounts_(date) {
+  var o = {}; Db.read('LessonAtt').forEach(function (r) { if (r[1] !== date) return; var c = o[r[0]] = o[r[0]] || { n: 0, absent: 0, late: 0 }; c.n++; if (r[5] === 'absent') c.absent++; else if (r[5] === 'late') c.late++; }); return o;
+}
+/** the students of the lesson's class (active; elective / enrolment rules of Exams & Grades are used when available) */
+function lp_roster_(x) {
+  var CF = null; try { CF = typeof gr_cfgRT_ === 'function' ? gr_cfgRT_() : null; } catch (e) { CF = null; }
+  return Db.read('GrStudents').filter(function (r) {
+    if (r[3] !== x.c || !/^a/i.test(r[11] || 'Active')) return false;
+    try { if (CF && typeof gr_takes_ === 'function') return !!gr_takes_(r, x.s, CF, x.c); } catch (e) { }
+    return true;
+  }).map(function (r) { return { id: r[0], name: r[1], ar: r[2] || '' }; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+}
+function lp_find_(date, key, tid) { var ctx = absCtx_(), x = lp_lessons_(ctx, lp_tids_(ctx, tid), date).filter(function (z) { return z.key === key; })[0]; if (!x) throw new Error('This lesson is not in your timetable on that date.'); return x; }
+/** roster + the saved marks of one lesson */
+function api_lpAtt(date, key, tid) {
+  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid), marks = {}, saved = false;
+  Db.read('LessonAtt').forEach(function (r) { if (r[0] === key) { marks[r[4]] = r[5]; saved = true; } });
+  return { key: key, roster: lp_roster_(x), marks: marks, saved: saved };
+}
+/** o = {date, key, tid?, marks: {studentId: present|absent|late}} ; students of the roster left out count as present */
+function api_lpAttSave(o) {
+  lpInit_(); o = o || {}; var date = lp_date_(o.date), x = lp_find_(date, o.key, o.tid), R = lp_roster_(x), ids = {}, m = o.marks || {}, who = gr_who_(), now = gr_now_();
+  R.forEach(function (s) { ids[s.id] = 1; });
+  Object.keys(m).forEach(function (id) { if (!ids[id]) throw new Error('A student is not in this class.'); if (LA_ST.indexOf(String(m[id])) < 0) throw new Error('Attendance must be present, absent or late.'); });
+  if (!R.length) throw new Error('This class has no students yet.');
+  return Db.lock(function () {
+    var rows = Db.read('LessonAtt').filter(function (r) { return r[0] !== x.key; });
+    R.forEach(function (s) { rows.push([x.key, date, x.c, x.s, s.id, m[s.id] || 'present', who, now]); });
+    Db.replace('LessonAtt', rows); audit_(x.c, x.s, '-', 'lesson attendance saved', date + ' ' + R.length);
+    var c = lp_attCounts_(date)[x.key]; return { att: c };
+  });
+}
+/** attendance per student for the report card: { id: { taught, absent, late, pct, subjects: { Subject: { taught, absent, late } } } }. Administrator / Exams & Grades managers only. */
+function api_lpAttStu(ids) {
+  lpInit_(); if (!(Auth.role === 'admin' || (typeof gr_mgr_ === 'function' && gr_mgr_()))) throw new Error('You do not have permission to do this.');
+  var want = {}, out = {}; (ids || []).slice(0, 2000).forEach(function (i) { want[String(i)] = 1; });
+  Db.read('LessonAtt').forEach(function (r) {
+    if (!want[r[4]]) return; var o = out[r[4]] = out[r[4]] || { taught: 0, absent: 0, late: 0, subjects: {} }, sj = o.subjects[r[3]] = o.subjects[r[3]] || { taught: 0, absent: 0, late: 0 };
+    o.taught++; sj.taught++; if (r[5] === 'absent') { o.absent++; sj.absent++; } else if (r[5] === 'late') { o.late++; sj.late++; }
+  });
+  Object.keys(out).forEach(function (k) { var o = out[k]; o.pct = o.taught ? Math.round((o.taught - o.absent) / o.taught * 1000) / 10 : null; });
+  return out;
 }
