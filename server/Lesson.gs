@@ -5,6 +5,7 @@
  *  Publishing is computed when read (lp_visibleAt_), no trigger. Attachments = Drive links (real upload comes with the PHP version). */
 var LP_COLS = ['Key', 'Date', 'Class', 'Period', 'Subject', 'Teacher', 'Plan', 'Type', 'Links', 'Homework', 'PublishMode', 'PublishAt', 'Status', 'By', 'At'];
 var LP_TYPES = ['lesson', 'review', 'exam', 'activity'];           // explanation / revision / exam / activity
+var LP_KINDS = ['exam', 'homework', 'worksheet', 'other'];       // what a link is: exam file / homework / worksheet / other
 var LP_MODES = ['now', 'day', 'time', 'delay'];                    // as soon as published | lesson day 00:00 | lesson start time | N days after the lesson
 var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1 };
 
@@ -55,9 +56,10 @@ function api_lpWeek(from, tid) {
 function lp_cleanLinks_(a) {
   if (!Array.isArray(a)) return []; if (a.length > 20) throw new Error('At most 20 links per lesson.');
   return a.map(function (x) {
-    var u = gr_clip_(x && x.url, 500), n = gr_clip_(x && x.name, 80); if (!u) return null;
+    var u = gr_clip_(x && x.url, 500), n = gr_clip_(x && x.name, 80), k = String((x && x.kind) || 'other'); if (!u) return null;
+    if (LP_KINDS.indexOf(k) < 0) throw new Error('Unknown link kind.');
     if (!/^https:\/\/[^\s]+$/i.test(u)) throw new Error('A link must start with https://');
-    return { url: u, name: n || u.replace(/^https:\/\//, '').slice(0, 60) };
+    return { url: u, name: n || u.replace(/^https:\/\//, '').slice(0, 60), kind: k };
   }).filter(Boolean);
 }
 /** o = {date, key, tid?, plan, type, links:[{url,name}], homework, mode, delay, status} ; the key must be a real lesson of the caller on that date */
