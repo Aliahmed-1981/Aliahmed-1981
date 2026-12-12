@@ -128,6 +128,7 @@ function api_call(fn, args, tok) {
     if (fn === 'api_parBoot') return api_parBoot();
     if (fn === 'api_parReport') return api_parReport(args[0], args[1]);
     if (fn === 'api_parTimetable') return api_parTimetable(args[0]);
+    if (fn === 'api_parLessons') return api_parLessons(args[0], args[1]);
     if (fn === 'api_myProfile') return api_myProfile();
     if (fn === 'api_saveMyProfile') return api_saveMyProfile(args[0]);
     if (fn === 'api_saveMyPhoto') return api_saveMyPhoto(args[0]);

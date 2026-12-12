@@ -135,3 +135,35 @@ function api_lpAttStu(ids) {
   Object.keys(out).forEach(function (k) { var o = out[k]; o.pct = o.taught ? Math.round((o.taught - o.absent) / o.taught * 1000) / 10 : null; });
   return out;
 }
+
+/* ---------- what students and parents see (phase 7) ---------- */
+/** the school's UTC offset in minutes (from the script time zone) */
+function lp_tzMin_() { try { var m = /([+-])(\d{2}):?(\d{2})/.exec(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'Z')); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) : 0; } catch (e) { return 0; } }
+function lp_addDays_(d, n) { var p = d.split('-'), x = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return x.getUTCFullYear() + '-' + ('0' + (x.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + x.getUTCDate()).slice(-2); }
+/** One child's published lessons (parent / student only). from = first day (default: 14 days ago); 28 days are returned.
+ *  Only lessons the teacher published AND whose publish rule has arrived; drafts, attendance and other classes never leave the server. */
+function api_parLessons(studentId, from) {
+  if (!par_ok_()) throw new Error('You do not have permission to do this.');
+  studentId = String(studentId || ''); if (!Auth.kids[studentId]) throw new Error('You do not have permission to do this.');
+  var row = null; Db.read('GrStudents').forEach(function (r) { if (String(r[0]) === studentId && /^a/i.test(r[11] || 'Active')) row = r; });
+  if (!row) throw new Error('This student is not on the school list.');
+  var cls = row[3], now = Date.now(), tz = lp_tzMin_(), today = lp_localDate_(now, tz);
+  from = from ? lp_date_(from) : lp_addDays_(today, -14);
+  var dates = []; for (var i = 0; i < 28; i++) dates.push(lp_addDays_(from, i));
+  var ctx = absCtx_(), R = lp_rows_(dates), seen = {}, out = [], CF = null; try { CF = typeof gr_cfgRT_ === 'function' ? gr_cfgRT_() : null; } catch (e) { CF = null; }
+  dates.forEach(function (date) {
+    var dow = dowOf_(date);
+    ctx.L.forEach(function (x) {
+      if (x.c !== cls || x.d !== dow) return;
+      var sl = slotOn_(ctx, x.c, x.d, x.p, date); if (!sl) return;
+      var key = lp_key_(date, x.c, x.p, x.s), rec = R[key]; if (!rec || seen[key]) return; seen[key] = 1;
+      if (!lp_visibleAt_(rec, { date: date, startMin: sl.s }, now, tz)) return;
+      try { if (CF && typeof gr_takes_ === 'function' && !gr_takes_(row, x.s, CF, x.c)) return; } catch (e) { }
+      out.push({ date: date, p: x.p, s: x.s, start: sl.s, end: sl.e, teachers: (x.t || []).map(function (t) { return ctx.name[t] || t; }), type: rec.type, plan: rec.plan || '', homework: rec.homework || '', links: (rec.links || []).filter(function (l) { return /^https:\/\//i.test(l.url || ''); }).map(function (l) { return { url: l.url, name: l.name || '', kind: l.kind || 'other' }; }) });
+    });
+  });
+  out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : a.start - b.start; });
+  var subj = {}; Db.read('Subjects').forEach(function (r) { subj[r[0]] = { color: String(r[1] || ''), icon: /^data:/.test(String(r[2] || '')) ? '' : String(r[2] || '').slice(0, 8) }; });
+  return { cls: cls, from: from, to: dates[27], today: today, lessons: out.slice(0, 300), subj: subj };
+}
+function lp_localDate_(nowMs, tzMin) { var d = new Date(nowMs + tzMin * 60000); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
