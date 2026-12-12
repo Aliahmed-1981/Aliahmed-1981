@@ -24,7 +24,7 @@ function gr_egyClean_(a) {
   if (!out.length || !out.some(function (x) { return x.min === 0; })) return GR_EGY0.map(function (x) { return { min: x[0], en: x[1], ar: x[2] }; });
   return out.sort(function (p, q) { return q.min - p.min; });
 }
-function gr_gx_() {
+function gr_gx0_() {
   if (GR_GX_) return GR_GX_;
   var o = {}; try { o = getSettings_().gradingX || {}; } catch (e) { o = {}; } if (!o || typeof o !== 'object') o = {};
   var g = o.gpa && typeof o.gpa === 'object' ? o.gpa : {};
@@ -32,6 +32,58 @@ function gr_gx_() {
   return (GR_GX_ = { termCalc: o.termCalc === 'avg' ? 'avg' : 'sum', yearCalc: o.yearCalc === 'sum' ? 'sum' : 'avg', termW: (o.termW && typeof o.termW === 'object') ? o.termW : {}, scheme: (o.scheme && typeof o.scheme === 'object') ? o.scheme : {}, pass: (o.pass && typeof o.pass === 'object') ? o.pass : {}, egy: gr_egyClean_(o.egy),
     gpa: { stages: g.stages && typeof g.stages === 'object' ? g.stages : { 'G10-G12': true }, mode: g.mode === 'credit' ? 'credit' : 'equal', credits: (g.credits && typeof g.credits === 'object') ? g.credits : {}, bonus: (g.bonus && typeof g.bonus === 'object') ? g.bonus : {}, scale: sc } });
 }
+/* ---------- attendance effect (Lesson.gs LessonAtt) ----------
+ * gradingX.att = { rules: { '*' | 'stage:G10-G12' | 'subject:Math' | 'sg:Math|G5': {mode, weight, allow, per, cap, lateAs} }, terms: { T1: {from, to} } }
+ *   mode   'off' | 'weight' (attendance is a component worth `weight` % of the term result) | 'penalty' | 'both'
+ *   weight 0-50  : the % of the term result that comes from the attendance %  (result = academic x (100-w)/100 + attendance% x w/100)
+ *   allow  0-100 : absence % that costs nothing;  per: points taken off the result for every 1 % of absence above `allow`;  cap: the most points taken off
+ *   lateAs n     : n late arrivals count as one absence (0 = lateness is ignored)
+ * It is applied to the term result of one student in one subject (gr_stuSubj_), so the year result, the letter / points, the GPA and the cumulative GPA all follow.
+ * A student with no attendance record in that subject and term is left as he is (nothing is taken off for missing data). Past school years are left as they were. */
+var GR_ATT_;
+var GR_ATT_MODES = ['off', 'weight', 'penalty', 'both'];
+function gr_attClean_(a, subs, stg) {
+  var out = { rules: {}, terms: {} }; a = a && typeof a === 'object' ? a : {};
+  var num = function (v, lo, hi, what) { v = gr_num_(v); if (v == null || v < lo || v > hi) throw new Error(what + ' must be a number between ' + lo + ' and ' + hi + '.'); return v; };
+  Object.keys(a.rules || {}).slice(0, 300).forEach(function (k) {
+    var sgi = /^sg:/.test(k) ? k.lastIndexOf('|') : -1;
+    if (subs && !(k === '*' || (/^stage:/.test(k) && stg[k.slice(6)]) || (/^subject:/.test(k) && subs[k.slice(8)]) || (sgi > 3 && subs[k.slice(3, sgi)] && GR_ORDER.indexOf(k.slice(sgi + 1)) >= 0))) throw new Error('Unknown scope: ' + k);
+    var r = a.rules[k] || {}, m = String(r.mode || 'off'); if (GR_ATT_MODES.indexOf(m) < 0) throw new Error('Attendance mode must be off, weight, penalty or both.');
+    if (m === 'off') { out.rules[k] = { mode: 'off', weight: 0, allow: 0, per: 0, cap: 20, lateAs: 0 }; return; }
+    out.rules[k] = { mode: m, weight: num(r.weight == null || r.weight === '' ? 0 : r.weight, 0, 50, 'The attendance weight'), allow: num(r.allow == null || r.allow === '' ? 0 : r.allow, 0, 100, 'The free absence %'), per: num(r.per == null || r.per === '' ? 0 : r.per, 0, 10, 'The deduction per 1 %'), cap: num(r.cap == null || r.cap === '' ? 20 : r.cap, 0, 50, 'The maximum deduction'), lateAs: Math.floor(num(r.lateAs == null || r.lateAs === '' ? 0 : r.lateAs, 0, 20, 'Lates per absence')) };
+    if ((m === 'weight' || m === 'both') && !(out.rules[k].weight > 0)) throw new Error('Give the attendance a weight above 0 (or choose penalty only).');
+  });
+  Object.keys(a.terms || {}).slice(0, 12).forEach(function (t) {
+    var r = a.terms[t] || {}, f = String(r.from || ''), e = String(r.to || ''), ok = function (d) { return d === '' || /^\d{4}-\d{2}-\d{2}$/.test(d); };
+    if (!ok(f) || !ok(e)) throw new Error('Term dates must look like 2026-09-20.'); if (f && e && f > e) throw new Error('The term start is after its end (' + t + ').');
+    if (f || e) out.terms[String(t).slice(0, 12)] = { from: f, to: e };
+  });
+  return out;
+}
+function gr_attOf_(subj, stage, grade) { var R = (gr_gx_().att || {}).rules || {}; return (grade && R['sg:' + subj + '|' + grade]) || R['subject:' + subj] || R['stage:' + stage] || R['*'] || null; }
+function gr_attIdx_() {
+  if (GR_ATT_) return GR_ATT_; var ix = {};
+  Db.read('LessonAtt').forEach(function (r) { var k = r[4] + '|' + r[3]; (ix[k] = ix[k] || []).push([r[1], r[5]]); });
+  return (GR_ATT_ = ix);
+}
+/** one student, one subject, one term: attendance counts in the term's dates */
+function gr_attStat_(id, subj, term, lateAs) {
+  var at = gr_gx_().att || {}, tr = (at.terms || {})[term] || {}, rows = gr_attIdx_()[id + '|' + subj] || [], taught = 0, ab = 0, lt = 0;
+  rows.forEach(function (x) { if ((tr.from && x[0] < tr.from) || (tr.to && x[0] > tr.to)) return; taught++; if (x[1] === 'absent') ab++; else if (x[1] === 'late') lt++; });
+  if (!taught) return null; var eff = ab + (lateAs > 0 ? lt / lateAs : 0), pct = gr_round_((taught - eff) / taught * 100);
+  return { taught: taught, absent: ab, late: lt, pct: pct, absPct: gr_round_(100 - pct) };
+}
+/** called from gr_stuSubj_: returns {pct, att, base, part, deduct} or null when attendance does not apply */
+function gr_attAdj_(s, subj, pc, term) {
+  var R = gr_attOf_(subj, gr_stage_(s[4]), s[4]); if (!R || R.mode === 'off') return null;
+  var st = gr_attStat_(s[0], subj, term, R.lateAs); if (!st) return null;
+  var v = pc, w = (R.mode === 'weight' || R.mode === 'both') ? R.weight : 0, d = 0;
+  if (w > 0) v = (pc * (100 - w) + st.pct * w) / 100;
+  if (R.mode === 'penalty' || R.mode === 'both') d = Math.min(R.cap, Math.max(0, st.absPct - R.allow) * R.per);
+  v = Math.max(0, v - d); if (v === pc) return { pct: pc, base: pc, att: st, deduct: 0, weight: w };
+  return { pct: gr_round_(v), base: pc, att: st, deduct: gr_round_(d), weight: w };
+}
+function gr_gx_() { var g = gr_gx0_(); if (!g.att) g.att = gr_attClean_((function () { try { return getSettings_().gradingX.att; } catch (e) { return null; } })()); return g; }
 function gr_schemeOf_(subj, stage, grade) { var S = gr_gx_().scheme; return (grade && S['sg:' + subj + '|' + grade]) || S['subject:' + subj] || S['stage:' + stage] || S['*'] || null; }   // sg:Subject|Grade (the Subjects page) wins, then the subject, the stage, then everyone
 /** called from gr_stuSubj_: the term result of one student in one subject when termCalc is 'avg'; undefined = keep the total-marks result */
 function gr_termPct_(s, subj, items) {
@@ -46,7 +98,7 @@ function gr_termPct_(s, subj, items) {
 /** pass mark (%) of a subject in a grade: the one saved in the Subjects page, else the school default */
 function gr_passOf_(subj, grade, cfg) { var v = Number((gr_gx_().pass || {})[subj + '|' + grade]); return v > 0 ? v : cfg.pass; }
 function gr_gradeOf_(pct) { var sc = gr_gx_().gpa.scale, i; if (pct == null) return null; for (i = 0; i < sc.length; i++) if (pct >= sc[i].min) return { letter: sc[i].letter, pts: sc[i].pts }; return { letter: sc[sc.length - 1].letter, pts: sc[sc.length - 1].pts }; }
-function gr_gxOut_() { var g = gr_gx_(); return { termCalc: g.termCalc, yearCalc: g.yearCalc, termW: g.termW, scheme: g.scheme, pass: g.pass, egy: g.egy, gpa: g.gpa }; }
+function gr_gxOut_() { var g = gr_gx_(); return { termCalc: g.termCalc, yearCalc: g.yearCalc, termW: g.termW, scheme: g.scheme, pass: g.pass, egy: g.egy, gpa: g.gpa, att: g.att }; }
 function api_grGradingGet() {
   var cfg = gr_cfg_(); return { gx: gr_gxOut_(), passDef: cfg.pass, terms: cfg.terms, types: cfg.types, skip: cfg.skip, stages: GR_STAGES.map(function (x) { return x[0]; }), subjects: Db.read('Subjects').map(function (r) { return r[0]; }), can: gr_mgr_() };
 }
@@ -73,6 +125,7 @@ function api_grGradingSave(o) {
   var st = {}; Object.keys(g.stages || {}).forEach(function (k) { if (stg[k] && g.stages[k]) st[k] = true; });
   var cr = {}; Object.keys(g.credits || {}).forEach(function (k) { if (subs[k] && String(g.credits[k]).trim() !== '') cr[k] = num(g.credits[k], 0, 20, 'Credit hours of ' + k); });
   var bn = {}; Object.keys(g.bonus || {}).forEach(function (k) { if (subs[k] && String(g.bonus[k]).trim() !== '' && Number(g.bonus[k]) !== 0) bn[k] = num(g.bonus[k], 0, 2, 'The bonus of ' + k); });
+  out.att = o.att === undefined ? gr_gx_().att : gr_attClean_(o.att, subs, stg);
   out.gpa = { stages: st, mode: g.mode === 'credit' ? 'credit' : 'equal', credits: cr, bonus: bn, scale: sc };
   return Db.lock(function () { if (add.length) { var c = gr_cfg_(); c.types = c.types.concat(add); setSetting_('grades', c); }
     setSetting_('gradingX', out); GR_GX_ = undefined; audit_('-', '-', '-', 'grading system changed' + (add.length ? ' (+parts ' + add.join(', ') + ')' : ''), out.termCalc + '/' + out.yearCalc + ', ' + Object.keys(out.scheme).length + ' schemes'); return api_grGradingGet(); });

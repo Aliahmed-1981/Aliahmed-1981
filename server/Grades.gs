@@ -724,7 +724,7 @@ function gr_collect_(term, cls, grade, subj, key) {
   var ex = Db.read('GrExams').filter(function (r) { return r[1] === year && (key ? r[0] === key : r[2] === term) && (!grade || r[3] === grade) && (!subj || r[4] === subj) && (!GR_ASPAR_ || /^y/i.test(r[12])); });
   var exKeys = {}; ex.forEach(function (e) { exKeys[e[0]] = e; });
   var M = {}; Db.read('GrMarks').forEach(function (r) { if (exKeys[r[0]]) M[r[0] + '|' + r[1]] = r; });
-  return { cfg: cfg, stu: stu, ex: ex, M: M, pairs: pairs, key: key || '' };
+  return { cfg: cfg, stu: stu, ex: ex, M: M, pairs: pairs, key: key || '', term: term };
 }
 /** one student, one subject: the assessments that apply, and the combined result */
 function gr_stuSubj_(s, subj, D) {
@@ -739,7 +739,8 @@ function gr_stuSubj_(s, subj, D) {
   });
   items.sort(function (a, b) { return (a.date || '9') < (b.date || '9') ? -1 : (a.date || '9') > (b.date || '9') ? 1 : 0; });
   var pc = m ? gr_round_(e / m * 100) : null; if (!D.key && typeof gr_termPct_ === 'function') { var q = gr_termPct_(s, subj, items); if (q !== undefined) pc = q; }
-  return { items: items, e: e, m: m, pct: pc, ab: ab, na: na };
+  var at = null; if (pc != null && !D.key && !GR_YR_ && typeof gr_attAdj_ === 'function') { at = gr_attAdj_(s, subj, pc, D.term); if (at) pc = at.pct; }
+  return { items: items, e: e, m: m, pct: pc, ab: ab, na: na, att: at };
 }
 function api_grAnalysis(term, f) {
   f = f || {}; term = String(term || gr_cfg_().term); if (f.key) { var kx = null; Db.read('GrExams').forEach(function (r) { if (r[0] === String(f.key)) kx = r; }); if (!kx) throw new Error('Unknown assessment.'); f.subject = kx[4]; f.grade = kx[3]; }

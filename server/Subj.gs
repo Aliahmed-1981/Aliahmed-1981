@@ -10,7 +10,9 @@ var SUBJMETA_COLS = ['Subject', 'Kind', 'Parent', 'Category', 'Systems', 'Active
 var SUBJ_CATS = ['', 'activity', 'language'];                       // extra categories (Core/Elective come from GrSubjKind)
 var SUBJ_SYSTEMS = ['Egyptian', 'American'];
 
-function subjInit_() { if (typeof SHEETS !== 'undefined' && !SHEETS.SubjMeta) SHEETS.SubjMeta = SUBJMETA_COLS; }
+var SUBJHRS_COLS = ['Subject', 'Grade', 'PlannedMin', 'Mode'];   // planned weekly minutes per subject+grade; Mode row: Subject='*',Grade='*' = default, Grade='*' = one subject
+var SUBJ_HMODES = ['hours', 'lessons'];                          // hours (default) = lessons x lesson length; lessons = count only
+function subjInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.SubjMeta) SHEETS.SubjMeta = SUBJMETA_COLS; if (!SHEETS.SubjHours) SHEETS.SubjHours = SUBJHRS_COLS; } }
 
 function subjGrades_(classes) {
   var g = GR_ORDER.filter(function (x) {
@@ -106,4 +108,54 @@ function api_subjSave(payload) {
     audit_('-', '-', '-', 'subjects page saved', main.length + ' main, ' + subs.length + ' sub-subjects');
     return api_subjBoot();
   });
+}
+
+
+/** READ: what the timetable really gives each subject per grade (lessons and minutes a week) next to the planned time.
+ *  actual['Subject|G5'] = { n, min, same, classes: { '5A': {n, min} } } - n/min of the class with the most time; same = every class of the grade has the same. */
+function api_subjHours() {
+  subjInit_();
+  var ctx = absCtx_(), classes = Db.read('Classes').map(function (r) { return r[0]; }), grades = subjGrades_(classes).slice().sort(function (a, b) { return b.length - a.length; });
+  function gradeOf(c) { for (var i = 0; i < grades.length; i++) if (new RegExp('^' + grades[i] + '(?![0-9])', 'i').test(String(c))) return grades[i]; return ''; }
+  var seen = {}, per = {};
+  ctx.L.forEach(function (x) {
+    var sl = slotOf_(ctx, x.c, x.d, x.p); if (!sl) return;
+    var k = x.c + '|' + x.d + '|' + x.p + '|' + x.s; if (seen[k]) return; seen[k] = 1;
+    var o = per[x.s + '|' + x.c] = per[x.s + '|' + x.c] || { s: x.s, c: x.c, n: 0, min: 0 }; o.n++; o.min += (sl.e - sl.s);
+  });
+  var actual = {};
+  Object.keys(per).forEach(function (k) {
+    var o = per[k], g = gradeOf(o.c); if (!g) return; var key = o.s + '|' + g, a = actual[key] = actual[key] || { n: 0, min: 0, same: true, classes: {} };
+    a.classes[o.c] = { n: o.n, min: o.min };
+  });
+  Object.keys(actual).forEach(function (key) {
+    var a = actual[key], cs = Object.keys(a.classes), best = a.classes[cs[0]];
+    cs.forEach(function (c) { var z = a.classes[c]; if (z.min > best.min || (z.min === best.min && z.n > best.n)) best = z; if (z.n !== a.classes[cs[0]].n || z.min !== a.classes[cs[0]].min) a.same = false; });
+    a.n = best.n; a.min = best.min;
+  });
+  var planned = {}, modes = {}, defMode = 'hours';
+  Db.read('SubjHours').forEach(function (r) {
+    if (r[0] === '*' && r[1] === '*') { if (SUBJ_HMODES.indexOf(r[3]) >= 0) defMode = r[3]; return; }
+    if (r[1] === '*') { if (SUBJ_HMODES.indexOf(r[3]) >= 0) modes[r[0]] = r[3]; return; }
+    if (r[2] !== '' && r[2] != null) planned[r[0] + '|' + r[1]] = +r[2];
+  });
+  return { actual: actual, planned: planned, modes: modes, defMode: defMode };
+}
+
+/** WRITE (full state of the page): { defMode, modes: { Subject: 'hours'|'lessons' }, planned: { 'Subject|G5': hours } } */
+function api_subjHoursSave(o) {
+  subjInit_(); o = o || {};
+  var who = gr_who_(), now = gr_now_(), rows = [], defMode = SUBJ_HMODES.indexOf(o.defMode) >= 0 ? o.defMode : 'hours';
+  rows.push(['*', '*', '', defMode]);
+  Object.keys(o.modes || {}).forEach(function (sn) {
+    var m = o.modes[sn]; if (!m || m === defMode) return; if (SUBJ_HMODES.indexOf(m) < 0) throw new Error('Mode must be hours or lessons.');
+    rows.push([gr_clip_(sn, 60), '*', '', m]);
+  });
+  Object.keys(o.planned || {}).forEach(function (k) {
+    var v = o.planned[k]; if (v === '' || v == null) return; var h = +v;
+    if (!(h >= 0) || h > 60) throw new Error('Planned hours must be between 0 and 60.');
+    var p = String(k).split('|'); if (p.length !== 2) return;
+    rows.push([gr_clip_(p[0], 60), String(p[1]).toUpperCase(), String(Math.round(h * 60)), '']);
+  });
+  return Db.lock(function () { Db.replace('SubjHours', rows); audit_('-', '-', '-', 'subject hours saved', rows.length + ' rows'); return api_subjHours(); });
 }
