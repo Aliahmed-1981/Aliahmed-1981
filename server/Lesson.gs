@@ -9,13 +9,15 @@ var LP_KINDS = ['exam', 'homework', 'worksheet', 'other'];       // what a link 
 var LP_MODES = ['now', 'day', 'time', 'delay'];                    // as soon as published | lesson day 00:00 | lesson start time | N days after the lesson
 var LA_COLS = ['Key', 'Date', 'Class', 'Subject', 'Student', 'Status', 'By', 'At'];   // attendance of one lesson (phase 6)
 var LA_ST = ['present', 'absent', 'late'];
-var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1 };
+var HW_COLS = ['Key', 'Student', 'Link', 'Note', 'At', 'Grade', 'Comment', 'GradedBy', 'GradedAt'];   // one row per lesson + student: the child's answer to the homework, and the teacher's mark (phase 8.5)
+var BH_COLS = ['Id', 'Date', 'Class', 'Student', 'Subject', 'Kind', 'Note', 'By', 'At'];            // behaviour notes: Kind = positive | negative
+var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1 };
 
-function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; } }
+function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; if (!SHEETS.HwSub) SHEETS.HwSub = HW_COLS; if (!SHEETS.Behav) SHEETS.Behav = BH_COLS; } }
 function lp_canWrite_() { return !!Auth.user && ['admin', 'teacher', 'hod', 'coordinator'].indexOf(Auth.role) >= 0; }
 function lp_dispatch_(fn, args) {
   if (!lp_canWrite_()) throw new Error('You do not have permission to do this.');
-  return ({ api_lpDay: api_lpDay, api_lpWeek: api_lpWeek, api_lpSave: api_lpSave, api_lpAtt: api_lpAtt, api_lpAttSave: api_lpAttSave, api_lpAttStu: api_lpAttStu })[fn].apply(null, args || []);
+  return ({ api_lpDay: api_lpDay, api_lpWeek: api_lpWeek, api_lpSave: api_lpSave, api_lpAtt: api_lpAtt, api_lpAttSave: api_lpAttSave, api_lpAttStu: api_lpAttStu, api_hwList: api_hwList, api_hwGrade: api_hwGrade, api_bhAdd: api_bhAdd, api_bhList: api_bhList, api_bhDel: api_bhDel, api_bhStu: api_bhStu })[fn].apply(null, args || []);
 }
 function lp_date_(d) { d = String(d || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Choose a valid date.'); return d; }
 function lp_key_(date, c, p, s) { return date + '|' + c + '|' + p + '|' + s; }
@@ -44,8 +46,8 @@ function lp_lessons_(ctx, tids, date) {
 /** one day: the caller's lessons with their records */
 function api_lpDay(date, tid) {
   lpInit_(); date = lp_date_(date); var ctx = absCtx_(), tids = lp_tids_(ctx, tid), L = lp_lessons_(ctx, tids, date), R = lp_rows_([date]);
-  var A = lp_attCounts_(date);
-  L.forEach(function (x) { x.att = A[x.key] || null; x.rec = R[x.key] || null; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); });
+  var A = lp_attCounts_(date), HC = hw_counts_(date);
+  L.forEach(function (x) { x.att = A[x.key] || null; x.hw = HC[x.key] || null; x.rec = R[x.key] || null; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); });
   return { date: date, lessons: L, teachers: Auth.role === 'admin' ? Object.keys(ctx.name).map(function (t) { return { id: t, name: ctx.name[t] }; }) : [], types: LP_TYPES, modes: LP_MODES };
 }
 /** a week (from a Sunday-or-any date, 7 days): how many lessons per day and how many have a record */
@@ -144,12 +146,13 @@ function lp_addDays_(d, n) { var p = d.split('-'), x = new Date(Date.UTC(+p[0], 
  *  Only lessons the teacher published AND whose publish rule has arrived; drafts, attendance and other classes never leave the server. */
 function api_parLessons(studentId, from) {
   if (!par_ok_()) throw new Error('You do not have permission to do this.');
-  studentId = String(studentId || ''); if (!Auth.kids[studentId]) throw new Error('You do not have permission to do this.');
+  lpInit_(); studentId = String(studentId || ''); if (!Auth.kids[studentId]) throw new Error('You do not have permission to do this.');
   var row = null; Db.read('GrStudents').forEach(function (r) { if (String(r[0]) === studentId && /^a/i.test(r[11] || 'Active')) row = r; });
   if (!row) throw new Error('This student is not on the school list.');
   var cls = row[3], now = Date.now(), tz = lp_tzMin_(), today = lp_localDate_(now, tz);
   from = from ? lp_date_(from) : lp_addDays_(today, -14);
   var dates = []; for (var i = 0; i < 28; i++) dates.push(lp_addDays_(from, i));
+  var SB = {}; Db.read('HwSub').forEach(function (r) { if (String(r[1]) === studentId) SB[r[0]] = { link: r[2], note: r[3], at: r[4], grade: r[5], comment: r[6], gradedAt: r[8] }; });
   var ctx = absCtx_(), R = lp_rows_(dates), seen = {}, out = [], CF = null; try { CF = typeof gr_cfgRT_ === 'function' ? gr_cfgRT_() : null; } catch (e) { CF = null; }
   dates.forEach(function (date) {
     var dow = dowOf_(date);
@@ -159,7 +162,7 @@ function api_parLessons(studentId, from) {
       var key = lp_key_(date, x.c, x.p, x.s), rec = R[key]; if (!rec || seen[key]) return; seen[key] = 1;
       if (!lp_visibleAt_(rec, { date: date, startMin: sl.s }, now, tz)) return;
       try { if (CF && typeof gr_takes_ === 'function' && !gr_takes_(row, x.s, CF, x.c)) return; } catch (e) { }
-      out.push({ date: date, p: x.p, s: x.s, start: sl.s, end: sl.e, teachers: (x.t || []).map(function (t) { return ctx.name[t] || t; }), type: rec.type, plan: rec.plan || '', homework: rec.homework || '', links: (rec.links || []).filter(function (l) { return /^https:\/\//i.test(l.url || ''); }).map(function (l) { return { url: l.url, name: l.name || '', kind: l.kind || 'other' }; }) });
+      out.push({ key: key, pub: rec.when || '', sub: SB[key] || null, date: date, p: x.p, s: x.s, start: sl.s, end: sl.e, teachers: (x.t || []).map(function (t) { return ctx.name[t] || t; }), type: rec.type, plan: rec.plan || '', homework: rec.homework || '', links: (rec.links || []).filter(function (l) { return /^https:\/\//i.test(l.url || ''); }).map(function (l) { return { url: l.url, name: l.name || '', kind: l.kind || 'other' }; }) });
     });
   });
   out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : a.start - b.start; });
@@ -167,3 +170,73 @@ function api_parLessons(studentId, from) {
   return { cls: cls, from: from, to: dates[27], today: today, lessons: out.slice(0, 300), subj: subj };
 }
 function lp_localDate_(nowMs, tzMin) { var d = new Date(nowMs + tzMin * 60000); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+
+/* ---------- homework answers, marks and behaviour notes (phase 8.5) ---------- */
+function hw_counts_(date) {
+  var o = {}; Db.read('HwSub').forEach(function (r) { if (String(r[0]).indexOf(date + '|') !== 0) return; var c = o[r[0]] = o[r[0]] || { n: 0, ng: 0 }; c.n++; if (r[5] === '' || r[5] == null) c.ng++; }); return o;
+}
+/** parent / student: hand in the homework of one lesson (a Drive link and / or a short note; both empty = just "done"). Until the teacher marks it, it can be sent again. */
+function api_parSubmit(studentId, key, link, note) {
+  if (!par_ok_()) throw new Error('You do not have permission to do this.');
+  lpInit_(); studentId = String(studentId || ''); if (!Auth.kids[studentId]) throw new Error('You do not have permission to do this.');
+  key = String(key || ''); var kp = key.split('|'); if (kp.length !== 4) throw new Error('Unknown lesson.');
+  link = String(link || '').trim(); note = gr_clip_(note, 300); if (link && (!/^https:\/\//i.test(link) || link.length > 500)) throw new Error('The link must start with https:// (a Google Drive link).');
+  var seen = null, P = api_parLessons(studentId, kp[0]); P.lessons.forEach(function (l) { if (l.key === key) seen = l; });
+  if (!seen) throw new Error('This lesson is not available.'); if (!String(seen.homework || '').trim()) throw new Error('This lesson has no homework.');
+  if (seen.sub && seen.sub.grade !== '' && seen.sub.grade != null) throw new Error('The teacher already marked this homework.');
+  var now = gr_now_();
+  return Db.lock(function () {
+    var rows = Db.read('HwSub').filter(function (r) { return !(r[0] === key && String(r[1]) === studentId); }); rows.push([key, studentId, link, note, now, '', '', '', '']);
+    Db.replace('HwSub', rows); return { ok: true, at: now };
+  });
+}
+/** parent / student: the behaviour notes of one child, newest first */
+function api_parBehavior(studentId) {
+  if (!par_ok_()) throw new Error('You do not have permission to do this.'); lpInit_();
+  studentId = String(studentId || ''); if (!Auth.kids[studentId]) throw new Error('You do not have permission to do this.');
+  var ctx = absCtx_(), out = [], pos = 0, neg = 0;
+  Db.read('Behav').forEach(function (r) { if (String(r[3]) !== studentId) return; if (r[5] === 'positive') pos++; else neg++; out.push({ date: r[1], subject: r[4], kind: r[5], note: r[6], by: ctx.name[r[7]] || '', at: r[8] }); });
+  out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  return { pos: pos, neg: neg, notes: out.slice(0, 40) };
+}
+/** teacher: the roster of the lesson with each child's answer */
+function api_hwList(date, key, tid) {
+  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid), S = {};
+  Db.read('HwSub').forEach(function (r) { if (r[0] === x.key) S[String(r[1])] = { link: r[2], note: r[3], at: r[4], grade: r[5], comment: r[6] }; });
+  var rec = lp_rows_([date])[x.key] || {};
+  return { key: x.key, homework: rec.homework || '', roster: lp_roster_(x).map(function (s) { return { id: s.id, name: s.name, sub: S[String(s.id)] || null }; }) };
+}
+/** o = {date, key, tid?, id, grade, comment} - marks one answer; the child must have handed it in */
+function api_hwGrade(o) {
+  lpInit_(); o = o || {}; var date = lp_date_(o.date), x = lp_find_(date, o.key, o.tid), ok = lp_roster_(x).some(function (s) { return String(s.id) === String(o.id); });
+  if (!ok) throw new Error('A student is not in this class.'); var grade = gr_clip_(o.grade, 10), comment = gr_clip_(o.comment, 300), who = gr_who_(), now = gr_now_();
+  if (grade === '') throw new Error('Write the mark first.');
+  return Db.lock(function () {
+    var found = false, rows = Db.read('HwSub').map(function (r) { if (r[0] === x.key && String(r[1]) === String(o.id)) { found = true; r[5] = grade; r[6] = comment; r[7] = who; r[8] = now; } return r; });
+    if (!found) throw new Error('This student has not handed it in.'); Db.replace('HwSub', rows); return { ok: true };
+  });
+}
+/** o = {date, key, tid?, id, kind: positive|negative, note} */
+function api_bhAdd(o) {
+  lpInit_(); o = o || {}; var date = lp_date_(o.date), x = lp_find_(date, o.key, o.tid), ok = lp_roster_(x).some(function (s) { return String(s.id) === String(o.id); });
+  if (!ok) throw new Error('A student is not in this class.'); if (['positive', 'negative'].indexOf(o.kind) < 0) throw new Error('The note must be positive or negative.');
+  var id = Utilities.getUuid().slice(0, 8), who = gr_who_(), now = gr_now_();
+  return Db.lock(function () { var rows = Db.read('Behav'); rows.push([id, date, x.c, String(o.id), x.s, o.kind, gr_clip_(o.note, 200), who, now]); Db.replace('Behav', rows); return { id: id }; });
+}
+/** the notes of this lesson */
+function api_bhList(date, key, tid) {
+  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid), out = [], me = gr_who_();
+  Db.read('Behav').forEach(function (r) { if (r[1] === date && r[2] === x.c && r[4] === x.s) out.push({ id: r[0], student: r[3], kind: r[5], note: r[6], mine: r[7] === me ? 1 : 0 }); });
+  return out;
+}
+function api_bhDel(id) {
+  lpInit_(); if (!lp_canWrite_()) throw new Error('You do not have permission to do this.'); var who = gr_who_();
+  return Db.lock(function () { var hit = false, rows = Db.read('Behav').filter(function (r) { if (r[0] !== String(id)) return true; if (Auth.role !== 'admin' && r[7] !== who) throw new Error('You do not have permission to do this.'); hit = true; return false; }); if (!hit) throw new Error('Unknown note.'); Db.replace('Behav', rows); return { ok: true }; });
+}
+/** behaviour counts for the report card: { id: {pos, neg} } - administrator / Exams & Grades managers only */
+function api_bhStu(ids) {
+  lpInit_(); if (!(Auth.role === 'admin' || (typeof gr_mgr_ === 'function' && gr_mgr_()))) throw new Error('You do not have permission to do this.');
+  var want = {}, out = {}; (ids || []).slice(0, 2000).forEach(function (i) { want[String(i)] = 1; });
+  Db.read('Behav').forEach(function (r) { if (!want[String(r[3])]) return; var o = out[r[3]] = out[r[3]] || { pos: 0, neg: 0 }; if (r[5] === 'positive') o.pos++; else o.neg++; });
+  return out;
+}
