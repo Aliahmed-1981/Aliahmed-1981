@@ -7532,6 +7532,7 @@ const g51KB = [
   { id: 'lessonatt', p: ['*'], kw: 'حضور غياب تأخير تسجيل الحضور في الحصة نسبة الحضور الشهادة attendance absent late lesson', q: ['إزاي أسجل حضور الطلاب في الحصة؟', 'How do I mark attendance inside a lesson?'], a: ['<ol><li>تاب «حصصي» ← اختار اليوم ← «فتح» على الحصة.</li><li>اضغط تاب «تسجيل الحضور»: هتلاقي طلاب الفصل (الفعّالين بس).</li><li>علّم كل طالب: حاضر / غائب / متأخر. اللي مش متعلّم عليه بيتحسب حاضر، و«الكل حاضر» بترجّع الكل.</li><li>اضغط «حفظ الحضور». ممكن تعدّله بعدين بنفس الطريقة.</li></ol><p>نسبة الحضور (غياب ÷ الحصص المسجّلة) بتظهر في الشهادة السنوية لحد ما يتسجل أي حضور؛ بعدها بتقول «مفيش حضور متسجل». الأدمن ومسؤولو الدرجات بس هما اللي بيشوفوا النسبة.</p>'] },
   { id: 'subjhours', p: ['st', '*'], kw: 'ساعات المادة الجدول الحصص المفترضة الفرق مقارنة hours timetable planned difference', q: ['إزاي أقارن ساعات المادة في الجدول بالمفترض؟', 'How do I compare the timetable hours of a subject with the planned hours?'], a: ['<ol><li>الإعدادات ← المواد، وافتح خانة «الصفوف» للمادة.</li><li>تحت كل صف: «من الجدول» (عدد الحصص والساعات الفعلية) والفرق عن «الساعات المفترضة / أسبوع» اللي تكتبها.</li><li>«المقارنة بـ»: ساعات (حصص × مدة الحصة) أو عدد حصص، ولمادة أو «طبّق على كل المواد».</li><li>«حفظ» بيحفظ المفترض والمقارنة.</li></ol>'] },
   { id: 'attgrade', p: ['st', 'gr', '*'], kw: 'غياب حضور خصم وزن الحضور نتيجة الترم تراكمي attendance absence deduct weight gpa', q: ['إزاي الغياب يأثر على درجة الطالب؟', 'How can absence affect the student result?'], a: ['<ol><li>«أوزان الدرجات» للمادة والصف ← كارت «تأثير الغياب».</li><li>اختار: كمكوّن بوزن، أو خصم للغياب، أو الاتنين (وكام تأخير = غياب).</li><li>للخصم: الغياب المسموح ٪، ونقط الخصم لكل ١٪ فوقه، وأقصى خصم.</li><li>«طبّق على كل المواد» لو عايزها عامة، واكتب تواريخ الترمات.</li><li>«حفظ التغييرات».</li></ol><p>بتأثر على نتيجة الترم، فالسنة والتقدير والـGPA والتراكمي. الحضور بيتسجل من «حصصي ← تسجيل الحضور». مفيش حضور = مفيش تأثير.</p>'] },
+  { id: 'parlessons', p: ['*'], kw: 'حصص واجب ولي الامر الطالب شرح نشر تاب الحصص parent student lessons homework published', q: ['فين الطالب وولي الأمر يشوفوا الشرح والواجب؟', 'Where do students and parents see lessons and homework?'], a: ['<p>في بوابة ولي الأمر/الطالب، تاب «الحصص». بيظهر فيه الحصص اللي المدرس نشرها وجه وقت ظهورها (حسب قاعدة النشر اللي اختارها). الواجب والروابط ظاهرين، والمسودات والحضور لأ. «الواجب بس» بيفلتر، و«عرض حصص أقدم» بيرجّع لورا.</p><p>لو مش ظاهر: اتأكد إن المدرس ضغط «حفظ ونشر» مش «مسودة»، وإن وقت الظهور وصل.</p>'] },
   { id: 'gradew', p: ['st', '*'], kw: 'اوزان الدرجات وزن المكونات المادة الفرعية الصف quiz امتحان grading weights', q: ['كيف أحدد أوزان الدرجات لكل مادة وصف؟', 'How do I set grading weights per subject and grade?'], a: ['<ol><li>الإعدادات ← المواد (الشجرة).</li><li>في صف المادة الفرعية اضغط خانة «الصفوف»، وبعدها «أوزان الدرجات» جنب الصف المطلوب.</li><li>اكتب وزن كل مكوّن (امتحان الترم، Quiz …) — المجموع الأفضل ١٠٠، ودرجة النجاح للمادة في الصف.</li><li>تحت: النظام الدولي (الساعات المعتمدة وHonors وحدود GPA) والنظام المصري (تقديرات الوزارة) ومعاينة كارت.</li><li>«حفظ التغييرات». «تطبيق على كل صفوف المادة» بينسخ الأوزان للصفوف التانية، و«استعادة الافتراضي» بيرجّع للقاعدة العامة.</li></ol><p>الأوزان بتشتغل لما نتيجة الترم = «متوسط موزون» في قواعد الدرجات. ترتيب الأولوية: مادة+صف ← مادة ← مرحلة ← الكل.</p>'] },
   { id: 'subjtree', p: ['st', '*'], kw: 'مواد شجره مادة رئيسيه فرعيه نظام مصري امريكي حصص الاسبوع اجباري اختياري subjects tree main sub', q: ['إزاي أعدّ المواد والشجرة؟', 'How do I set up subjects and the tree?'],
     a: ['<ol><li>من الإعدادات ← المواد ← اضغط «إضافة مادة رئيسية» واكتب اسمها.</li><li>اضغط «إضافة مادة فرعية» تحت المادة الرئيسية، واكتب اسمها واختر لونها وأيقونتها.</li><li>اختار الأنظمة (مصري / أمريكي) والصفوف اللي بتتدرس فيها.</li><li>لكل صف: اكتب عدد الحصص أسبوعيًا، واختار إجباري أو اختياري.</li><li>اضغط «حفظ التغييرات». تغيير الاسم والحذف من الشاشات القديمة حاليًا.</li></ol>'],
@@ -14359,6 +14360,64 @@ document.addEventListener('change', e => {
   if (f == 'tid') { G108.tid = i.value; G108.day = null; G108.open = ''; G108.f = null; return render(); }
   if (!G108.f) return; if (f == 'lkind') G108.f.links[+i.dataset.i].kind = i.value; else if (f == 'mode') { G108.f.mode = i.value; render(); }
 }, true);
+</script>
+
+<style>
+.g109 .ls{display:grid;gap:10px;margin-top:10px}
+.g109 .lsd{font-weight:700;color:var(--navy);margin:8px 2px 0}
+.g109 .lsc{background:var(--sf);border:1px solid var(--ln);border-inline-start:5px solid var(--sc,#9aa5b1);border-radius:14px;padding:10px 12px;display:grid;gap:6px}
+.g109 .lsh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.g109 .lsh b{flex:1;min-width:120px}
+.g109 .lsh small{color:var(--mut)}
+.g109 .lst{font-size:11.5px;padding:2px 9px;border-radius:999px;background:#e9eff4;color:var(--navy)}
+.g109 .lsp{white-space:pre-wrap;margin:0}
+.g109 .lshw{background:#fff6e0;border-radius:10px;padding:6px 10px;font-size:13px;white-space:pre-wrap}
+.g109 .lsl{display:flex;flex-wrap:wrap;gap:6px}
+.g109 .lsl a{border:1px solid var(--ln);border-radius:999px;padding:3px 11px;font-size:12.5px;text-decoration:none;color:var(--navy);background:var(--bg)}
+</style>
+<script>
+/* G109 - phase 7: the published lessons in the parent / student portal ("Lessons" chip next to Results and My timetable). Server: api_parLessons (Lesson.gs). */
+Object.assign(AR, { 'Lessons': 'الحصص', 'Homework': 'الواجب', 'All lessons': 'كل الحصص', 'Homework only': 'الواجب بس', 'No lessons have been published yet.': 'لسه مفيش حصص منشورة.', 'Earlier': 'الأقدم', 'Show earlier lessons': 'عرض حصص أقدم', 'lesson': 'شرح', 'review': 'مراجعة', 'exam': 'امتحان', 'activity': 'نشاط', 'Exam file': 'ملف امتحان', 'Worksheet': 'ورقة عمل', 'Other file': 'ملف آخر' });
+const g109 = { kid: '', L: null, busy: false, err: '', hw: false, from: '' };
+const g109Day = d => { const p = d.split('-'), x = new Date(+p[0], +p[1] - 1, +p[2]); return (typeof dayName == 'function' ? dayName(x.getDay()) : '') + ' ' + d; };
+const g109Tm = m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2);
+async function g109Load(more) {
+  const k = PAR.kid; if (!k || g109.busy) return; g109.busy = true; g109.err = '';
+  try { const r = await srv('api_parLessons', k, g109.from || undefined); if (k == PAR.kid) { g109.kid = k; if (more && g109.L) { const seen = {}; g109.L.lessons.forEach(x => seen[x.date + x.p + x.s] = 1); r.lessons.forEach(x => { if (!seen[x.date + x.p + x.s]) g109.L.lessons.push(x); }); g109.L.lessons.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.start - b.start); g109.L.from = r.from; } else g109.L = r; } }
+  catch (e) { g109.err = 'x'; } finally { g109.busy = false; }
+  g62Draw();
+}
+function g109Html() {
+  const L = g109.L; if (g109.err) return `<div class="empty2"><b>${t('Could not load. Check your internet and try again.')}</b><button class="b pri" data-g109="retry">${t('Try again')}</button></div>`;
+  if (!L || g109.kid != PAR.kid) { if (!g109.busy) g109Load(); return `<div class="empty2">${t('Loading...')}</div>`; }
+  const list = L.lessons.filter(x => !g109.hw || x.homework.trim());
+  let h = `<div class="chips"><button class="chip${g109.hw ? '' : ' on'}" data-g109="all">${t('All lessons')}</button><button class="chip${g109.hw ? ' on' : ''}" data-g109="hw">${t('Homework only')}</button></div><div class="ls">`;
+  if (!list.length) h += `<div class="empty2"><b>${t('No lessons have been published yet.')}</b></div>`;
+  let last = ''; list.forEach(x => {
+    if (x.date != last) { h += `<div class="lsd">${esc(g109Day(x.date))}</div>`; last = x.date; }
+    const sj = L.subj[x.s] || {}, ty = ['lesson', 'review', 'exam', 'activity'].includes(x.type) ? t(x.type) : '';
+    h += `<div class="lsc" style="--sc:${esc(sj.color || '#9aa5b1')}"><div class="lsh"><b>${esc(sj.icon || '')} ${esc(x.s)}</b>${ty ? `<span class="lst">${ty}</span>` : ''}<small>${g109Tm(x.start)}–${g109Tm(x.end)}${x.teachers.length ? ' · ' + esc(x.teachers.join(', ')) : ''}</small></div>${x.plan ? `<p class="lsp">${esc(x.plan)}</p>` : ''}${x.homework ? `<div class="lshw"><b>${t('Homework')}:</b> ${esc(x.homework)}</div>` : ''}${x.links.length ? `<div class="lsl">${x.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name || t(l.kind == 'exam' ? 'Exam file' : l.kind == 'worksheet' ? 'Worksheet' : l.kind == 'homework' ? 'Homework' : 'Other file'))}</a>`).join('')}</div>` : ''}</div>`;
+  });
+  return h + `</div><div style="margin-top:10px"><button class="b" data-g109="earlier">${t('Show earlier lessons')}</button></div>`;
+}
+const _g109d = g62Draw;
+g62Draw = function () {
+  const ls = PAR.view == 'ls'; if (ls) PAR.view = 'res';
+  try { _g109d.apply(this, arguments); } finally { if (ls) PAR.view = 'ls'; }
+  const v = document.getElementById('v'); if (!v) return; const row = v.querySelector('[data-g62v]') && v.querySelector('[data-g62v]').parentNode; if (!row) return;
+  row.insertAdjacentHTML('beforeend', `<button class="chip${ls ? ' on' : ''}" data-g62v="ls">${ic('book')} ${t('Lessons')}</button>`);
+  if (!ls) return;
+  const rs = row.querySelector('[data-g62v="res"]'); if (rs) rs.classList.remove('on');
+  const box = row.parentNode; let n = row.nextSibling; while (n) { const nx = n.nextSibling; box.removeChild(n); n = nx; }
+  const d = document.createElement('div'); d.className = 'g109'; d.innerHTML = g109Html(); box.appendChild(d);
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-g109]'); if (!b || !PAR.on) return; e.stopPropagation();
+  const a = b.dataset.g109;
+  if (a == 'hw' || a == 'all') { g109.hw = a == 'hw'; return g62Draw(); }
+  if (a == 'retry') { g109.err = ''; return g109Load(); }
+  if (a == 'earlier') { const p = ((g109.L && g109.L.from) || '').split('-'); if (p.length < 3) return; const x = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 28)); g109.from = x.getUTCFullYear() + '-' + ('0' + (x.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + x.getUTCDate()).slice(-2); return g109Load(true); }
+}, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-g62k]'); if (b && PAR.on) { g109.L = null; g109.from = ''; } }, true);
 </script>
 
 <script>
