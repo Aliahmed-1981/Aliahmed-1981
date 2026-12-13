@@ -180,12 +180,14 @@ function api_parSubmit(studentId, key, link, note) {
   if (!par_ok_()) throw new Error('You do not have permission to do this.');
   lpInit_(); studentId = String(studentId || ''); if (!Auth.kids[studentId]) throw new Error('You do not have permission to do this.');
   key = String(key || ''); var kp = key.split('|'); if (kp.length !== 4) throw new Error('Unknown lesson.');
-  link = String(link || '').trim(); note = gr_clip_(note, 300); if (link && (!/^https:\/\//i.test(link) || link.length > 500)) throw new Error('The link must start with https:// (a Google Drive link).');
+  link = String(link || '').trim(); note = gr_clip_(note, 300); if (link && (!/^https:\/\/(drive|docs)\.google\.com\/[^\s\\]*$/i.test(link) || link.length > 500)) throw new Error('The link must be a Google Drive or Google Docs link (https://drive.google.com/...).');
   var seen = null, P = api_parLessons(studentId, kp[0]); P.lessons.forEach(function (l) { if (l.key === key) seen = l; });
   if (!seen) throw new Error('This lesson is not available.'); if (!String(seen.homework || '').trim()) throw new Error('This lesson has no homework.');
   if (seen.sub && seen.sub.grade !== '' && seen.sub.grade != null) throw new Error('The teacher already marked this homework.');
   var now = gr_now_();
   return Db.lock(function () {
+    var old = Db.read('HwSub').filter(function (r) { return r[0] === key && String(r[1]) === studentId; })[0];   // re-checked inside the lock: a mark saved a moment ago must never be wiped
+    if (old && old[5] !== '' && old[5] != null) throw new Error('The teacher already marked this homework.');
     var rows = Db.read('HwSub').filter(function (r) { return !(r[0] === key && String(r[1]) === studentId); }); rows.push([key, studentId, link, note, now, '', '', '', '']);
     Db.replace('HwSub', rows); return { ok: true, at: now };
   });
