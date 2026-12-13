@@ -119,6 +119,7 @@ function api_call(fn, args, tok) {
   if (fn === 'api_joinOptions') return api_joinOptions(args[0]);      // public: subjects and classes for the join form      // public: the registration link (Join.gs)
   Auth.init(tok);
   if (!Auth.role) throw new Error('Access denied. Please sign in.');
+  if (!/^api_[A-Za-z0-9_]+$/.test(String(fn))) throw new Error('Unknown function.');      // one gate for every dispatch table below: inherited names (toString, constructor, __proto__) never reach them
   if (fn === 'api_changePw') return api_changePw(args[0], args[1]);
   if (fn === 'api_logout') return api_logout();
   if (Auth.must) throw new Error('MUST_CHANGE: please choose a new password first.');
