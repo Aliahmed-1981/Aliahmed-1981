@@ -14538,6 +14538,40 @@ document.addEventListener('input', e => { const i = e.target; if (!i.dataset || 
 </script>
 
 <script>
+/* G110 - attendance and conduct line on the term report (phase 4 leftover). Same sources as the annual certificate (api_lpAttStu / api_bhStu, admin and grade managers only);
+   nothing is stored. Counts are every lesson recorded so far (the lesson record has no term dates). If the caller may not read them, the line is simply not drawn. */
+Object.assign(AR, { 'so far': 'حتى الآن' });
+const G110 = { forR: null, att: undefined, bh: undefined };
+async function g110Load(R) {
+  G110.forR = R; G110.att = undefined; G110.bh = undefined;
+  const ids = (R.reports || []).map(r => r.id); if (!ids.length) return;
+  try { G110.att = await srv('api_lpAttStu', ids); } catch (e) { G110.att = null; }
+  try { G110.bh = await srv('api_bhStu', ids); } catch (e) { G110.bh = null; }
+  if (G110.forR === R) render();
+}
+function g110Line(r) {
+  const p = [], a = G110.att && G110.att[r.id], b = G110.bh && G110.bh[r.id];
+  if (G110.att) p.push(a && a.pct != null ? `<span>${t('Attendance')} (${t('so far')}): <b>${a.pct}%</b> (${a.absent} ${t('absent')}, ${a.late} ${t('late')} / ${a.taught})</span>` : `<span>${t('Attendance')}: ${t('No attendance recorded')}</span>`);
+  if (G110.bh) p.push(b ? `<span>${t('Conduct')}: <b>+${b.pos}</b> / <b>−${b.neg}</b></span>` : `<span>${t('Conduct')}: ${t('No notes recorded')}</span>`);
+  return p.length ? `<div class="g110l">${p.join('')}</div>` : '';
+}
+const g110Sheet = g61Sheet;
+g61Sheet = function (r, R) {
+  const out = g110Sheet(r, R), RR = R || (GR.rep && GR.rep.R);
+  if (RR && G110.forR !== RR && !(typeof S == 'object' && S && (S.role == 'parent' || S.role == 'student'))) g110Load(RR);
+  return out.replace(/<\/div>\s*$/, g110Line(r) + '</div>');
+};
+
+if (typeof g51KB != 'undefined') g51KB.push(
+  { id: 'gr-termatt', p: ['gr'], kw: 'حضور غياب سلوك تقرير الترم تقرير ولي الامر attendance conduct behaviour term report', q: ['فين الحضور والسلوك في تقرير الترم؟', 'Where are attendance and conduct on the term report?'], go: { tab: 'gr' }, goL: ['افتح الاختبارات والدرجات', 'Open Exams & Grades'],
+    a: ['في «تقارير أولياء الأمور» بيظهر تحت تقرير كل طالب سطر بنسبة الحضور (غياب/تأخير من الحصص المسجّلة) وعدد ملاحظات السلوك (+ / −). الأرقام من كل الحصص لحد دلوقتي مش لترم بعينه، وبتظهر للأدمن ومسؤولي الدرجات بس.', 'Under each student on the term report there is a line with attendance (absent/late out of the lessons recorded) and the conduct notes (+ / −). The numbers cover every recorded lesson so far, not one term, and only the administrator and grade managers see them.'] });
+</script>
+<style>
+.g110l{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font-size:13px}
+.g110l span{border:1px solid #bbb;border-radius:8px;padding:6px 10px;background:#f8fafc}
+</style>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 <div id="devbanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:700 13px/22px sans-serif;pointer-events:none">DEV - نسخة تجريبية - مش الحقيقية</div><style>body{border-top:22px solid #d32f2f !important}</style><script>setInterval(function(){if(document.title.indexOf("DEV")!==0)document.title="DEV - "+document.title},1000)</script></body></html>
