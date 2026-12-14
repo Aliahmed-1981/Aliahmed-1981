@@ -856,6 +856,7 @@ function api_grStuReport(id, term) {
   var all = gr_all_(); if (!all && !any) throw new Error('You do not have permission to do this.');
   var R; GR_INT_ = true; try { R = api_grReport(term, [id], ''); } finally { GR_INT_ = false; }
   if (!all) R.reports.forEach(function (r) {
+    r.gpa = null; r.gpaW = null;   // computed over every subject of the student: not for a teacher who sees only his own subjects
     r.subjects = r.subjects.filter(function (x) { return mine[x.subject]; });
     var sum = 0, n = 0; r.subjects.forEach(function (x) { if (x.pct != null) { sum += x.pct; n++; } });
     r.avg = n ? gr_round_(sum / n) : null; r.lvl = n ? gr_level_(sum / n, R.cfg) : null;
