@@ -14226,10 +14226,11 @@ document.addEventListener('click', async e => {
 .g108 .g8nt{font-size:12.5px;display:flex;gap:6px;align-items:center;padding:2px 8px;border-radius:8px;background:#f4f6f8}.g108 .g8nt.p{background:#e6f6f1}.g108 .g8nt.n{background:#fdecea}
 .g108 .g8nw{background:#fff0c9;color:#7a5200;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
 @media (max-width:640px){.g108 .g8stats{grid-template-columns:repeat(3,1fr);gap:6px}.g108 .g8st{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px}.g108 .g8st i{display:none}.g108 .g8st b{font-size:20px}.g108 .g8st span{font-size:11px;line-height:1.3}.g108 .g8n{flex-basis:100%}.g108 .g8h .g8b{margin-inline-start:auto}}
+.g8ro [data-g108=addlink],.g8ro [data-g108=dellink],.g8ro [data-g108=allpresent],.g8ro [data-g108=bhadd],.g8ro [data-g108=bhdel],.g8ro [data-g108=bhno],.g8ro [data-g108=bhopen],.g8ro [data-g108=hwsave],.g8ro [data-g108=save],.g8ro [data-g108=saveatt],.g8ro .g8foot{display:none!important}.g8ro [data-g108=mark],.g8ro [data-g108=type],.g8ro input,.g8ro textarea,.g8ro select{pointer-events:none;opacity:.7}
 </style>
 <script>
 /* G108 - "My lessons" (phase 5, design images 2/3 + workflow F2/F3): the lesson record. Tab 'lp'. Server: Lesson.gs. Attachments = Drive links for now. */
-Object.assign(AR, { 'Present': 'حاضر', 'Absent': 'غائب', 'Late': 'متأخر', 'Mark all present': 'الكل حاضر', 'Save attendance': 'حفظ الحضور', 'Attendance saved': 'اتحفظ الحضور', 'Not saved yet. Unmarked students count as present.': 'لسه متحفظش. اللي مش متعلّم عليه بيتحسب حاضر.', 'Saved by attendance': 'متسجل', 'This class has no students yet.': 'الفصل ده مفيهوش طلاب لسه.', 'absent': 'غياب', 'late': 'تأخير',
+Object.assign(AR, { 'View only: this lesson belongs to one of your teachers.': 'للعرض فقط: الحصة دي تخص أحد مدرسيك.', 'Present': 'حاضر', 'Absent': 'غائب', 'Late': 'متأخر', 'Mark all present': 'الكل حاضر', 'Save attendance': 'حفظ الحضور', 'Attendance saved': 'اتحفظ الحضور', 'Not saved yet. Unmarked students count as present.': 'لسه متحفظش. اللي مش متعلّم عليه بيتحسب حاضر.', 'Saved by attendance': 'متسجل', 'This class has no students yet.': 'الفصل ده مفيهوش طلاب لسه.', 'absent': 'غياب', 'late': 'تأخير',
   'My lessons': 'حصصي', 'Today': 'النهارده', 'Previous day': 'اليوم اللي قبله', 'Next day': 'اليوم اللي بعده', 'Teacher': 'المدرس',
   'No lessons on this day.': 'مفيش حصص في اليوم ده.', 'Open': 'فتح', 'Close': 'إغلاق', 'Draft': 'مسودة', 'Published': 'منشورة',
   'Lesson plan': 'خطة الحصة', 'Lesson Plan': 'خطة الحصة', 'Lesson type': 'نوع الحصة', 'Explanation': 'شرح', 'Revision': 'مراجعة', 'Exam': 'امتحان', 'Activity': 'نشاط', 'Homework': 'الواجب',
@@ -14332,9 +14333,10 @@ function g108Card(x) {
   const nw = x.hw && x.hw.ng ? `<span class="g8nw">${x.hw.ng} ${t('new')}</span>` : '';
   const pub = nw + (r ? (r.status == 'published' ? `<span class="g8c pb">${t('Published')}</span>` : g108Filled(r) ? `<span class="g8c dr">${t('Draft')}</span>` : '') : '');
   const sub = x.teachers && G108.day.teachers.length ? (x.names || []).join(', ') : '';
-  let h = `<div class="g8item"><div class="g8tm">${g108Tm(x.start)}</div><div class="g8l" style="--sc:${col}"><div class="g8h"><div class="g8n"><b>${esc(x.s)} — ${esc(x.c)}${x.g ? ' · ' + esc(x.g) : ''}</b><small>${g108Tm(x.start)} – ${g108Tm(x.end)}${sub ? ' · ' + esc(sub) : ''}</small></div>${pub}<span class="g8c ${st}">${t(G108_ST[st])}</span><button class="g8b" data-g108="${open ? 'close' : 'open'}" data-key="${esc(x.key)}">${open ? t('Close') : t('Open')}</button></div>`;
+  let h = `<div class="g8item"><div class="g8tm">${g108Tm(x.start)}</div><div class="g8l${x.ro ? ' g8ro' : ''}" style="--sc:${col}"><div class="g8h"><div class="g8n"><b>${esc(x.s)} — ${esc(x.c)}${x.g ? ' · ' + esc(x.g) : ''}</b><small>${g108Tm(x.start)} – ${g108Tm(x.end)}${sub ? ' · ' + esc(sub) : ''}</small></div>${pub}<span class="g8c ${st}">${t(G108_ST[st])}</span><button class="g8b" data-g108="${open ? 'close' : 'open'}" data-key="${esc(x.key)}">${open ? t('Close') : t('Open')}</button></div>`;
   if (open && F && F.key == x.key) {
     const tb = (k, l, n) => `<button type="button" class="${G108.tab == k ? 'on' : ''}" data-g108="tab" data-k="${k}">${t(l)}${n != null ? ' (' + n + ')' : ''}</button>`;
+    if (x.ro) h += `<div class="g8f"><span class="msg">${t('View only: this lesson belongs to one of your teachers.')}</span></div>`;
     h += `<div class="g8tabs">${tb('plan', 'Lesson Plan')}${tb('files', 'Attachments', F.links.length)}${tb('att', 'Mark Attendance', x.att ? x.att.n : null)}</div>${G108.tab == 'att' ? g108Att(x) : g108Body(F)}
 ${G108.tab == 'att' ? '' : `<div class="g8foot"><div class="g8row"><label style="display:grid;gap:3px;font-size:12.5px;color:var(--mut)">${t('Show to students and parents')}<select data-g108f="mode"><option value="now"${F.mode == 'now' ? ' selected' : ''}>${t('As soon as I publish')}</option><option value="day"${F.mode == 'day' ? ' selected' : ''}>${t('At 00:00 on the lesson day')}</option><option value="time"${F.mode == 'time' ? ' selected' : ''}>${t('At the lesson start time')}</option><option value="delay"${F.mode == 'delay' ? ' selected' : ''}>${t('Some days after the lesson')}</option></select></label>${F.mode == 'delay' ? `<label style="display:grid;gap:3px;font-size:12.5px;color:var(--mut)">${t('Days after')}<input type="number" min="0" max="60" data-g108f="delay" value="${esc(F.delay)}" style="width:80px;padding:7px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink)"></label>` : ''}</div>
 <div class="g8row">${G108.ferr ? `<span class="g8err">${esc(G108.ferr)}</span>` : ''}<button class="g8b" data-g108="save" data-st="draft"${G108.saving ? ' disabled' : ''}>${t('Save as draft')}</button><button class="g8b grn" data-g108="save" data-st="published"${G108.saving ? ' disabled' : ''}>${ic('check')} ${t('Publish to feed')}</button></div></div>`}`;
@@ -14622,6 +14624,15 @@ document.addEventListener('click', async e => {
 });
 if (typeof g51KB != 'undefined') g51KB.push({ id: 'hub-demo', p: ['us'], kw: 'حزمة تجريبية بيانات تجريبية فصل تجريبي demo pack حسابات اولياء امور مدرسين تجربة', q: ['إزاي أجرّب البرنامج ببيانات كاملة؟', 'How do I try the app with full demo data?'],
   a: ['«المستخدمون والروابط ← حسابات تجريبية»: كارت «حزمة البيانات التجريبية». لازم تشغّلها الأول في نسخة DEV بإضافة صف في شيت Settings (Key = demoEnabled و Value = true). اضغط «إنشاء»، هتطلع حسابات مدرسين وأولياء أمور وطلاب (demo.*) بكلمات سر بتظهر مرة واحدة. «حذف» بيمسح بيانات التجربة فقط.', 'Users hub › Test accounts › «Demo pack» card. Switch it on first on the DEV copy (Settings row demoEnabled = true). Create builds a demo class with teachers, parents and students (demo.*); passwords are shown once. Remove deletes demo data only.'] });
+</script>
+
+<script>
+/* G112 - "lp" permission (lesson record) shown in Users > Permissions. Same defaults as before: teacher, head of department, coordinator. */
+(function () {
+  Object.assign(AR, { 'Lesson record': 'سجل الحصة', 'Open "My lessons": plan, attendance, homework, behaviour': 'فتح «حصصي»: الخطة والحضور والواجب والسلوك' });
+  try { if (typeof PERM_GROUPS !== 'undefined' && !PERM_GROUPS.some(g => g[1].some(p => p[0] == 'lp'))) PERM_GROUPS.push(['Lesson record', [['lp', 'Open "My lessons": plan, attendance, homework, behaviour']]]); } catch (e) { }
+  if (typeof g51KB != 'undefined') g51KB.push({ id: 'perm-lp', p: ['us'], kw: 'حصصي سجل الحصة صلاحية رئيس القسم عرض فقط lesson record permission', q: ['من يقدر يفتح «حصصي»؟', 'Who can open My lessons?'], a: ['المدرس والمنسق ورئيس القسم افتراضيًا. الأدمن يقدر يمنع أو يسمح لأي شخص من «المستخدمون ← الصلاحيات ← سجل الحصة». رئيس القسم يشوف حصص مدرسيه للعرض فقط ومايعدلش.', 'Teachers, coordinators and heads of department by default. The administrator can allow or block anyone in Users > Permissions > Lesson record. A head of department sees his teachers\' lessons read only.'] });
+})();
 </script>
 
 <script>
