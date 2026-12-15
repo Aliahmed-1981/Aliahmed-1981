@@ -14572,6 +14572,59 @@ if (typeof g51KB != 'undefined') g51KB.push(
 </style>
 
 <script>
+/* G111 - demo pack card on Users hub > Test accounts (administrator only; the server also needs Settings demoEnabled = true on the DEV copy).
+   Calls api_demoStatus / api_demoCreate / api_demoClear (Demo.gs). Passwords are shown once, like the test accounts. Nothing is stored in the browser. */
+Object.assign(AR, {
+  'Demo pack': 'حزمة البيانات التجريبية', 'Create the demo pack': 'إنشاء الحزمة التجريبية', 'Remove the demo pack': 'حذف الحزمة التجريبية',
+  'Demo pack is switched off': 'الحزمة التجريبية مقفولة على النسخة دي', 'To switch it on (DEV copy only): add a row to the Settings sheet': 'علشان تشغّلها (نسخة DEV فقط): ضيف صف في شيت Settings',
+  'Key = demoEnabled, Value = true': 'العمود Key = demoEnabled والعمود Value = true',
+  'Demo pack text': 'تعمل فصل تجريبي كامل: طلاب، مدرسين، جدول، حضور، خطط حصص، واجبات، سلوك، غياب مدرسين، وامتحانات للأرقام والشهادات، مع حسابات مدرسين وأولياء أمور وطلاب (demo.*). كلمات السر بتظهر مرة واحدة. الحذف بيمسح بيانات التجربة بس.',
+  'Remove the demo pack and all its data?': 'حذف الحزمة التجريبية وكل بياناتها؟', 'Only demo rows are deleted (DEMO-, DT-, demo.*). Real data is not touched.': 'بيتمسح صفوف التجربة بس (DEMO- و DT- و demo.*). البيانات الحقيقية مابتتلمسش.',
+  'Rebuild the demo pack (new passwords)?': 'إعادة بناء الحزمة (كلمات سر جديدة)؟', 'The old demo data is removed first, then built again.': 'بيتمسح القديم الأول وبعدين بيتبني من جديد.',
+  'Built': 'اتبنت', 'Warnings': 'تنبيهات', 'Students': 'الطلاب', 'Teachers': 'المدرسين', 'Lessons': 'الحصص', 'Accounts': 'الحسابات', 'Absences': 'غياب المدرسين', 'Exams': 'الامتحانات', 'Attendance rows': 'سجلات الحضور', 'Lesson plans': 'خطط الحصص', 'Conduct notes': 'ملاحظات السلوك', 'Demo accounts': 'حسابات التجربة'
+});
+const DM = { st: null, R: null, busy: false, err: '', loading: false };
+async function dmLoad() { if (DM.loading || DM.st) return; DM.loading = true; try { DM.st = await srv('api_demoStatus') } catch (e) { DM.err = String((e && e.message) || e) } DM.loading = false; if (TAB == 'us') render() }
+function dmRows() { return [[t('Role'), t('Username'), t('Password'), t('Name')]].concat(DM.R.accounts.map(a => [t(TST_ROLE[a.role] || a.role), a.username, a.pw, a.name])) }
+function dmCard() {
+  dmLoad();
+  const S = DM.st; let h = `<div class="card"><h3>${ic('gear')} ${t('Demo pack')}</h3><p class="msg">${t('Demo pack text')}</p>`;
+  if (DM.err) h += `<p class="g61w">${esc(DM.err)}</p>`;
+  if (S && !S.enabled) h += `<p class="g61w">${t('Demo pack is switched off')}. ${t('To switch it on (DEV copy only): add a row to the Settings sheet')}: <b>${t('Key = demoEnabled, Value = true')}</b></p>`;
+  if (S && S.enabled) {
+    h += `<p class="msg">${t('Students')}: <b>${S.students}</b> · ${t('Teachers')}: <b>${S.teachers}</b> · ${t('Lessons')}: <b>${S.lessons}</b> · ${t('Accounts')}: <b>${S.accounts}</b> · ${t('Absences')}: <b>${S.absences}</b> · ${t('Exams')}: <b>${S.exams}</b> · ${t('Attendance rows')}: <b>${S.attendance}</b> · ${t('Lesson plans')}: <b>${S.plans}</b> · ${t('Conduct notes')}: <b>${S.behaviour}</b></p>`;
+    (S.warnings || []).forEach(w => { h += `<p class="g61w">${t('Warnings')}: ${esc(w)}</p>` });
+    h += `<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b pri" data-g111="make"${DM.busy ? ' disabled' : ''}>${ic('check')} ${t('Create the demo pack')}</button><button class="b" data-g111="rm"${DM.busy ? ' disabled' : ''}>${ic('trash')} ${t('Remove the demo pack')}</button></div>`;
+  }
+  if (DM.R) {
+    (DM.R.warnings || []).forEach(w => { h += `<p class="g61w">${t('Warnings')}: ${esc(w)}</p>` });
+    h += `<p class="g61w">${t('The passwords are shown only now. Copy them or download the file; creating the accounts again gives new passwords.')}</p><div class="tw"><table class="g61t"><tr><th>${t('Role')}</th><th>${t('Username')}</th><th>${t('Password')}</th><th>${t('Name')}</th></tr>${DM.R.accounts.map(a => `<tr><td>${esc(t(TST_ROLE[a.role] || a.role))}</td><td>${esc(a.username)}</td><td><b>${esc(a.pw)}</b></td><td>${esc(a.name)}</td></tr>`).join('')}</table></div><div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="b" data-g111="copy">${t('Copy all')}</button><button class="b" data-g111="xl">${ic('down')} ${t('Download Excel')}</button></div>`;
+  }
+  return h + '</div>';
+}
+const g111Test = g63Test;
+g63Test = function () { const base = g111Test(); return base.replace(/<\/div>$/, '') + dmCard() + '</div>' };
+document.addEventListener('click', async e => {
+  const x = e.target.closest && e.target.closest('[data-g111]'); if (!x || TAB != 'us') return;
+  const a = x.dataset.g111;
+  try {
+    if (a == 'make') {
+      if (DM.st && (DM.st.students || DM.st.accounts) && !(await UX.ask(t('Rebuild the demo pack (new passwords)?'), esc(t('The old demo data is removed first, then built again.')), { yes: t('Create the demo pack') }))) return;
+      DM.busy = true; DM.err = ''; render(); DM.R = await srv('api_demoCreate'); DM.st = DM.R.status; DM.busy = false; if (typeof GR != 'undefined' && GR) GR.D = null; return render();
+    }
+    if (a == 'rm') {
+      if (!(await UX.ask(t('Remove the demo pack and all its data?'), esc(t('Only demo rows are deleted (DEMO-, DT-, demo.*). Real data is not touched.')), { danger: true, yes: t('Delete') }))) return;
+      DM.busy = true; render(); await srv('api_demoClear'); DM.busy = false; DM.R = null; DM.st = null; if (typeof GR != 'undefined' && GR) GR.D = null; toast(t('Done')); return render();
+    }
+    if (a == 'copy') { const txt = dmRows().map(r => r.join('\t')).join('\n'); try { await navigator.clipboard.writeText(txt); toast(t('Copied')) } catch (z) { prompt(t('Copy all'), txt) } return }
+    if (a == 'xl') return XL.save('Demo accounts', [{ name: 'Demo accounts', rows: dmRows(), bold: [0], widths: [24, 22, 22, 36] }]);
+  } catch (err) { DM.busy = false; DM.err = String((err && err.message) || err); render() }
+});
+if (typeof g51KB != 'undefined') g51KB.push({ id: 'hub-demo', p: ['us'], kw: 'حزمة تجريبية بيانات تجريبية فصل تجريبي demo pack حسابات اولياء امور مدرسين تجربة', q: ['إزاي أجرّب البرنامج ببيانات كاملة؟', 'How do I try the app with full demo data?'],
+  a: ['«المستخدمون والروابط ← حسابات تجريبية»: كارت «حزمة البيانات التجريبية». لازم تشغّلها الأول في نسخة DEV بإضافة صف في شيت Settings (Key = demoEnabled و Value = true). اضغط «إنشاء»، هتطلع حسابات مدرسين وأولياء أمور وطلاب (demo.*) بكلمات سر بتظهر مرة واحدة. «حذف» بيمسح بيانات التجربة فقط.', 'Users hub › Test accounts › «Demo pack» card. Switch it on first on the DEV copy (Settings row demoEnabled = true). Create builds a demo class with teachers, parents and students (demo.*); passwords are shown once. Remove deletes demo data only.'] });
+</script>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 <div id="devbanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:700 13px/22px sans-serif;pointer-events:none">DEV - نسخة تجريبية - مش الحقيقية</div><style>body{border-top:22px solid #d32f2f !important}</style><script>setInterval(function(){if(document.title.indexOf("DEV")!==0)document.title="DEV - "+document.title},1000)</script></body></html>
