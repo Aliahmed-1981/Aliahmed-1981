@@ -141,6 +141,7 @@ function api_call(fn, args, tok) {
   }
   if (fn === 'api_signoutAll') return api_signoutAll();
   if (fn === 'api_register') return registerUser_(args[0], args[1]);
+  if (fn === 'api_myToday') return api_myToday();      // role dashboards (Today.gs): read only, every part is filtered by the rules of its own module
   if (SELF_FN[fn]) {
     if (Auth.pending) throw new Error('Please finish registration first.');
     return ({ api_notifs: api_notifs, api_pushSub: api_pushSub, api_pushUnsub: api_pushUnsub, api_flushPush: api_flushPush, api_publish: api_publish, api_myDuties: api_myDuties, api_saveMyPhoto: api_saveMyPhoto, api_saveMyLook: api_saveMyLook, api_myProfile: api_myProfile, api_saveMyProfile: api_saveMyProfile, api_requestReset: api_requestReset, api_cancelReset: api_cancelReset })[fn].apply(null, args);
