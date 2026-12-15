@@ -19,7 +19,7 @@ function demo_pack_() { var v = getSettings_().demoPack; return v && typeof v ==
 
 /** counts of what exists now (administrator only; works even when the pack is switched off, so the page can say how to switch it on) */
 function api_demoStatus() {
-  demo_isAdmin_(); var cls = demo_cls_(), P = demo_pack_();
+  demo_isAdmin_(); lpInit_(); var cls = demo_cls_(), P = demo_pack_();
   var n = function (rows, f) { return rows.filter(f).length; };
   return {
     enabled: demo_on_(), made: P ? P.made : '', cls: cls, warnings: P && P.warnings || [],
