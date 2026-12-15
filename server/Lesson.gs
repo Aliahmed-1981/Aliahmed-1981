@@ -22,9 +22,15 @@ function lp_dispatch_(fn, args) {
 function lp_date_(d) { d = String(d || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Choose a valid date.'); return d; }
 function lp_key_(date, c, p, s) { return date + '|' + c + '|' + p + '|' + s; }
 /** the teacher ids whose lessons the caller may see: his own, or (administrator) the one asked for / everyone */
-function lp_tids_(ctx, tid) {
+function lp_tids_(ctx, tid, view) {
   if (Auth.role === 'admin') { if (tid) return [String(tid)]; return Object.keys(ctx.name); }
-  var mine = Object.keys(Auth.tids || {}); if (tid && mine.indexOf(String(tid)) < 0) throw new Error('You do not have permission to do this.');
+  var mine = Object.keys(Auth.tids || {});
+  if (view && Auth.role === 'hod') {      // a head of department may LOOK at the lesson record of his own teachers (read only: every write passes view = false)
+    var seen = {}, all = mine.concat(Object.keys(Auth.hod || {})).filter(function (t) { if (seen[t]) return false; seen[t] = 1; return true; });
+    if (tid && all.indexOf(String(tid)) < 0) throw new Error('You do not have permission to do this.');
+    return tid ? [String(tid)] : all;
+  }
+  if (tid && mine.indexOf(String(tid)) < 0) throw new Error('You do not have permission to do this.');
   return tid ? [String(tid)] : mine;
 }
 function lp_rows_(dates) {
@@ -45,14 +51,14 @@ function lp_lessons_(ctx, tids, date) {
 }
 /** one day: the caller's lessons with their records */
 function api_lpDay(date, tid) {
-  lpInit_(); date = lp_date_(date); var ctx = absCtx_(), tids = lp_tids_(ctx, tid), L = lp_lessons_(ctx, tids, date), R = lp_rows_([date]);
+  lpInit_(); date = lp_date_(date); var ctx = absCtx_(), tids = lp_tids_(ctx, tid, true), L = lp_lessons_(ctx, tids, date), R = lp_rows_([date]);
   var A = lp_attCounts_(date), HC = hw_counts_(date);
-  L.forEach(function (x) { x.att = A[x.key] || null; x.hw = HC[x.key] || null; x.rec = R[x.key] || null; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); });
-  return { date: date, lessons: L, teachers: Auth.role === 'admin' ? Object.keys(ctx.name).map(function (t) { return { id: t, name: ctx.name[t] }; }) : [], types: LP_TYPES, modes: LP_MODES };
+  L.forEach(function (x) { x.att = A[x.key] || null; x.hw = HC[x.key] || null; x.rec = R[x.key] || null; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); x.ro = Auth.role === 'hod' && !x.teachers.some(function (t) { return Auth.tids && Auth.tids[t]; }); });
+  return { date: date, lessons: L, teachers: Auth.role === 'admin' || Auth.role === 'hod' ? (Auth.role === 'admin' ? Object.keys(ctx.name) : Object.keys(Auth.hod || {})).map(function (t) { return { id: t, name: ctx.name[t] || t }; }) : [], types: LP_TYPES, modes: LP_MODES };
 }
 /** a week (from a Sunday-or-any date, 7 days): how many lessons per day and how many have a record */
 function api_lpWeek(from, tid) {
-  lpInit_(); from = lp_date_(from); var ctx = absCtx_(), tids = lp_tids_(ctx, tid), days = [], dates = [], i, p = from.split('-'), b = new Date(+p[0], +p[1] - 1, +p[2]);
+  lpInit_(); from = lp_date_(from); var ctx = absCtx_(), tids = lp_tids_(ctx, tid, true), days = [], dates = [], i, p = from.split('-'), b = new Date(+p[0], +p[1] - 1, +p[2]);
   for (i = 0; i < 7; i++) { var d = new Date(b.getTime() + i * 86400000); dates.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)); }
   var R = lp_rows_(dates);
   dates.forEach(function (dt) { var L = lp_lessons_(ctx, tids, dt); days.push({ date: dt, total: L.length, filled: L.filter(function (x) { return R[x.key] && (R[x.key].plan || R[x.key].homework || R[x.key].links.length); }).length, published: L.filter(function (x) { return R[x.key] && R[x.key].status === 'published'; }).length }); });
@@ -106,10 +112,10 @@ function lp_roster_(x) {
     return true;
   }).map(function (r) { return { id: r[0], name: r[1], ar: r[2] || '' }; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
 }
-function lp_find_(date, key, tid) { var ctx = absCtx_(), x = lp_lessons_(ctx, lp_tids_(ctx, tid), date).filter(function (z) { return z.key === key; })[0]; if (!x) throw new Error('This lesson is not in your timetable on that date.'); return x; }
+function lp_find_(date, key, tid, view) { var ctx = absCtx_(), x = lp_lessons_(ctx, lp_tids_(ctx, tid, view), date).filter(function (z) { return z.key === key; })[0]; if (!x) throw new Error('This lesson is not in your timetable on that date.'); return x; }
 /** roster + the saved marks of one lesson */
 function api_lpAtt(date, key, tid) {
-  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid), marks = {}, saved = false;
+  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid, true), marks = {}, saved = false;
   Db.read('LessonAtt').forEach(function (r) { if (r[0] === key) { marks[r[4]] = r[5]; saved = true; } });
   return { key: key, roster: lp_roster_(x), marks: marks, saved: saved };
 }
@@ -203,7 +209,7 @@ function api_parBehavior(studentId) {
 }
 /** teacher: the roster of the lesson with each child's answer */
 function api_hwList(date, key, tid) {
-  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid), S = {};
+  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid, true), S = {};
   Db.read('HwSub').forEach(function (r) { if (r[0] === x.key) S[String(r[1])] = { link: r[2], note: r[3], at: r[4], grade: r[5], comment: r[6] }; });
   var rec = lp_rows_([date])[x.key] || {};
   return { key: x.key, homework: rec.homework || '', roster: lp_roster_(x).map(function (s) { return { id: s.id, name: s.name, sub: S[String(s.id)] || null }; }) };
@@ -227,7 +233,7 @@ function api_bhAdd(o) {
 }
 /** the notes of this lesson */
 function api_bhList(date, key, tid) {
-  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid), out = [], me = gr_who_();
+  lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid, true), out = [], me = gr_who_();
   Db.read('Behav').forEach(function (r) { if (r[1] === date && r[2] === x.c && r[4] === x.s) out.push({ id: r[0], student: r[3], kind: r[5], note: r[6], mine: r[7] === me ? 1 : 0 }); });
   return out;
 }
