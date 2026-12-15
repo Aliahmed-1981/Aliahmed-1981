@@ -14580,7 +14580,7 @@ Object.assign(AR, {
   'Demo pack': 'حزمة البيانات التجريبية', 'Create the demo pack': 'إنشاء الحزمة التجريبية', 'Remove the demo pack': 'حذف الحزمة التجريبية',
   'Demo pack is switched off': 'الحزمة التجريبية مقفولة على النسخة دي', 'To switch it on (DEV copy only): add a row to the Settings sheet': 'علشان تشغّلها (نسخة DEV فقط): ضيف صف في شيت Settings',
   'Key = demoEnabled, Value = true': 'العمود Key = demoEnabled والعمود Value = true',
-  'Demo pack text': 'تعمل فصل تجريبي كامل: طلاب، مدرسين، جدول، حضور، خطط حصص، واجبات، سلوك، غياب مدرسين، وامتحانات للأرقام والشهادات، مع حسابات مدرسين وأولياء أمور وطلاب (demo.*). كلمات السر بتظهر مرة واحدة. الحذف بيمسح بيانات التجربة بس.',
+  'Creates a full demo class: students, teachers, timetable, attendance, lesson plans, homework, behaviour, teacher absences and exams, with test accounts for every role. DEV copy only.': 'تعمل فصل تجريبي كامل: طلاب، مدرسين، جدول، حضور، خطط حصص، واجبات، سلوك، غياب مدرسين، وامتحانات للأرقام والشهادات، مع حسابات مدرسين وأولياء أمور وطلاب (demo.*). كلمات السر بتظهر مرة واحدة. الحذف بيمسح بيانات التجربة بس.',
   'Remove the demo pack and all its data?': 'حذف الحزمة التجريبية وكل بياناتها؟', 'Only demo rows are deleted (DEMO-, DT-, demo.*). Real data is not touched.': 'بيتمسح صفوف التجربة بس (DEMO- و DT- و demo.*). البيانات الحقيقية مابتتلمسش.',
   'Rebuild the demo pack (new passwords)?': 'إعادة بناء الحزمة (كلمات سر جديدة)؟', 'The old demo data is removed first, then built again.': 'بيتمسح القديم الأول وبعدين بيتبني من جديد.',
   'Built': 'اتبنت', 'Warnings': 'تنبيهات', 'Students': 'الطلاب', 'Teachers': 'المدرسين', 'Lessons': 'الحصص', 'Accounts': 'الحسابات', 'Absences': 'غياب المدرسين', 'Exams': 'الامتحانات', 'Attendance rows': 'سجلات الحضور', 'Lesson plans': 'خطط الحصص', 'Conduct notes': 'ملاحظات السلوك', 'Demo accounts': 'حسابات التجربة'
@@ -14590,7 +14590,7 @@ async function dmLoad() { if (DM.loading || DM.st) return; DM.loading = true; tr
 function dmRows() { return [[t('Role'), t('Username'), t('Password'), t('Name')]].concat(DM.R.accounts.map(a => [t(TST_ROLE[a.role] || a.role), a.username, a.pw, a.name])) }
 function dmCard() {
   dmLoad();
-  const S = DM.st; let h = `<div class="card"><h3>${ic('gear')} ${t('Demo pack')}</h3><p class="msg">${t('Demo pack text')}</p>`;
+  const S = DM.st; let h = `<div class="card"><h3>${ic('gear')} ${t('Demo pack')}</h3><p class="msg">${t('Creates a full demo class: students, teachers, timetable, attendance, lesson plans, homework, behaviour, teacher absences and exams, with test accounts for every role. DEV copy only.')}</p>`;
   if (DM.err) h += `<p class="g61w">${esc(DM.err)}</p>`;
   if (S && !S.enabled) h += `<p class="g61w">${t('Demo pack is switched off')}. ${t('To switch it on (DEV copy only): add a row to the Settings sheet')}: <b>${t('Key = demoEnabled, Value = true')}</b></p>`;
   if (S && S.enabled) {
