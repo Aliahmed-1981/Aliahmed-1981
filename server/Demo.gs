@@ -156,8 +156,8 @@ function api_demoCreate() {
           }
         });
         if (todays[0] && di < 4) {
-          bh.push([uid_(), dy.date, cls, ids[di], todays[0].s, 'positive', 'شارك بتميز في الحصة (تجريبي)', todays[0].t, made]);
-          bh.push([uid_(), dy.date, cls, ids[(di * 3 + 5) % 20], todays[0].s, di % 2 ? 'negative' : 'positive', di % 2 ? 'تأخر عن الحصة (تجريبي)' : 'ساعد زميله (تجريبي)', todays[0].t, made]);
+          bh.push([uid_(), dy.date, cls, ids[di], todays[0].s, 'positive', 'شارك بتميز في الحصة (تجريبي)', todays[0].t, made, lp_key_(dy.date, todays[0].c, todays[0].p, todays[0].s)]);
+          bh.push([uid_(), dy.date, cls, ids[(di * 3 + 5) % 20], todays[0].s, di % 2 ? 'negative' : 'positive', di % 2 ? 'تأخر عن الحصة (تجريبي)' : 'ساعد زميله (تجريبي)', todays[0].t, made, lp_key_(dy.date, todays[0].c, todays[0].p, todays[0].s)]);
         }
       });
       Db.append('LessonAtt', att); Db.append('LessonPlans', lp); if (hw.length) Db.append('HwSub', hw); Db.append('Behav', bh);

@@ -10,7 +10,7 @@ var LP_MODES = ['now', 'day', 'time', 'delay'];                    // as soon as
 var LA_COLS = ['Key', 'Date', 'Class', 'Subject', 'Student', 'Status', 'By', 'At'];   // attendance of one lesson (phase 6)
 var LA_ST = ['present', 'absent', 'late'];
 var HW_COLS = ['Key', 'Student', 'Link', 'Note', 'At', 'Grade', 'Comment', 'GradedBy', 'GradedAt'];   // one row per lesson + student: the child's answer to the homework, and the teacher's mark (phase 8.5)
-var BH_COLS = ['Id', 'Date', 'Class', 'Student', 'Subject', 'Kind', 'Note', 'By', 'At'];            // behaviour notes: Kind = positive | negative
+var BH_COLS = ['Id', 'Date', 'Class', 'Student', 'Subject', 'Kind', 'Note', 'By', 'At', 'Key'];            // behaviour notes: Kind = positive | negative
 var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1 };
 
 function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; if (!SHEETS.HwSub) SHEETS.HwSub = HW_COLS; if (!SHEETS.Behav) SHEETS.Behav = BH_COLS; } }
@@ -229,12 +229,12 @@ function api_bhAdd(o) {
   lpInit_(); o = o || {}; var date = lp_date_(o.date), x = lp_find_(date, o.key, o.tid), ok = lp_roster_(x).some(function (s) { return String(s.id) === String(o.id); });
   if (!ok) throw new Error('A student is not in this class.'); if (['positive', 'negative'].indexOf(o.kind) < 0) throw new Error('The note must be positive or negative.');
   var id = Utilities.getUuid().slice(0, 8), who = gr_who_(), now = gr_now_();
-  return Db.lock(function () { var rows = Db.read('Behav'); rows.push([id, date, x.c, String(o.id), x.s, o.kind, gr_clip_(o.note, 200), who, now]); Db.replace('Behav', rows); return { id: id }; });
+  return Db.lock(function () { var rows = Db.read('Behav'); rows.push([id, date, x.c, String(o.id), x.s, o.kind, gr_clip_(o.note, 200), who, now, x.key]); Db.replace('Behav', rows); return { id: id }; });
 }
 /** the notes of this lesson */
 function api_bhList(date, key, tid) {
   lpInit_(); date = lp_date_(date); var x = lp_find_(date, key, tid, true), out = [], me = gr_who_();
-  Db.read('Behav').forEach(function (r) { if (r[1] === date && r[2] === x.c && r[4] === x.s) out.push({ id: r[0], student: r[3], kind: r[5], note: r[6], mine: r[7] === me ? 1 : 0 }); });
+  Db.read('Behav').forEach(function (r) { if (!(r[9] ? r[9] === x.key : (r[1] === date && r[2] === x.c && r[4] === x.s))) return; out.push({ id: r[0], student: r[3], kind: r[5], note: r[6], mine: r[7] === me ? 1 : 0 }); });
   return out;
 }
 function api_bhDel(id) {

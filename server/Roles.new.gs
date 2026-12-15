@@ -92,7 +92,6 @@ var CT_FN = { api_ctBoot: 'ct', api_ivBoot: 'ct', api_ctSavePeriods: 'ct_edit', 
   api_ivSaveRules: 'ct_inv', api_ivGenerate: 'ct_inv', api_ivSet: 'ct_inv', api_ivReplace: 'ct_inv', api_ivLock: 'ct_inv',
   api_ctBackups: 'admin', api_ctBackupNow: 'admin', api_ctExport: 'admin', api_ctRestore: 'admin' };      // 'admin' = administrators only (backup and restore)
 
-/** Every function the browser may reach through api_call (admins: all of them; others: see api_call). */
 /** The functions the browser may call. Looked up by name when needed, so a server file that was not added yet (e.g. Rollover.gs or Grades.gs)
  *  only makes ITS OWN functions unavailable instead of breaking every call. */
 var API_NAMES_ = 'api_boot,api_saveCell,api_moveEntry,api_swap,api_assign,api_saveTable,api_saveGeneral,api_renameSubject,api_approveShared,api_ignore,api_splitMfl,api_import,api_log,api_backup,api_users,api_saveUsers,api_usrAccount,api_usrSignOut,api_usrUnlock,api_usrDismissReset,api_usrRemoveAcct,api_usrLinks,api_saveRolePerms,api_restoreCells,api_unassign,api_saveTeacherHub,api_syncLessons,api_saveSchoolLook,api_autoPlan,api_autoApply,api_moveCheck,api_applyMoves,api_saveSubPrio,api_joinLink,api_joinList,api_joinDecide,api_rollover,api_saveSettingsX,api_ctSavePeriods,api_ctBoot,api_ctSaveTimetable,api_ctDelete,api_ctImportCheck,api_ctImport,api_ctSaveSessions,api_ivBoot,api_ivSaveRules,api_ivGenerate,api_ivSet,api_ivReplace,api_ivLock,api_ctBackups,api_ctBackupNow,api_ctExport,api_ctRestore,api_parSuggest,api_testAccts,api_testRemove,api_demoStatus,api_demoCreate,api_demoClear,api_bkStatus,api_bkSave,api_bkNow,api_dashAdmin,api_subjBoot,api_subjSave,api_subjHours,api_subjHoursSave'.split(',');
@@ -103,12 +102,13 @@ function apiFn_(n) {
 }
 
 /** Functions every signed-in user may call (they only touch the caller's own notifications / device subscriptions). */
-/** Grades functions (Grades.gs): each one is checked against GR_FN in gr_dispatch_ and by class + subject inside. */
 var SELF_FN = { api_notifs: 1, api_pushSub: 1, api_pushUnsub: 1, api_flushPush: 1, api_publish: 1, api_myDuties: 1, api_saveMyPhoto: 1, api_saveMyLook: 1, api_myProfile: 1, api_saveMyProfile: 1, api_requestReset: 1, api_cancelReset: 1 };
-/** Functions that never change data (no change notification is computed for them). */
 /** Absence / substitute functions: any active user may call them, each one checks the role and scope itself (Absence.gs). */
 var ABS_FN = { api_absPrelim: 1, api_absBoot: 1, api_absReport: 1, api_absDecide: 1, api_absCancel: 1, api_absReturn: 1, api_absAssign: 1, api_absAuto: 1 };
-var READ_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1, api_subjBoot: 1, api_subjHours: 1, api_dashAdmin: 1, api_bkStatus: 1, api_bkSave: 1, api_bkNow: 1, api_parSuggest: 1, api_testAccts: 1, api_testRemove: 1, api_demoStatus: 1, api_demoCreate: 1, api_demoClear: 1, api_rollover: 1, api_joinLink: 1, api_joinList: 1, api_joinDecide: 1, api_saveMyLook: 1, api_saveSchoolLook: 1, api_saveRolePerms: 1, api_ctBackups: 1, api_ctBackupNow: 1, api_ctExport: 1, api_ctRestore: 1, api_ivBoot: 1, api_ivSaveRules: 1, api_ivGenerate: 1, api_ivSet: 1, api_ivReplace: 1, api_ivLock: 1, api_saveSettingsX: 1, api_ctSavePeriods: 1, api_ctBoot: 1, api_ctSaveTimetable: 1, api_ctDelete: 1, api_ctImportCheck: 1, api_ctImport: 1, api_ctSaveSessions: 1, api_saveSubPrio: 1, api_absBoot: 1, api_absReport: 1, api_absDecide: 1, api_absCancel: 1, api_absReturn: 1, api_absAssign: 1, api_absAuto: 1, api_autoPlan: 1, api_moveCheck: 1, api_boot: 1, api_log: 1, api_backup: 1, api_users: 1 };
+/** Functions after which the timetable-change notification is NOT computed (they never change the weekly Lessons table; some of them write other sheets).
+ *  Renamed from READ_FN, which wrongly suggested "read only". Permission is never decided here: see the gates in api_call and each module's own checks. */
+var NO_TT_DIFF_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1, api_subjBoot: 1, api_subjHours: 1, api_dashAdmin: 1, api_bkStatus: 1, api_bkSave: 1, api_bkNow: 1, api_parSuggest: 1, api_testAccts: 1, api_testRemove: 1, api_demoStatus: 1, api_demoCreate: 1, api_demoClear: 1, api_rollover: 1, api_joinLink: 1, api_joinList: 1, api_joinDecide: 1, api_saveMyLook: 1, api_saveSchoolLook: 1, api_saveRolePerms: 1, api_ctBackups: 1, api_ctBackupNow: 1, api_ctExport: 1, api_ctRestore: 1, api_ivBoot: 1, api_ivSaveRules: 1, api_ivGenerate: 1, api_ivSet: 1, api_ivReplace: 1, api_ivLock: 1, api_saveSettingsX: 1, api_ctSavePeriods: 1, api_ctBoot: 1, api_ctSaveTimetable: 1, api_ctDelete: 1, api_ctImportCheck: 1, api_ctImport: 1, api_ctSaveSessions: 1, api_saveSubPrio: 1, api_absBoot: 1, api_absReport: 1, api_absDecide: 1, api_absCancel: 1, api_absReturn: 1, api_absAssign: 1, api_absAuto: 1, api_autoPlan: 1, api_moveCheck: 1, api_boot: 1, api_log: 1, api_backup: 1, api_users: 1 };
+var READ_FN = NO_TT_DIFF_FN;      // old name, kept only so a server file that still uses it keeps working; remove it once every file was checked on DEV
 
 /** The only function the browser calls. fn = an api_* name, args = its arguments, tok = personal link token. */
 function api_call(fn, args, tok) {
@@ -170,7 +170,7 @@ function api_call(fn, args, tok) {
     if (CT_FN[fn]) { if (CT_FN[fn] === 'admin' || !Auth.can(CT_FN[fn])) throw new Error('You do not have permission to do this.'); ctCheckWrite_(fn, args); }
     else { if (!(Auth.canEdit && EDIT_FN[fn])) throw new Error('You do not have permission to do this.'); checkScope_(fn, args); }
   }
-  var before = READ_FN[fn] ? null : Db.read('Lessons');      // the old rows stay valid: writes replace the array, they never edit it
+  var before = NO_TT_DIFF_FN[fn] ? null : Db.read('Lessons');      // the old rows stay valid: writes replace the array, they never edit it
   var out = f.apply(null, args);
   if (before) { try { notifyChange_(fn, before, Db.read('Lessons')); } catch (e) { Logger.log('notify: ' + e); } }
   // always tell the browser who it is, even if an older Api.gs is still deployed
