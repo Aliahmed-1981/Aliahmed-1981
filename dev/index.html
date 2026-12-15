@@ -14636,6 +14636,92 @@ if (typeof g51KB != 'undefined') g51KB.push({ id: 'hub-demo', p: ['us'], kw: 'ح
 </script>
 
 <script>
+/* G113 - phase 2 of the IXL study: "what is still needed from me today" inside the Home dashboards that already exist (G74 admin, G77 head of department / coordinator, G76 teacher).
+   ONE read-only server call (Today.gs: api_myToday). It adds what those dashboards did not show: lesson plans not written, attendance not taken, homework answers waiting for a mark,
+   covers given to me, absence requests waiting for me, and per teacher who is behind (head of department / coordinator / administrator).
+   No new tab and no new sheet. Kill switch: window.G113_OFF = 1. */
+Object.assign(AR, {
+  'Lesson record today': 'سجل الحصص النهارده', 'Plans, attendance and homework that still need you': 'الخطط والحضور والواجب اللي لسه محتاجينك',
+  'Open My lessons': 'افتح حصصي', 'Could not load this card.': 'تعذّر تحميل الكارت.', 'Try again': 'جرّب تاني',
+  'Lessons without a plan': 'حصص من غير خطة', 'Attendance not taken': 'حضور ما اتسجلش', 'Homework waiting for a mark': 'واجب مستني الدرجة', 'Tomorrow, no plan yet': 'بكرة، من غير خطة',
+  'No plan': 'بلا خطة', 'Draft': 'مسودة', 'No attendance': 'بلا حضور', 'Everything is up to date for today.': 'كل حاجة النهارده تمام.',
+  'You cover a lesson': 'عليك حصة بدل زميل', 'covering': 'بدل', 'Your teachers today': 'مدرسينك النهارده', 'lessons': 'حصص', 'without a plan': 'بدون خطة',
+  'No teacher is behind today.': 'مفيش مدرس متأخر النهارده.', 'more teachers': 'مدرسين كمان', 'Waiting for your decision': 'مستني قرارك', 'Preliminary approval': 'موافقة مبدئية', 'Final approval': 'موافقة نهائية',
+  'covers still need a substitute': 'حصص لسه محتاجة مدرس بديل', 'Open Absence': 'افتح الغياب', 'Whole day': 'اليوم كله', 'Marks waiting': 'مستني درجات'
+});
+if (typeof g51KB != 'undefined') g51KB.push({ id: 'home-lessonrec', p: ['dash', 'sdash', 'tdash'], kw: 'سجل الحصص النهارده كارت الرئيسية خطة حضور واجب متأخر مدرس لم يسجل حصص بدون خطة lesson record today card plan attendance homework behind', q: ['إيه كارت «سجل الحصص النهارده»؟', 'What is the Lesson record today card?'], a: ['كارت في الرئيسية بيوضّح اللي لسه ناقص: حصص من غير خطة، حضور ما اتسجلش، واجب مستني الدرجة. المدرس يشوف حصصه، ورئيس القسم والمنسق والإدارة يشوفوا أي مدرس متأخر. للقراءة فقط.', 'A Home card showing what is still missing: lessons without a plan, attendance not taken, homework waiting for a mark. A teacher sees his own lessons; heads of department, coordinators and the administration see which teachers are behind. Read only.'] });
+const G113 = { D: null, busy: false, err: false };
+const g113On = () => !window.G113_OFF && !!S && !S.register && ['admin', 'teacher', 'hod', 'coordinator'].includes(S.role) && (S.role == 'admin' || !S.perms || S.perms.lp !== false);
+async function g113Load() {
+  if (G113.busy) return; G113.busy = true;
+  try { G113.D = await srv('api_myToday'); G113.err = false } catch (e) { G113.err = true } finally { G113.busy = false; if (typeof g80Paint == 'function') g80Paint() }
+}
+const g113Tm = m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+const g113Ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+function g113Badge(txt, bad) { return `<b class="g80b" style="background:${bad ? '#fde8e8' : '#e3f6e8'};color:${bad ? '#ea0606' : '#17ad37'}">${txt}</b>` }
+function g113Own(D) {
+  const O = D.own; if (!O) return '';
+  const need = O.lessons.filter(l => !l.rec || (l.state != 'up' && !l.att));
+  const chip = (n, label, go) => `<button class="chip${n ? ' b' : ''}" data-g113="${go}">${n} · ${t(label)}</button>`;
+  const chips = `<div class="g80f">${chip(O.noPlan, 'Lessons without a plan', 'lp')}${chip(O.noAtt, 'Attendance not taken', 'lp')}${chip(O.hw.total, 'Homework waiting for a mark', 'lp')}${chip(O.tomorrow.noPlan, 'Tomorrow, no plan yet', 'lp')}</div>`;
+  const rows = need.map(l => {
+    const b = [!l.rec ? g113Badge(t('No plan'), 1) : (l.rec == 1 ? g113Badge(t('Draft'), 1) : ''), l.state != 'up' && !l.att ? g113Badge(t('No attendance'), 1) : ''].join(' ');
+    return `<li><button class="g80t" data-g113="lp"><span class="av">${esc(g113Tm(l.start))}</span><span class="g80n"><b>${esc(l.s)} · ${esc(l.c)}</b><small>${esc(l.label || '')}</small></span>${b}</button></li>`;
+  }).join('');
+  const hw = O.hw.list.map(h => `<li><button class="g80t" data-g113="lp" data-d="${esc(h.date)}"><span class="av">${esc(String(h.c).slice(0, 3))}</span><span class="g80n"><b>${esc(h.s)} · ${esc(h.c)}</b><small>${esc(h.date)}</small></span>${g113Badge(h.n + ' ' + t('Marks waiting'), 1)}</button></li>`).join('');
+  return chips + (rows ? `<ul class="g80l">${rows}</ul>` : '') + (hw ? `<ul class="g80l">${hw}</ul>` : '') + (!rows && !hw && !O.tomorrow.noPlan ? `<p class="empty">${ic('check')} ${t('Everything is up to date for today.')}</p>` : '');
+}
+function g113Cov(D) {
+  return (D.covers || []).map(c => `<li><div class="g80t"><span class="av">${esc(g113Tm(c.start))}</span><span class="g80n"><b>${t('You cover a lesson')}: ${esc(c.s)} · ${esc(c.c)}</b><small>${t('covering')} ${esc(c.name)}</small></span></div></li>`).join('');
+}
+function g113Team(D) {
+  const T = D.team; if (!T) return '';
+  const head = `<p class="sub">${t('Your teachers today')}: ${T.total.lessons} ${t('lessons')} · ${T.total.noPlan} ${t('without a plan')} · ${T.total.noAtt} ${t('Attendance not taken')}</p>`;
+  const rows = T.rows.map(r => `<li><div class="g80t"><span class="av">${esc(g113Ini(r.name))}</span><span class="g80n"><b>${esc(r.name)}</b><small>${r.lessons} ${t('lessons')}</small></span>${r.noPlan ? g113Badge(r.noPlan + ' ' + t('No plan'), 1) : ''} ${r.noAtt ? g113Badge(r.noAtt + ' ' + t('No attendance'), 1) : ''}</div></li>`).join('');
+  const more = T.teachers > T.rows.length ? `<p class="sub">+${T.teachers - T.rows.length} ${t('more teachers')}</p>` : '';
+  return head + (rows ? `<ul class="g80l">${rows}</ul>${more}` : `<p class="empty">${ic('check')} ${t('No teacher is behind today.')}</p>`);
+}
+function g113Abs(D) {
+  const A = D.abs; if (!A || (S.role == 'admin' && !A.open.total)) return '';
+  const pend = S.role == 'admin' ? '' : A.pending.list.map(p => `<li><button class="g80t" data-g113="ab"><span class="av">${esc(g113Ini(p.name))}</span><span class="g80n"><b>${esc(p.name)}</b><small>${esc(p.date)} · ${p.whole ? t('Whole day') : p.n + ' ' + t('lessons')}</small></span>${g113Badge(t(p.step == 'final' ? 'Final approval' : 'Preliminary approval'), 1)}</button></li>`).join('');
+  const op = A.open.total ? `<button class="chip b" data-g113="ab">${A.open.total} · ${t('covers still need a substitute')}</button>` : '';
+  if (!pend && !op) return '';
+  return `<h4 style="margin:14px 0 6px">${t('Waiting for your decision')}</h4>${pend ? `<ul class="g80l">${pend}</ul>` : ''}${op}`;
+}
+function g113Card() {
+  const D = G113.D, can = typeof g108Ok == 'function' && g108Ok() && TABS.some(x => x[0] == 'lp');
+  const head = `<div class="g80h"><div><h4>${t('Lesson record today')}</h4><p class="sub">${t('Plans, attendance and homework that still need you')}</p></div>${can ? `<button class="chip" data-g113="lp">${t('Open My lessons')} &rarr;</button>` : ''}</div>`;
+  if (!D) return `<div class="c">${head}${G113.err ? `<p class="empty">${t('Could not load this card.')}</p><button class="chip" data-g113="retry">${t('Try again')}</button>` : `<p class="empty">${t('Loading...')}</p>`}</div>`;
+  const cov = g113Cov(D), body = g113Own(D) + (cov ? `<ul class="g80l">${cov}</ul>` : '') + g113Team(D) + g113Abs(D);
+  if (!body.trim()) return '';
+  return `<div class="c g113c">${head}${body}</div>`;
+}
+function g113Add(h) {
+  if (!g113On() || typeof h != 'string') return h;
+  const i = h.lastIndexOf('</div>'); if (i < 0 || h.slice(i + 6).trim()) return h;
+  if (!G113.D && !G113.busy && !G113.err) setTimeout(g113Load, 0);
+  const c = g113Card(); return c ? h.slice(0, i) + `<div class="g113r">${c}</div>` + h.slice(i) : h;
+}
+const _h74b = g74Html; g74Html = function () { return g113Add(_h74b.apply(this, arguments)) };
+const _h77b = g77Html; g77Html = function () { return g113Add(_h77b.apply(this, arguments)) };
+const _h76b = g76Html; g76Html = function () { return g113Add(_h76b.apply(this, arguments)) };
+document.addEventListener('click', e => {
+  const r = e.target.closest && e.target.closest('[data-g74="refresh"],[data-g77="refresh"],[data-g76="refresh"]'); if (r) { G113.D = null; G113.err = false }
+  const b = e.target.closest && e.target.closest('[data-g113]'); if (!b) return; e.stopPropagation();
+  const a = b.dataset.g113;
+  if (a == 'retry') { G113.D = null; G113.err = false; return g113Load() }
+  if (a == 'ab') { if (TABS.some(x => x[0] == 'ab')) { TAB = 'ab'; render() } return }
+  if (a == 'lp') { if (!TABS.some(x => x[0] == 'lp')) return; TAB = 'lp'; if (typeof g108Go == 'function') g108Go(b.dataset.d || g108Str(new Date())); else render() }
+}, true);
+</script>
+<style>
+.su .g113r{margin:0 0 18px}
+.su .g113c .g80f{margin:0 0 8px}
+.su .g113c h4{font-size:15px}
+.su .g113c .empty{display:flex;gap:8px;align-items:center}
+</style>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 <div id="devbanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:700 13px/22px sans-serif;pointer-events:none">DEV - نسخة تجريبية - مش الحقيقية</div><style>body{border-top:22px solid #d32f2f !important}</style><script>setInterval(function(){if(document.title.indexOf("DEV")!==0)document.title="DEV - "+document.title},1000)</script></body></html>
