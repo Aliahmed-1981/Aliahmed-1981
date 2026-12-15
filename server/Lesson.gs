@@ -14,7 +14,7 @@ var BH_COLS = ['Id', 'Date', 'Class', 'Student', 'Subject', 'Kind', 'Note', 'By'
 var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1 };
 
 function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; if (!SHEETS.HwSub) SHEETS.HwSub = HW_COLS; if (!SHEETS.Behav) SHEETS.Behav = BH_COLS; } }
-function lp_canWrite_() { return !!Auth.user && ['admin', 'teacher', 'hod', 'coordinator'].indexOf(Auth.role) >= 0; }
+function lp_canWrite_() { return !!Auth.user && (Auth.role === 'admin' || Auth.can('lp')); }      // one central permission table (PERM_DEF.lp); defaults = teacher, head of department, coordinator
 function lp_dispatch_(fn, args) {
   if (!lp_canWrite_()) throw new Error('You do not have permission to do this.');
   return ({ api_lpDay: api_lpDay, api_lpWeek: api_lpWeek, api_lpSave: api_lpSave, api_lpAtt: api_lpAtt, api_lpAttSave: api_lpAttSave, api_lpAttStu: api_lpAttStu, api_hwList: api_hwList, api_hwGrade: api_hwGrade, api_bhAdd: api_bhAdd, api_bhList: api_bhList, api_bhDel: api_bhDel, api_bhStu: api_bhStu })[fn].apply(null, args || []);

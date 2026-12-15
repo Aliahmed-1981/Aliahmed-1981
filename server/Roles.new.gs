@@ -24,6 +24,7 @@ var PERM_DEF = {
   ct:         {},                                                         // Exams & invigilation: open the area and see it
   ct_edit:    {},                                                         // exam timetables, sittings, periods, Excel import  (default: follows ct)
   ct_inv:     {},                                                         // invigilation rules, generate, replace, lock          (default: follows ct)
+  lp:         { teacher: 1, coordinator: 1, hod: 1 },                    // Lesson record ("My lessons"): plan, attendance, homework, behaviour. Same default as the old fixed role list; the administrator can change it per role or person
   gr:         { teacher: 1, coordinator: 1, hod: 1 },                    // Grades: open the tab, enter marks of own class+subject (Assignments)
   gr_view:    {},                                                         // Grades: see EVERY class (analysis, parent reports). A head of department / coordinator sees his own scope without it (read only); grant it to a deputy etc. in Permissions
   gr_manage:  {},                                                         // Grades: students, setup, exams, year move
