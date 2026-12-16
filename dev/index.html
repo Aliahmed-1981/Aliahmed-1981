@@ -7198,7 +7198,7 @@ function g45Bar(sc, tb, cols, ph) {
 function g45Apply(sc, tb) {
   const cols = tb._cols || [], rows = g45Rows(tb); let n = 0;
   rows.forEach(r => { const ok = g45Ok(sc, r, cols); r.style.display = ok ? '' : 'none'; if (ok) n++ });
-  const c = document.querySelector('.g40b[data-g40id="' + sc + '"] .g40cnt'); if (c) c.textContent = n == rows.length ? rows.length + ' ' + t('rows') : n + ' / ' + rows.length + ' ' + t('rows');
+  const c = document.querySelector('.g40b[data-g40id="' + sc + '"] .g40cnt'); if (c) c.textContent = g40Cnt(n, rows.length, 'rows');
 }
 function g45Post() {
   const v = document.getElementById('v'); if (!v) return;
@@ -7221,7 +7221,7 @@ function g45CvApply(v) {
   v.querySelectorAll('.it').forEach(it => { const tb = it.querySelector('table.cv'); if (!tb) return; const rows = g45Rows(tb); let vis = 0;
     rows.forEach(r => { all++; const tx = [...r.children].map(g45Val).join(' ').toLowerCase() + ' ' + (it.querySelector('.hd b') || { textContent: '' }).textContent.toLowerCase(), ok = (!q || tx.includes(q)) && (!st.f.c1 || st.f.c1.includes(g45Val(r.children[1]))); r.style.display = ok ? '' : 'none'; if (ok) { vis++; n++ } });
     it.style.display = vis ? '' : 'none' });
-  const c = v.querySelector('.g40b[data-g40id="ab"] .g40cnt'); if (c) c.textContent = n + ' / ' + all + ' ' + t('rows');
+  const c = v.querySelector('.g40b[data-g40id="ab"] .g40cnt'); if (c) c.textContent = g40Cnt(n, all, 'rows');
 }
 document.addEventListener('input', e => { const el = e.target, sc = el.dataset && el.dataset.g45q; if (!sc) return; G45[sc].q = el.value; if (sc == 'ab') g45CvApply(document.getElementById('v')); else { const tb = document.querySelector('table[data-g45="' + sc + '"]'); if (tb) g45Apply(sc, tb) } });
 document.addEventListener('click', e => {
@@ -7464,7 +7464,7 @@ function g50ThList() {
     && (!f.sj || mine(r[0]).some(x => f.sj.includes(String(x[1]))))
     && (!f.cl || mine(r[0]).some(x => f.cl.includes(String(x[0]))))
     && (!f.st || mine(r[0]).some(x => f.st.includes(String(stageOf(x[0])))))).sort((a, b) => tname0(a[0]).localeCompare(tname0(b[0])));
-  G50.thN = list.length; setTimeout(() => { const c = document.querySelector('.g40b[data-g40id="th"] .g40cnt'); if (c) c.textContent = G50.thN + ' / ' + T.length + ' ' + t('teachers') }, 0);
+  G50.thN = list.length; setTimeout(() => { const c = document.querySelector('.g40b[data-g40id="th"] .g40cnt'); if (c) c.textContent = g40Cnt(G50.thN, T.length, 'teachers') }, 0);
   return list.length ? list.map(([r, i]) => thRow(r, i)).join('') : `<div class="empty">${t('No teachers yet.')}</div>`;
 }
 thListHtml = g50ThList;
@@ -8661,8 +8661,8 @@ function g61Students() {
   const pages = Math.max(1, Math.ceil(L.length / PS)); f.page = Math.min(Math.max(f.page || 0, 0), pages - 1);
   const from = f.page * PS, shown = L.slice(from, from + PS), hide = f.hide || [], hd = k => hide.includes(k), pg = { from, n: shown.length, total: L.length, all: all.length, page: f.page, pages };
   let h = `<div class="card g115"><div class="g115h"><h3>${ic('users')} ${t('Students')} (${all.length})</h3>${D.mgr ? `<div class="g115act"><button class="b pri" data-g61a="newstu">${ic('plus')} ${t('Add student')}</button><button class="b" data-g61a="impbox">${ic('down')} ${t('Import list')}</button></div>` : ''}</div>${g61FixCard()}
-<input type="search" class="g115q" data-g61q="q" value="${esc(f.q)}" placeholder="${t('Name, ID or phone')}" aria-label="${t('Search')}">
-<div class="g115tb"><button class="b${n ? ' pri' : ''}" data-g61a="fopen" aria-expanded="${f.open}">${ic('filter')} ${t('Filters')}${n ? ` (${n})` : ''} ${f.open ? '▴' : '▾'}</button>
+<div class="g40sr">${g40Ico}<input type="text" data-g61q="q" value="${esc(f.q)}" placeholder="${t('Name, ID or phone')}" aria-label="${t('Search')}"></div>
+<div class="g40rw g115tb"><button class="b g40fb${n ? ' act' : ''}" data-g61a="fopen" aria-expanded="${f.open}">${ic('filter')} ${t('Filters')}${n ? ` (${n})` : ''} ${f.open ? '▴' : '▾'}</button>
 <label class="g115so">${t('Sort by')}<select data-g61q="sort"><option value="cls"${f.sort == 'cls' ? ' selected' : ''}>${t('Class, then name')}</option><option value="name"${f.sort == 'name' ? ' selected' : ''}>${t('Name (A-Z)')}</option><option value="ar"${f.sort == 'ar' ? ' selected' : ''}>${t('Name (Arabic)')}</option><option value="id"${f.sort == 'id' ? ' selected' : ''}>ID</option></select></label>
 <span class="grow"></span>${g115Pager(pg)}${g115More(f, D.mgr)}</div>`;
   if (f.open) h += `<div class="g61fp">${g61Chips('grade', 'Grade', uniq(4))}${g61Chips('cls', 'Class', uniq(3))}${g61Chips('st', 'Status', ['Active', 'Left', 'Graduated'], 1)}${g61Chips('lang', '2nd language', uniq(5))}${g61Chips('rel', 'Religion', uniq(6))}${g61Chips('gender', 'Gender', uniq(7))}
@@ -14766,6 +14766,8 @@ if (typeof g51KB != 'undefined') g51KB.push({ id: 'list-pattern', p: ['gr', 'us'
   a: ['فوق القائمة: بحث بعرض كامل، وتحته الفلاتر والترتيب، وعلى الطرف العدّاد «1–50 من 325» بأسهم للصفحة السابقة والتالية، وزرار «المزيد» لاختيار الأعمدة اللي تظهر. اضغط على اسم الطالب تفتح بياناته على الجنب والقائمة تفضل قدامك.', 'Above the list: a full-width search, then Filters and Sort, and on the side the counter "1-50 of 325" with previous/next arrows and a More button to choose columns. Click a student name to open his details beside the list; the list stays visible.'] });
 const G115_COLS = [['cls', 'Class'], ['lang', '2nd language'], ['phone', 'Parent phone', 1], ['st', 'Status']];
 try { const h = JSON.parse(localStorage.getItem('g115hide') || '[]'); if (Array.isArray(h) && typeof GR != 'undefined') GR.sf.hide = h.filter(x => G115_COLS.some(c => c[0] == x)) } catch (e) { }
+/* the one counter wording for every list: all shown -> "50 rows"; filtered -> "12 of 50 rows" */
+function g40Cnt(n, total, label) { return n == total ? total + ' ' + t(label) : n + ' ' + t('of') + ' ' + total + ' ' + t(label) }
 function g115Pager(p) {
   if (!p.total) return '';
   const rtl = typeof HL != 'undefined' && HL == 'ar', L = rtl ? '›' : '‹', R = rtl ? '‹' : '›';
@@ -14796,11 +14798,10 @@ document.addEventListener('keydown', e => { if (e.key == 'Escape' && typeof GR !
 <style>
 .g115h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin:0 0 10px}.g115h h3{margin:0}
 .g115act{display:flex;gap:8px;flex-wrap:wrap}
-.g115q{display:block;width:100%;box-sizing:border-box;padding:12px 16px;font:inherit;border:1px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--ink);margin:0 0 10px}
 .g115tb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.g115tb .grow{flex:1}
 .g115so{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
 .g115n{font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-.g115pg{border:1px solid var(--ln);background:var(--sf);color:var(--ink);width:32px;height:32px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer}
+.g115pg{border:1px solid var(--ln);background:var(--sf);color:var(--ink);width:40px;height:40px;border-radius:10px;font-size:22px;line-height:1;cursor:pointer}
 .g115pg:disabled{opacity:.35;cursor:default}.g115pg:not(:disabled):hover{background:var(--hl)}
 .g115mw{position:relative}
 .g115m{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:30;min-width:210px;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
