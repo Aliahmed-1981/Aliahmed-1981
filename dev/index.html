@@ -14818,6 +14818,81 @@ document.addEventListener('keydown', e => { if (e.key == 'Escape' && typeof GR !
 </style>
 
 <script>
+/* G116 - phase 2 of the IXL study, follow-up: the report "who is behind" for the administrator, heads of department and coordinators.
+   One read-only server call (Today.gs: api_lpBehind). Per teacher in the caller's scope, over the last 7 / 14 / 31 days: lessons with no plan, lessons with no attendance,
+   homework answers waiting 3 days or more for a mark. Opens from the team part of the Home card (G113). CSV download included.
+   No new tab and no new sheet. Kill switch: window.G116_OFF = 1. */
+Object.assign(AR, {
+  'Who is behind': 'مين متأخر', 'Lessons with no plan, no attendance, and homework waiting 3 days or more for a mark': 'حصص من غير خطة، وحصص من غير حضور، وواجب مستني الدرجة من 3 أيام أو أكتر',
+  'Last 7 days': 'آخر 7 أيام', 'Last 14 days': 'آخر 14 يوم', 'Last 31 days': 'آخر 31 يوم', 'Period': 'الفترة', 'Late homework': 'واجب متأخر', 'No attendance': 'بلا حضور', 'No plan': 'بلا خطة',
+  'Download CSV': 'تحميل CSV', 'Close': 'إغلاق', 'Nobody is behind in this period.': 'مفيش حد متأخر في الفترة دي.', 'Could not load the report.': 'تعذّر تحميل التقرير.',
+  'Today counts only lessons that have already finished.': 'النهارده بتتحسب الحصص اللي خلصت بس.', 'Lessons': 'الحصص', 'Teacher': 'المدرس', 'more teachers': 'مدرسين كمان',
+  'Open the report: who is behind': 'افتح تقرير: مين متأخر'
+});
+if (typeof g51KB != 'undefined') g51KB.push({ id: 'who-is-behind', p: ['dash', 'sdash'], kw: 'مين متأخر تقرير المدرسين الخطة الحضور الواجب متأخر لم يرفع الدروس who is behind report late plans attendance homework csv',
+  q: ['إزاي أعرف مين المدرس المتأخر في الدروس والحضور؟', 'How do I see which teachers are behind?'],
+  a: ['في الرئيسية، في كارت «سجل الحصص النهارده» اضغط «مين متأخر». بيظهر لكل مدرس في نطاقك: حصص من غير خطة، حصص من غير حضور، وواجب مستني الدرجة من 3 أيام أو أكتر، لآخر 7 أو 14 أو 31 يوم. وفيه زرار تحميل CSV. الإدارة بتشوف الكل، ورئيس القسم مدرسينه، والمنسق فصوله.', 'On Home, in the "Lesson record today" card press "Who is behind". For each teacher in your scope it shows lessons with no plan, lessons with no attendance and homework waiting 3+ days for a mark, for the last 7, 14 or 31 days, with a CSV download. The administrator sees everyone, a head of department his teachers, a coordinator his classes.'] });
+const G116 = { on: false, days: 7, D: null, busy: false, err: false };
+const g116On = () => !window.G116_OFF && !!S && !S.register && ['admin', 'hod', 'coordinator'].includes(S.role) && (S.role == 'admin' || !S.perms || S.perms.lp !== false);
+function g116El() {
+  let el = document.getElementById('g116');
+  if (!el) { el = document.createElement('div'); el.id = 'g116'; document.body.appendChild(el) }
+  return el;
+}
+function g116Num(n, bad) { return `<td class="n">${n ? `<b class="g116b${bad ? ' bad' : ''}">${n}</b>` : '<span class="g116z">0</span>'}</td>` }
+function g116Body() {
+  if (G116.err) return g114State('err', 'Could not load the report.', { act: 'data-g116="retry"' });
+  const D = G116.D; if (!D) return g114State('load', 'Loading...');
+  const T = D.total, head = `<p class="sub">${esc(D.from)} &rarr; ${esc(D.date)} · ${T.lessons} ${t('Lessons')} · ${T.noPlan} ${t('No plan')} · ${T.noAtt} ${t('No attendance')} · ${T.hwLate} ${t('Late homework')}</p>`;
+  if (!D.rows.length) return head + g114State('empty', 'Nobody is behind in this period.', { icon: 'check' });
+  const rows = D.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.lessons}</td>${g116Num(r.noPlan, 1)}${g116Num(r.noAtt, 1)}${g116Num(r.hwLate, 1)}</tr>`).join('');
+  const more = D.teachers > D.rows.length ? `<p class="sub">+${D.teachers - D.rows.length} ${t('more teachers')}</p>` : '';
+  return head + `<div class="tw"><table class="g116t"><thead><tr><th>${t('Teacher')}</th><th class="n">${t('Lessons')}</th><th class="n">${t('No plan')}</th><th class="n">${t('No attendance')}</th><th class="n">${t('Late homework')}</th></tr></thead><tbody>${rows}</tbody></table></div>${more}`;
+}
+function g116Draw() {
+  const el = g116El(); el.classList.toggle('on', G116.on); if (!G116.on) { el.innerHTML = ''; return }
+  const sel = [7, 14, 31].map(n => `<option value="${n}"${G116.days == n ? ' selected' : ''}>${t('Last ' + n + ' days')}</option>`).join('');
+  el.innerHTML = `<div class="g116bx" role="dialog" aria-modal="true" aria-label="${esc(t('Who is behind'))}"><div class="g116h"><div><h3>${t('Who is behind')}</h3><p class="sub">${t('Lessons with no plan, no attendance, and homework waiting 3 days or more for a mark')}</p></div><button class="b" data-g116="close" aria-label="${esc(t('Close'))}">${t('Close')}</button></div>
+<div class="g116tb"><label>${t('Period')} <select data-g116="days">${sel}</select></label><span class="grow"></span><button class="b" data-g116="csv"${G116.D && G116.D.rows.length ? '' : ' disabled'}>${t('Download CSV')}</button></div>${g116Body()}<p class="sub g116n">${t('Today counts only lessons that have already finished.')}</p></div>`;
+}
+async function g116Load() {
+  if (G116.busy) return; G116.busy = true; G116.err = false; G116.D = null; g116Draw(); const d = G116.days;
+  try { const r = await srv('api_lpBehind', d); if (d === G116.days) G116.D = r } catch (e) { G116.err = true } finally { G116.busy = false; if (d !== G116.days && G116.on) g116Load(); else g116Draw() }
+}
+function g116Open() { if (!g116On()) return; G116.on = true; g116Draw(); const c = document.querySelector('#g116 [data-g116="close"]'); if (c) c.focus(); g116Load() }
+function g116Close() { G116.on = false; g116Draw() }
+function g116Cell(v) { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"' }
+function g116Csv(rows) {
+  const head = ['Teacher', 'Lessons', 'No plan', 'No attendance', 'Late homework'].map(k => g116Cell(t(k))).join(',');
+  return '﻿' + [head].concat(rows.map(r => [r.name, r.lessons, r.noPlan, r.noAtt, r.hwLate].map(g116Cell).join(','))).join('\r\n');
+}
+{ const _t = g113Team;
+  g113Team = function (D) { const h = _t.apply(this, arguments); return h && g116On() ? h + `<button class="chip" data-g116="open">${ic('alert')} ${t('Who is behind')}</button>` : h } }
+document.addEventListener('click', e => {
+  const T0 = e.target; if (T0 && T0.id == 'g116') return g116Close();
+  const b = T0.closest && T0.closest('[data-g116]'); if (!b || b.tagName == 'SELECT') return; e.stopPropagation();
+  const a = b.dataset.g116;
+  if (a == 'open') g116Open();
+  else if (a == 'close') g116Close();
+  else if (a == 'retry') g116Load();
+  else if (a == 'csv' && G116.D && G116.D.rows.length) dl('who_is_behind_' + G116.D.date + '.csv', new Blob([g116Csv(G116.D.rows)], { type: 'text/csv;charset=utf-8' }));
+}, true);
+document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('select[data-g116="days"]'); if (!s) return; e.stopPropagation(); G116.days = +s.value || 7; g116Load() }, true);
+document.addEventListener('keydown', e => { if (e.key == 'Escape' && G116.on) { e.stopPropagation(); g116Close() } }, true);
+</script>
+<style>
+#g116{position:fixed;inset:0;z-index:3400;display:none;align-items:flex-start;justify-content:center;background:rgba(10,20,40,.45);padding:5vh 12px;overflow:auto}
+#g116.on{display:flex}
+.g116bx{background:var(--sf);color:var(--ink);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.3);width:min(760px,100%);padding:18px 20px;box-sizing:border-box}
+.g116h{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:10px}.g116h h3{margin:0 0 2px}.g116h .sub{margin:0}
+.g116tb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.g116tb .grow{flex:1}
+.g116t{width:100%;border-collapse:collapse}.g116t th,.g116t td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:start;font-size:14px}
+.g116t th{background:var(--hl);color:var(--navy);font-weight:700;white-space:nowrap}.g116t .n{text-align:center;font-variant-numeric:tabular-nums}
+.g116b{display:inline-block;min-width:24px;padding:2px 8px;border-radius:999px;background:#e9edf3}.g116b.bad{background:#fde8e8;color:#ea0606}.g116z{color:var(--mut)}
+.g116bx .tw{overflow-x:auto}.g116n{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
+</style>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 <div id="devbanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:700 13px/22px sans-serif;pointer-events:none">DEV - نسخة تجريبية - مش الحقيقية</div><style>body{border-top:22px solid #d32f2f !important}</style><script>setInterval(function(){if(document.title.indexOf("DEV")!==0)document.title="DEV - "+document.title},1000)</script></body></html>
