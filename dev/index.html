@@ -8656,23 +8656,26 @@ async function g61LoadFix() {
 }
 function g61Students() {
   const D = GR.D, f = GR.sf, L = g61StuList(), F = GR.form, all = D.students, uniq = k => [...new Set(all.map(s => s[k]).filter(Boolean))].sort(natural), n = g61SfN();
-  const shown = L.slice(0, 600);
-  let h = `<div class="card"><h3>${ic('users')} ${t('Students')} (${all.length})</h3>${g61FixCard()}
-<div class="row"><label style="flex:1 1 240px">${t('Search')}<input type="text" data-g61q="q" value="${esc(f.q)}" placeholder="${t('Name, ID or phone')}"></label>
-<button class="b${n ? ' pri' : ''}" data-g61a="fopen" aria-expanded="${f.open}">${ic('filter')} ${t('Filters')}${n ? ` (${n})` : ''} ${f.open ? '▴' : '▾'}</button>
-<label>${t('Sort by')}<select data-g61q="sort"><option value="cls"${f.sort == 'cls' ? ' selected' : ''}>${t('Class, then name')}</option><option value="name"${f.sort == 'name' ? ' selected' : ''}>${t('Name (A-Z)')}</option><option value="ar"${f.sort == 'ar' ? ' selected' : ''}>${t('Name (Arabic)')}</option><option value="id"${f.sort == 'id' ? ' selected' : ''}>ID</option></select></label>
-${D.mgr ? `<button class="b pri" data-g61a="newstu">${ic('plus')} ${t('Add student')}</button><button class="b" data-g61a="impbox">${ic('down')} ${t('Import list')}</button>` : ''}</div>`;
+  const PS = 50, sig = [f.q, f.sort, JSON.stringify(f.sk), f.cls, f.grade, f.st, f.lang, f.rel, f.gender, f.nophone, L.length].join('|');
+  if (f.sig !== sig) { f.sig = sig; f.page = 0 }
+  const pages = Math.max(1, Math.ceil(L.length / PS)); f.page = Math.min(Math.max(f.page || 0, 0), pages - 1);
+  const from = f.page * PS, shown = L.slice(from, from + PS), hide = f.hide || [], hd = k => hide.includes(k), pg = { from, n: shown.length, total: L.length, all: all.length, page: f.page, pages };
+  let h = `<div class="card g115"><div class="g115h"><h3>${ic('users')} ${t('Students')} (${all.length})</h3>${D.mgr ? `<div class="g115act"><button class="b pri" data-g61a="newstu">${ic('plus')} ${t('Add student')}</button><button class="b" data-g61a="impbox">${ic('down')} ${t('Import list')}</button></div>` : ''}</div>${g61FixCard()}
+<input type="search" class="g115q" data-g61q="q" value="${esc(f.q)}" placeholder="${t('Name, ID or phone')}" aria-label="${t('Search')}">
+<div class="g115tb"><button class="b${n ? ' pri' : ''}" data-g61a="fopen" aria-expanded="${f.open}">${ic('filter')} ${t('Filters')}${n ? ` (${n})` : ''} ${f.open ? '▴' : '▾'}</button>
+<label class="g115so">${t('Sort by')}<select data-g61q="sort"><option value="cls"${f.sort == 'cls' ? ' selected' : ''}>${t('Class, then name')}</option><option value="name"${f.sort == 'name' ? ' selected' : ''}>${t('Name (A-Z)')}</option><option value="ar"${f.sort == 'ar' ? ' selected' : ''}>${t('Name (Arabic)')}</option><option value="id"${f.sort == 'id' ? ' selected' : ''}>ID</option></select></label>
+<span class="grow"></span>${g115Pager(pg)}${g115More(f, D.mgr)}</div>`;
   if (f.open) h += `<div class="g61fp">${g61Chips('grade', 'Grade', uniq(4))}${g61Chips('cls', 'Class', uniq(3))}${g61Chips('st', 'Status', ['Active', 'Left', 'Graduated'], 1)}${g61Chips('lang', '2nd language', uniq(5))}${g61Chips('rel', 'Religion', uniq(6))}${g61Chips('gender', 'Gender', uniq(7))}
 ${D.mgr ? `<div class="g61fg"><label class="ck"><input type="checkbox" data-g61q="nophone"${f.nophone ? ' checked' : ''}> ${t('Without a parent phone')}</label></div>` : ''}<div class="row"><button class="b" data-g61a="fclear">${t('Clear filters')}</button></div></div>`;
-  h += `<p class="msg" role="status">${L.length ? `1–${shown.length} ${t('of')} ${L.length}` : ''}${L.length != all.length ? ` (${t('total')} ${all.length})` : ''}</p>`;
-  if (D.mgr && F) h += g61Form(F);
+  const side = D.mgr && F ? g61Form(F) : '';
   if (D.mgr && GR.imp.open) h += g61Imp();
   if (D.mgr && GR.sel.size) h += `<div class="row g61s"><b>${GR.sel.size} ${t('selected')}</b><label>${t('Move to class')}<input type="text" id="g61mv" list="g61cl" style="width:110px" dir="ltr"></label><datalist id="g61cl">${D.classes.map(c => `<option value="${esc(c)}">`).join('')}</datalist><button class="b" data-g61a="move">${t('Move')}</button><button class="b" data-g61a="remove">${t('Remove (left school)')}</button><button class="b" data-g61a="restore">${t('Restore')}</button><button class="b" data-g61a="del">${ic('trash')} ${t('Delete')}</button></div>`;
-  h += `<div class="tw"><table class="g61t"><tr>${D.mgr ? `<th><input type="checkbox" data-g61k="all" aria-label="${t('Select all')}"></th>` : ''}${g61Th('id', 'ID')}${g61Th('name', t('Student'))}${g61Th('cls', t('Class'))}${g61Th('lang', t('2nd language'))}${D.mgr ? g61Th('phone', t('Parent phone')) : ''}${g61Th('st', t('Status'))}${D.mgr ? '<th></th>' : ''}</tr>`;
+  h += `<div class="g115sp${side ? ' on' : ''}"><div class="g115main"><div class="tw"><table class="g61t"><tr>${D.mgr ? `<th><input type="checkbox" data-g61k="all" aria-label="${t('Select all')}"></th>` : ''}${g61Th('id', 'ID')}${g61Th('name', t('Student'))}${hd('cls') ? '' : g61Th('cls', t('Class'))}${hd('lang') ? '' : g61Th('lang', t('2nd language'))}${D.mgr && !hd('phone') ? g61Th('phone', t('Parent phone')) : ''}${hd('st') ? '' : g61Th('st', t('Status'))}</tr>`;
   shown.forEach(s => {
-    h += `<tr>${D.mgr ? `<td><input type="checkbox" data-g61k="sel" data-id="${esc(s[0])}"${GR.sel.has(s[0]) ? ' checked' : ''}></td>` : ''}<td dir="ltr">${esc(s[0])}</td><td>${esc(s[1])}${s[2] ? `<br><small class="msg" dir="rtl">${esc(s[2])}</small>` : ''}</td><td>${esc(s[3])}</td><td>${esc(s[5])}</td>${D.mgr ? `<td dir="ltr">${esc(s[8])}</td>` : ''}<td>${t(s[11] || 'Active')}</td>${D.mgr ? `<td><button class="b" data-g61a="edit" data-id="${esc(s[0])}">${t('Edit')}</button></td>` : ''}</tr>`;
+    const nm = D.mgr ? `<button class="g115nm" data-g61a="edit" data-id="${esc(s[0])}" title="${esc(t('Edit'))}">${esc(s[1])}</button>` : esc(s[1]);
+    h += `<tr${F && F.id == s[0] ? ' class="g115sel"' : ''}>${D.mgr ? `<td><input type="checkbox" data-g61k="sel" data-id="${esc(s[0])}"${GR.sel.has(s[0]) ? ' checked' : ''}></td>` : ''}<td dir="ltr">${esc(s[0])}</td><td>${nm}${s[2] ? `<br><small class="msg" dir="rtl">${esc(s[2])}</small>` : ''}</td>${hd('cls') ? '' : `<td>${esc(s[3])}</td>`}${hd('lang') ? '' : `<td>${esc(s[5])}</td>`}${D.mgr && !hd('phone') ? `<td dir="ltr">${esc(s[8])}</td>` : ''}${hd('st') ? '' : `<td>${t(s[11] || 'Active')}</td>`}</tr>`;
   });
-  return h + `</table></div>${L.length ? (L.length > shown.length ? `<p class="msg">${t('Showing the first 600; use the filters to narrow the list.')}</p>` : '') : `<p class="msg">${t('Nothing to show.')}</p>${n || f.q ? `<button class="b" data-g61a="fclear">${t('Clear filters')}</button>` : ''}`}</div>`;
+  return h + `</table></div>${L.length ? (pages > 1 ? `<div class="g115tb g115bot"><span class="grow"></span>${g115Pager(pg)}</div>` : '') : `<p class="msg">${t('Nothing to show.')}</p>${n || f.q ? `<button class="b" data-g61a="fclear">${t('Clear filters')}</button>` : ''}`}</div>${side ? `<aside class="g115side" aria-label="${esc(t('Student details'))}">${side}</aside>` : ''}</div></div>`;
 }
 const g61FF = [['name', 'Name (English)'], ['ar', 'Name (Arabic)'], ['cls', 'Class'], ['lang', '2nd language'], ['rel', 'Religion'], ['gender', 'Gender'], ['phone', 'Parent phone'], ['user', 'Skolera username'], ['fam', 'Family code'], ['note', 'Notes']];
 function g61Form(F) {
@@ -14747,6 +14750,70 @@ function g114State(kind, msg, o) {
 .g114sp{width:22px;height:22px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--teal);animation:g114spin .8s linear infinite}
 @keyframes g114spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.g114sp{animation:none;border-top-color:var(--teal);border-right-color:var(--teal)}}
+</style>
+
+<script>
+/* G115 - phase 1 of the IXL study (DEV): the unified list pattern, first applied to the Students list (G61).
+   Order of every list: title + actions -> full-width search -> tools row (Filters, sort, counter "1-50 of 325" with arrows, More menu with column chooser) -> table -> student details beside the list.
+   The pieces below are shared helpers; g61Students() (pre.part) calls them. Only presentation and paging: filters, permissions, server calls and data are unchanged.
+   Hidden columns are remembered in this browser only. */
+Object.assign(AR, {
+  'More': 'المزيد', 'Columns': 'الأعمدة', 'Previous page': 'الصفحة السابقة', 'Next page': 'الصفحة التالية', 'Show all columns': 'إظهار كل الأعمدة',
+  'Student details': 'بيانات الطالب', 'total': 'الإجمالي'
+});
+if (typeof g51KB != 'undefined') g51KB.push({ id: 'list-pattern', p: ['gr', 'us'], kw: 'قائمة الطلاب صفحات عدد أسهم البحث الأعمدة المزيد إخفاء عمود بيانات الطالب students list page arrows columns more details',
+  q: ['إزاي أتنقل بين صفحات قائمة الطلاب وأخفي أعمدة؟', 'How do I page through the students list and hide columns?'],
+  a: ['فوق القائمة: بحث بعرض كامل، وتحته الفلاتر والترتيب، وعلى الطرف العدّاد «1–50 من 325» بأسهم للصفحة السابقة والتالية، وزرار «المزيد» لاختيار الأعمدة اللي تظهر. اضغط على اسم الطالب تفتح بياناته على الجنب والقائمة تفضل قدامك.', 'Above the list: a full-width search, then Filters and Sort, and on the side the counter "1-50 of 325" with previous/next arrows and a More button to choose columns. Click a student name to open his details beside the list; the list stays visible.'] });
+const G115_COLS = [['cls', 'Class'], ['lang', '2nd language'], ['phone', 'Parent phone', 1], ['st', 'Status']];
+try { const h = JSON.parse(localStorage.getItem('g115hide') || '[]'); if (Array.isArray(h) && typeof GR != 'undefined') GR.sf.hide = h.filter(x => G115_COLS.some(c => c[0] == x)) } catch (e) { }
+function g115Pager(p) {
+  if (!p.total) return '';
+  const rtl = typeof HL != 'undefined' && HL == 'ar', L = rtl ? '›' : '‹', R = rtl ? '‹' : '›';
+  return `<span class="g115n" role="status">${p.from + 1}–${p.from + p.n} ${t('of')} ${p.total}${p.total != p.all ? ` (${t('total')} ${p.all})` : ''}</span>` +
+    (p.pages > 1 ? `<button class="g115pg" data-g115="prev" aria-label="${esc(t('Previous page'))}"${p.page ? '' : ' disabled'}>${L}</button><button class="g115pg" data-g115="next" aria-label="${esc(t('Next page'))}"${p.page < p.pages - 1 ? '' : ' disabled'}>${R}</button>` : '');
+}
+function g115More(f, mgr) {
+  const hide = f.hide || [];
+  return `<span class="g115mw"><button class="b" data-g115="more" aria-expanded="${!!f.more}" aria-haspopup="true">${ic('gear')} ${t('More')}</button>${f.more ? `<div class="g115m" role="dialog" aria-label="${esc(t('Columns'))}"><b>${t('Columns')}</b>${G115_COLS.filter(c => !c[2] || mgr).map(([k, l]) => `<label class="ck"><input type="checkbox" data-g115col="${k}"${hide.includes(k) ? '' : ' checked'}> ${t(l)}</label>`).join('')}<button class="b" data-g115="allcols">${t('Show all columns')}</button></div>` : ''}</span>`;
+}
+function g115Save() { try { localStorage.setItem('g115hide', JSON.stringify(GR.sf.hide || [])) } catch (e) { } }
+document.addEventListener('click', e => {
+  const T = e.target, b = T.closest && T.closest('[data-g115]');
+  if (!b) { if (GR.sf.more && !(T.closest && T.closest('.g115mw'))) { GR.sf.more = false; if (g61On()) render() } return }
+  e.stopPropagation(); const a = b.dataset.g115, f = GR.sf;
+  if (a == 'prev') f.page = Math.max(0, (f.page || 0) - 1);
+  else if (a == 'next') f.page = (f.page || 0) + 1;
+  else if (a == 'more') f.more = !f.more;
+  else if (a == 'allcols') { f.hide = []; g115Save() }
+  render();
+}, true);
+document.addEventListener('change', e => {
+  const c = e.target.closest && e.target.closest('[data-g115col]'); if (!c) return; e.stopPropagation();
+  const f = GR.sf, k = c.dataset.g115col, h = new Set(f.hide || []); c.checked ? h.delete(k) : h.add(k); f.hide = [...h]; g115Save(); render();
+}, true);
+document.addEventListener('keydown', e => { if (e.key == 'Escape' && typeof GR != 'undefined' && GR.sf.more) { GR.sf.more = false; if (g61On()) render() } });
+</script>
+<style>
+.g115h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin:0 0 10px}.g115h h3{margin:0}
+.g115act{display:flex;gap:8px;flex-wrap:wrap}
+.g115q{display:block;width:100%;box-sizing:border-box;padding:12px 16px;font:inherit;border:1px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--ink);margin:0 0 10px}
+.g115tb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.g115tb .grow{flex:1}
+.g115so{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.g115n{font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.g115pg{border:1px solid var(--ln);background:var(--sf);color:var(--ink);width:32px;height:32px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer}
+.g115pg:disabled{opacity:.35;cursor:default}.g115pg:not(:disabled):hover{background:var(--hl)}
+.g115mw{position:relative}
+.g115m{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:30;min-width:210px;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.g115 .g61t th{background:var(--hl);color:var(--navy);border-bottom:2px solid var(--ln)}
+.g115 .g61t td{border-bottom:1px solid var(--ln)}.g115 .g61t tr:last-child td{border-bottom:0}
+.g115nm{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--navy);cursor:pointer;text-align:start}.g115nm:hover{text-decoration:underline}
+.g115 tr.g115sel td{background:var(--hl)}
+.g115sp.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,380px);gap:16px;align-items:start}
+.g115main{min-width:0}.g115main .tw{overflow-x:auto}
+.g115side{position:sticky;top:8px;min-width:0}
+.g115side .card{margin:0}
+@media (max-width:980px){.g115sp.on{display:block}.g115side{position:static;margin:0 0 12px}}
+@media (max-width:600px){.g115so{display:none}}
 </style>
 
 <script>
