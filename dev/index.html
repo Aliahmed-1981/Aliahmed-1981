@@ -14892,6 +14892,80 @@ document.addEventListener('keydown', e => { if (e.key == 'Escape' && G116.on) { 
 .g116bx .tw{overflow-x:auto}.g116n{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
 </style>
 
+<style id="g117css">
+/* G117: IXL-style navigation on wide screens. Two bars on top (areas, then the pages of the area with an underline); no side list, so every page has the full width.
+   Settings topics become one button that opens all of them in one click. Scoped to body.g117 (screens wider than 860px); kill switch window.G117_OFF = 1. */
+@media(min-width:861px){
+:root body.g117 nav#g41nav{padding:0;background:var(--navy);margin:0}
+:root body.g117 #g41nav .g41g{display:flex;flex-wrap:nowrap;gap:2px;padding:8px 20px 0;overflow-x:auto;scrollbar-width:none}
+:root body.g117 #g41nav .g41b{background:transparent;color:rgba(255,255,255,.9);box-shadow:none;transform:none;border-radius:10px 10px 0 0;padding:11px 18px;gap:8px;white-space:nowrap}
+:root body.g117 #g41nav .g41b:hover{background:rgba(255,255,255,.14);transform:none;box-shadow:none}
+:root body.g117 #g41nav .g41b .ic{width:18px;height:18px;padding:0;background:transparent!important;color:inherit!important;fill:none!important;animation:none!important;border-radius:0}
+:root body.g117 #g41nav .g41b.on{background:var(--sf);color:var(--ink);box-shadow:none;font-weight:700}
+:root body.g117 #g41nav .g41b.on .ic{background:transparent!important;color:var(--ink)!important;fill:none!important}
+:root body.g117 #g41nav .g41s{float:none;width:auto;max-width:none;flex-direction:row;flex-wrap:wrap;gap:4px;margin:0;padding:0 20px;border-radius:0;background:var(--sf);box-shadow:none;border-bottom:1px solid var(--ln);box-sizing:border-box;animation:none}
+:root body.g117 #g41nav .g41s .g41c{width:auto;justify-content:flex-start;border-radius:0;padding:12px 14px;border-bottom:3px solid transparent;background:transparent;box-shadow:none}
+:root body.g117 #g41nav .g41s .g41c:hover{background:var(--hl);transform:none}
+:root body.g117 #g41nav .g41s .g41c.on{background:transparent;color:var(--ink);box-shadow:none;border-bottom-color:var(--navy);font-weight:700}
+:root body.g117 main#v{margin-inline-start:0}
+:root body.g117 .sl{display:block;position:relative}
+:root body.g117 .sl>.g117t{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 14px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;min-height:40px}
+:root body.g117 .sl>.g117t:hover{background:var(--hl)}
+:root body.g117 .sl>.g117t .g117c{font-size:12px;transition:transform .15s}
+:root body.g117 .sl.g117open>.g117t .g117c{transform:rotate(180deg)}
+:root body.g117 .sl nav.sub.side{display:none;position:absolute;z-index:40;top:46px;inset-inline-start:0;width:min(940px,100%);box-sizing:border-box;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 18px;padding:16px;margin:0}
+:root body.g117 .sl.g117open nav.sub.side{display:grid}
+:root body.g117 .sl nav.side .sg{margin:0 0 6px}
+}
+@media(prefers-reduced-motion:reduce){:root body.g117 .sl>.g117t .g117c{transition:none}}
+@media print{.g117t{display:none!important}}
+</style>
+<script>
+/* G117 - navigation like IXL: areas bar + pages bar on top, no side list. See the style block above. */
+Object.assign(AR, { 'Topics': 'الأقسام', 'Main sections': 'المجالات الرئيسية', 'Pages': 'الصفحات', 'Show all topics': 'إظهار كل الأقسام' });
+if (typeof g51KB != 'undefined') g51KB.push({ id: 'nav-bars', p: ['nav', 'sdash'], kw: 'القوائم التنقل الشريط الجانبي قايمة الإعدادات الأقسام ixl navigation menu bar side settings topics width',
+  q: ['فين راحت القايمة الجانبية؟ إزاي أنتقل بين الصفحات؟', 'Where did the side menu go? How do I move between pages?'],
+  a: ['الشاشات العريضة بقت فيها شريطين فوق بس: شريط المجالات (الرئيسية، الجداول، المراجعة...) وتحته صفحات المجال بخط سفلي تحت الصفحة الحالية. مفيش قايمة على الجنب، فكل الصفحات واخدة نفس العرض الكامل. في الإعدادات اضغط زرار «الأقسام» وهتنزل كل الأقسام مرة واحدة. الموبايل زي ما هو.', 'Wide screens now have two bars on top: the areas bar (Home, Timetables, Checks...) and, under it, the pages of the area with an underline under the current page. There is no side list, so every page has the same full width. In Settings press the "Topics" button to see every topic at once. Phones are unchanged.'] });
+const g117On = () => !window.G117_OFF && innerWidth > 860;
+function g117Mark() { document.body.classList.toggle('g117', g117On()) }
+function g117Sync(sl, open) {
+  sl.classList.toggle('g117open', !!open);
+  const b = sl.querySelector(':scope>.g117t'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function g117Enhance() {
+  const nav = document.getElementById('g41nav'), on = g117On();
+  if (nav && on) {
+    nav.setAttribute('aria-label', t('Main sections'));
+    const s = nav.querySelector('.g41s'); if (s) s.setAttribute('aria-label', t('Pages'));
+    nav.querySelectorAll('.g41b.on,.g41c.on').forEach(x => x.setAttribute('aria-current', 'page'));
+  }
+  document.querySelectorAll('#v .sl').forEach(sl => {
+    let b = sl.querySelector(':scope>.g117t');
+    if (!on) { if (b) b.remove(); sl.classList.remove('g117open'); return }
+    const cur = sl.querySelector('nav.side .pill.on'), name = cur ? cur.textContent.trim() : '';
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'g117t'; b.dataset.g117 = 'toggle';
+      b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-haspopup', 'true');
+      sl.insertBefore(b, sl.firstChild);
+    }
+    b.title = t('Show all topics');
+    b.innerHTML = `<span>${esc(t('Topics'))}: ${esc(name)}</span><span class="g117c" aria-hidden="true">▾</span>`;
+  });
+}
+{ const _r = render; render = function () { const r = _r.apply(this, arguments); try { g117Mark(); g117Enhance() } catch (e) { console.error(e) } return r } }
+document.addEventListener('click', e => {
+  const tg = e.target.closest && e.target.closest('[data-g117=toggle]');
+  if (tg) { const sl = tg.closest('.sl'); g117Sync(sl, !sl.classList.contains('g117open')); return }
+  document.querySelectorAll('.sl.g117open').forEach(sl => { if (!(e.target.closest && e.target.closest('.sl nav.side')) || e.target.closest('.pill')) g117Sync(sl, false) });
+});
+document.addEventListener('keydown', e => {
+  if (e.key != 'Escape') return;
+  document.querySelectorAll('.sl.g117open').forEach(sl => { g117Sync(sl, false); const b = sl.querySelector(':scope>.g117t'); if (b) b.focus() });
+});
+{ let tm = 0; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { try { g117Mark(); g117Enhance() } catch (x) { } }, 120) }) }
+try { g117Mark(); g117Enhance() } catch (e) { }
+</script>
+
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
