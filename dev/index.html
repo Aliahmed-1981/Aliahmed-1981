@@ -10510,7 +10510,7 @@ function g74Html() {
   const now = new Date(), dow = now.getDay(), school = typeof I != 'undefined' && I.days ? I.days.includes(dow) : true;
   const lessons = (S.lessons || []).filter(l => l.d == dow && l.sl && !l.sl.brk).length;
   let h = `<div class="su"><div class="top"><div><div class="crumb">${t('Home')} / ${t('Dashboard')}</div><h2>${t('Dashboard')}</h2></div><button class="refresh" data-g74="refresh">${ic('refresh')} ${t('Refresh')}</button></div>`;
-  if (!R) return h + `<div class="c"><p class="empty">${G74.err ? t('Could not load the dashboard.') : t('Loading...')}</p></div></div>`;
+  if (!R) return h + `<div class="c">${typeof g114State=='function'?(G74.err?g114State('err','Could not load the dashboard.',{act:'data-g74="refresh"'}):g114State('load','Loading...')):'<p class="empty">'+(G74.err?t('Could not load the dashboard.'):t('Loading...'))+'</p>'}</div></div>`;
   const A = R.attention, conf = (k.error || 0) + (k.warning || 0), P = R.people;
   const items = [['join', A.join, 'Join requests'], ['resets', A.resets, 'Password reset requests'], ['locked', A.locked, 'Locked accounts'], ['conf', conf, 'Timetable conflicts'], ['abs', A.absences, 'Absences waiting for a decision'], ['values', A.values, 'New list values waiting'], ['pub', A.pub, 'Results waiting to be shown to parents']];
   const total = items.reduce((a, x) => a + x[1], 0), lateN = R.grades ? R.grades.late : 0;
@@ -10705,7 +10705,7 @@ function g77Html() {
   const mineL = my.length ? S.lessons.filter(l => l.d == dow && l.sl && !l.sl.brk && l.t.some(x => my.includes(x))).length : null;
   const name = (typeof PROF != 'undefined' && PROF && PROF.name) || '';
   let h = `<div class="su"><div class="top"><div><div class="crumb">${t('Home')} / ${t('Dashboard')}</div><h2>${t('Hello')}${name ? ' ' + esc(name) : ''}</h2></div><button class="refresh" data-g77="refresh">${ic('refresh')} ${t('Refresh')}</button></div>`;
-  if (!R) return h + `<div class="c"><p class="empty">${G77.err ? t('Could not load the dashboard.') : t('Loading...')}</p></div></div>`;
+  if (!R) return h + `<div class="c">${typeof g114State=='function'?(G77.err?g114State('err','Could not load the dashboard.',{act:'data-g77="refresh"'}):g114State('load','Loading...')):'<p class="empty">'+(G77.err?t('Could not load the dashboard.'):t('Loading...'))+'</p>'}</div></div>`;
   const T = R.teachers || [], late = R.late || [], exams = T.reduce((a, x) => a + (x.exams || 0), 0), missing = T.reduce((a, x) => a + (x.missing || 0), 0), worst = late[0];
   const stat = (go, label, val, sub, kind, g, ico) => `<button class="c st" data-g77="${go}"><span><small>${t(label)}</small><b>${val}<em class="${kind}">${sub}</em></b></span><i class="gi ${g}">${ic(ico)}</i></button>`;
   h += `<div class="row r4">${stat('mon', 'Teachers in my scope', T.length, '', 'nu', 'g-cy', 'users')}${stat('mon', 'Assessments', exams, '', 'nu', 'g-li', 'book')}${stat('mon', 'Late assessments', late.length, late.length ? t('Late now') : t('Nothing is late'), late.length ? 'dn' : 'up', 'g-fu', 'alert')}${mineL != null ? stat('tt', 'My lessons today', school ? mineL : '–', '', 'nu', 'g-or', 'grid') : stat('mon', 'Marks missing', missing, '', missing ? 'dn' : 'up', 'g-or', 'clock')}</div>`;
@@ -14691,7 +14691,7 @@ function g113Abs(D) {
 function g113Card() {
   const D = G113.D, can = typeof g108Ok == 'function' && g108Ok() && TABS.some(x => x[0] == 'lp');
   const head = `<div class="g80h"><div><h4>${t('Lesson record today')}</h4><p class="sub">${t('Plans, attendance and homework that still need you')}</p></div>${can ? `<button class="chip" data-g113="lp">${t('Open My lessons')} &rarr;</button>` : ''}</div>`;
-  if (!D) return `<div class="c">${head}${G113.err ? `<p class="empty">${t('Could not load this card.')}</p><button class="chip" data-g113="retry">${t('Try again')}</button>` : `<p class="empty">${t('Loading...')}</p>`}</div>`;
+  if (!D) return `<div class="c">${head}${typeof g114State == 'function' ? (G113.err ? g114State('err', 'Could not load this card.', { act: 'data-g113="retry"' }) : g114State('load', 'Loading...')) : (G113.err ? `<p class="empty">${t('Could not load this card.')}</p><button class="chip" data-g113="retry">${t('Try again')}</button>` : `<p class="empty">${t('Loading...')}</p>`)}</div>`;
   const cov = g113Cov(D), body = g113Own(D) + (cov ? `<ul class="g80l">${cov}</ul>` : '') + g113Team(D) + g113Abs(D);
   if (!body.trim()) return '';
   return `<div class="c g113c">${head}${body}</div>`;
@@ -14719,6 +14719,34 @@ document.addEventListener('click', e => {
 .su .g113c .g80f{margin:0 0 8px}
 .su .g113c h4{font-size:15px}
 .su .g113c .empty{display:flex;gap:8px;align-items:center}
+</style>
+
+<script>
+/* G114 - phase 1 of the IXL study (DEV): one look for "loading / nothing here / error".
+   (The two-level navigation and the Ctrl+K quick search from the study already exist in the app - G41 and "quick search" - so they are NOT rebuilt here.)
+   Pure presentation: no permission, data or server change. Old markup keeps the class "empty", so old selectors and styles still work. */
+Object.assign(AR, { 'Try again': 'جرّب تاني' });
+if (typeof g51KB != 'undefined') g51KB.push({ id: 'load-error-states', p: ['*'], kw: 'جار التحميل تعذر التحميل خطأ جرب تاني فاضي loading error retry empty',
+  a: 'لو لوحة أو كارت ما اتحمّلش بتظهر علامة تحذير وزرار «جرّب تاني». اضغط عليه وهيحمّل تاني من غير ما تعمل تحديث للصفحة.' });
+
+/* ---------- one look for loading / empty / error ----------
+   g114State('load'|'empty'|'err', message, {act: 'data-x="y"', label: 'Try again', icon: 'check'})  ->  html string
+   It keeps the class "empty" so every old selector and style still works. */
+function g114State(kind, msg, o) {
+  o = o || {}; const k = kind == 'err' ? 'err' : kind == 'load' ? 'load' : 'none';
+  const lead = k == 'load' ? '<span class="g114sp" aria-hidden="true"></span>' : k == 'err' ? ic('alert') : (o.icon ? ic(o.icon) : '');
+  const btn = k == 'err' && o.act ? `<button class="chip" ${o.act}>${t(o.label || 'Try again')}</button>` : '';
+  return `<div class="empty g114s g114-${k}" role="${k == 'err' ? 'alert' : 'status'}"${k == 'load' ? ' aria-busy="true"' : ''}>${lead}<p>${esc(msg == null ? '' : t(msg))}</p>${btn}</div>`;
+}
+
+</script>
+<style>
+.g114s{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.g114s p{margin:0}
+.g114-err{color:var(--ink)}.g114-err .ic{color:#ea0606}
+.g114sp{width:22px;height:22px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--teal);animation:g114spin .8s linear infinite}
+@keyframes g114spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.g114sp{animation:none;border-top-color:var(--teal);border-right-color:var(--teal)}}
 </style>
 
 <script>
