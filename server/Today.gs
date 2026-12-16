@@ -113,3 +113,40 @@ function api_myToday() {
   if (admin || isApprover_()) out.abs = td_abs_(ctx, date);
   return out;
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Report "who is behind": per teacher in the caller's scope, over the last N days, how many lessons have no plan, no attendance,
+ * and how many homework answers have waited three days or more for a mark. Read only; the same lesson data and the same scope
+ * rule as the Home card (td_isTeam_), so a head of department sees his teachers, a coordinator his classes, the administrator all.
+ * Teachers use their own card and are refused here.
+ * ------------------------------------------------------------------------------------------------------------- */
+var TD_BEHIND_DEF = 7, TD_BEHIND_MAX = 31, TD_HW_LATE_DAYS = 3, TD_BEHIND_ROWS = 200;
+
+function api_lpBehind(days) {
+  Auth.require();
+  if (Auth.pending) throw new Error('Please finish registration first.');
+  var admin = Auth.role === 'admin';
+  if (!(admin || ((Auth.role === 'hod' || Auth.role === 'coordinator') && Auth.can('lp')))) throw new Error('Not allowed.');
+  lpInit_();
+  days = Math.floor(Number(days)); if (!(days >= 1)) days = TD_BEHIND_DEF; if (days > TD_BEHIND_MAX) days = TD_BEHIND_MAX;
+  var ctx = absCtx_(), date = today_(), nowMin = toMin_(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'HH:mm'));
+  var from = addDays_(date, -days), lateTo = addDays_(date, -TD_HW_LATE_DAYS), dates = [], i;
+  for (i = days; i >= 0; i--) dates.push(addDays_(date, -i));
+  var R = lp_rows_(dates), per = {}, keys = {}, tot = { lessons: 0, noPlan: 0, noAtt: 0, hwLate: 0 };
+  function row(t) { return per[t] = per[t] || { t: t, name: ctx.name[t] || t, lessons: 0, noPlan: 0, noAtt: 0, hwLate: 0 }; }
+  dates.forEach(function (dt) {
+    var A = lp_attCounts_(dt);
+    td_lessons_(ctx, dt).filter(function (x) { return !td_isOwn_(x) && td_isTeam_(x) && (dt < date || td_state_(x, nowMin) === 'done'); }).forEach(function (x) {
+      var noPlan = !td_filled_(R[x.key]), noAtt = !A[x.key];
+      tot.lessons++; if (noPlan) tot.noPlan++; if (noAtt) tot.noAtt++;
+      if (dt <= lateTo) keys[x.key] = x;
+      x.t.forEach(function (t) { var o = row(t); o.lessons++; if (noPlan) o.noPlan++; if (noAtt) o.noAtt++; });
+    });
+  });
+  var cnt = {};
+  Db.read('HwSub').forEach(function (r) { if ((r[5] === '' || r[5] == null) && keys[r[0]]) cnt[r[0]] = (cnt[r[0]] || 0) + 1; });
+  Object.keys(cnt).forEach(function (k) { tot.hwLate += cnt[k]; keys[k].t.forEach(function (t) { row(t).hwLate += cnt[k]; }); });
+  var rows = Object.keys(per).map(function (k) { return per[k]; }).filter(function (o) { return o.noPlan || o.noAtt || o.hwLate; })
+    .sort(function (a, b) { return (b.noAtt * 2 + b.noPlan + b.hwLate) - (a.noAtt * 2 + a.noPlan + a.hwLate) || (a.name < b.name ? -1 : 1); });
+  return { date: date, from: from, days: days, total: tot, teachers: rows.length, rows: rows.slice(0, TD_BEHIND_ROWS) };
+}
