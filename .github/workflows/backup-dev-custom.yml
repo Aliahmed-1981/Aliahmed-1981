@@ -1,0 +1,47 @@
+# READ-ONLY: saves a copy of the DEV Apps Script project's files into backup/ on THIS branch.
+# It never pushes to Apps Script and never touches PROD. Runs only when ops/backup-request.txt changes.
+# Uses the same secrets as the DEV deploy (CLASPRC_JSON, DEV_SCRIPT_ID).
+name: Backup DEV script files (read only)
+on:
+  push:
+    branches: [dev/out159]
+    paths: ['ops/backup-request.txt']
+permissions:
+  contents: write
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install -g @google/clasp@3
+      - name: Write clasp login from the secret
+        run: |
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+      - name: Clone the DEV project (read only)
+        run: |
+          mkdir /tmp/dev && cd /tmp/dev
+          clasp clone "$SCRIPT_ID" --rootDir .
+          ls -la
+        env:
+          SCRIPT_ID: ${{ secrets.DEV_SCRIPT_ID }}
+      - name: Save the copy
+        run: |
+          mkdir -p backup
+          f=/tmp/dev/Custom.gs; [ -f "$f" ] || f=/tmp/dev/Custom.js
+          cp "$f" backup/Custom.gs.DEV_backup_2026-12-17
+          ls /tmp/dev > backup/DEV_file_list_2026-12-17.txt
+          sha256sum backup/Custom.gs.DEV_backup_2026-12-17 > backup/Custom.gs.DEV_backup_2026-12-17.sha256
+      - name: Remove the login file
+        if: always()
+        run: rm -f ~/.clasprc.json
+      - name: Commit the copy to this branch (backup/ only)
+        run: |
+          git config user.name "dev-backup"; git config user.email "dev-backup@users.noreply.github.com"
+          git add backup
+          git commit -m "DEV backup of Custom.gs (read only)" || echo nothing
+          git push
