@@ -15105,6 +15105,108 @@ try { g117Mark(); g117Enhance() } catch (e) { }
 </script>
 
 <script>
+/* G118 - phase 0: ONE source for the term dates = Settings > Academic year (settings.academic.terms, T1-T4).
+   - The Academic year tab gets the Terms card (T1-T4: name, from, until, semester).
+   - The old places (General > Academic year, Attendance > Term dates) become read-only and send you to that tab. The old values stay stored (nothing is deleted).
+   - An assessment whose date is outside its term is refused for teachers. The administrator (any exam) and a head of department (his department only) are asked for a written reason, which is kept.
+   - Such an assessment shows a yellow badge "Outside Term - Approved by Admin". Kill switch: window.G118_OFF = 1. */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Terms (T1-T4)': 'الترمات (T1-T4)', 'The only place for the term dates. Exams, attendance and reports all read from here.': 'المكان الوحيد لتواريخ الترمات. الامتحانات والحضور والتقارير كلها بتقرأ من هنا.',
+  'Term': 'الترم', 'Semester': 'الفصل', 'None': 'بدون', 'Semester 1': 'الفصل الأول', 'Semester 2': 'الفصل الثاني',
+  'Edit in Academic year': 'عدّل من السنة الدراسية', 'This is read from the Academic year tab.': 'القيمة دي بتتقري من تاب السنة الدراسية.',
+  'Outside Term - Approved by Admin': 'خارج الترم - معتمد من الإدارة', 'Outside the term': 'خارج تواريخ الترم', 'Reason for the exception': 'سبب التجاوز (إجباري)',
+  'Write at least 5 letters.': 'اكتب سببًا لا يقل عن 5 حروف.', 'Save with this reason': 'احفظ بهذا السبب', 'Approved by': 'اعتمده', 'Reason': 'السبب',
+  'Copy the old dates into the terms': 'انسخ التواريخ القديمة إلى الترمات', 'Copy only. Nothing old is deleted.': 'نسخ فقط. مفيش حاجة قديمة بتتمسح.'
+}).filter(([k]) => !(k in AR))));
+const g118Terms = () => (S.set && S.set.academic && S.set.academic.terms) || [];
+const g118Dm = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? (+m[3]) + '/' + (+m[2]) : (d || '–') };
+const g118Go = () => { try { TAB = 'st'; SUB = 'general'; render(); setTimeout(() => { const e = document.querySelector('#g118terms'); if (e) e.scrollIntoView({ block: 'center' }) }, 60) } catch (x) { } };
+if (!window.G118_OFF) {
+  /* 1. the state: always four rows T1-T4 in the editor */
+  const _sxInit = sxInit;
+  sxInit = function () {
+    const had = SX.ac && SX.ver === S.set; _sxInit.apply(this, arguments);
+    if (had && SX.ac.terms && SX.ac.terms.length == 4) return;
+    const by = {}; (SX.ac.terms || []).forEach(x => by[x.code] = x);
+    SX.ac.terms = ['T1', 'T2', 'T3', 'T4'].map(c => Object.assign({ code: c, name: c, s: '', e: '', sem: 0 }, by[c] || {}));
+  };
+  /* 2. the Terms card on the Academic year tab */
+  const _sA = sAcademic;
+  sAcademic = function () {
+    const h = _sA.apply(this, arguments); sxInit(); const T = SX.ac.terms, a = h.indexOf('<h4>');
+    const rows = T.map((x, i) => `<div class="li p5"><b>${esc(x.code)}</b><div>${sxIn('ac.terms.' + i + '.name', x.name, 'text', t('Name'))}</div>${sxIn('ac.terms.' + i + '.s', x.s, 'date')}${sxIn('ac.terms.' + i + '.e', x.e, 'date')}<select data-sx="ac.terms.${i}.sem" data-num="1"><option value="0"${!x.sem ? ' selected' : ''}>${t('None')}</option><option value="1"${x.sem == 1 ? ' selected' : ''}>${t('Semester 1')}</option><option value="2"${x.sem == 2 ? ' selected' : ''}>${t('Semester 2')}</option></select></div>`).join('');
+    const card = `<div id="g118terms"><h4>${t('Terms (T1-T4)')}</h4><p class="msg">${t('The only place for the term dates. Exams, attendance and reports all read from here.')}</p>${rows}<p><button class="b" data-g118="mig" title="${esc(t('Copy only. Nothing old is deleted.'))}">${t('Copy the old dates into the terms')}</button></p></div>`;
+    return a < 0 ? h : h.slice(0, a) + card + h.slice(a);
+  };
+  /* 3. the old General > Academic year field: read-only + link */
+  const _sG = sGeneral;
+  sGeneral = function () {
+    let h = _sG.apply(this, arguments);
+    h = h.replace('<input id="g-year"', '<input id="g-year" readonly title="' + esc(t('This is read from the Academic year tab.')) + '"');
+    return h.replace(/(<input id="g-year"[^>]*>)/, `$1 <button type="button" class="b" data-g118="go">${t('Edit in Academic year')}</button>`);
+  };
+  /* 4. the old Attendance > Term dates: read-only, showing the dates of the Academic year tab */
+  if (typeof g105AttCard == 'function') {
+    const _g = g105AttCard;
+    g105AttCard = function () {
+      let h = _g.apply(this, arguments), T = g118Terms();
+      if (!T.length) return h;
+      T.forEach(x => {
+        const re = new RegExp('(<input type="date" )(data-fid="atd:' + x.code + ':(from|to)")([^>]*?)value="[^"]*"', 'g');
+        h = h.replace(re, (m, a, b, c, d) => a + 'disabled ' + b + d + 'value="' + esc(c == 'from' ? x.s : x.e) + '"');
+      });
+      return h.replace(/(<b style="font-size:13px">[^<]*<\/b>)/, `$1 <button type="button" class="g5btn" data-g118="go">${t('Edit in Academic year')}</button>`);
+    };
+  }
+  /* 5. clicks */
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-g118]'); if (!b) return;
+    if (b.dataset.g118 == 'go') { e.preventDefault(); return g118Go() }
+    if (b.dataset.g118 == 'mig') {
+      try { const r = await srv('api_acadMigrate'); S.set.academic = r.academic; SX.ver = null; toast(t('Saved')); render() } catch (x) { }
+    }
+  });
+  /* 6. a date outside its term: ask for a written reason (administrator / head of department) and send it again */
+  const _srv = srv, FN = { api_grNewAssessment: 1, api_grEditAssessment: 1 };
+  const ask = msg => new Promise(res => {
+    if (!window.Swal) { const w = prompt(msg + '\n' + t('Reason for the exception')); return res(w ? w.trim() : null) }
+    Swal.fire({ icon: 'warning', title: t('Outside the term'), text: msg, input: 'textarea', inputPlaceholder: t('Reason for the exception'), showCancelButton: true, confirmButtonText: t('Save with this reason'), cancelButtonText: t('Cancel'), heightAuto: false, returnFocus: false,
+      inputValidator: v => String(v || '').trim().length < 5 ? t('Write at least 5 letters.') : null }).then(r => res(r.isConfirmed ? String(r.value).trim() : null));
+  });
+  srv = function (fn, ...a) {
+    if (!FN[fn]) return _srv.apply(this, arguments);
+    return (async () => {
+      const keep = UX.error; let caught = '';
+      UX.error = m => { if (/^OUTSIDE_TERM/.test(String(m))) caught = String(m); else keep(m) };
+      try { return await _srv(fn, ...a) } catch (x) {
+        if (!caught) throw x;
+      } finally { UX.error = keep }
+      const msg = caught.replace(/^OUTSIDE_TERM:\s*/, '').replace(/\s*للمتابعة.*$/, ''), why = await ask(msg);
+      if (!why) throw new Error('cancelled');
+      const o = Object.assign({}, a[a.length - 1], { override: { why } }), b = a.slice(0, -1).concat([o]);
+      return _srv(fn, ...b);
+    })();
+  };
+  /* 7. the yellow badge (list + detail) */
+  window.g118Mark = () => mark();
+  const mark = () => {
+    try {
+      if (typeof GR == 'undefined' || !GR.ass || !GR.ass.list) return;
+      GR.ass.list.forEach(x => {
+        if (!x.ovr) return; const tip = t('Approved by') + ': ' + (x.ovr.by || '') + ' · ' + (x.ovr.at || '') + ' · ' + t('Reason') + ': ' + (x.ovr.why || '');
+        const badge = `<span class="g118b" title="${esc(tip)}">${t('Outside Term - Approved by Admin')}</span>`;
+        document.querySelectorAll('[data-g61a="open"][data-k="' + CSS.escape(x.key) + '"]').forEach(btn => { const tr = btn.closest('tr'), nm = tr && tr.querySelector('b'); if (nm && !tr.querySelector('.g118b')) nm.insertAdjacentHTML('afterend', ' ' + badge) });
+        if (GR.cur == x.key) { const h3 = document.querySelector('.g61 h3'); if (h3 && !h3.querySelector('.g118b')) h3.insertAdjacentHTML('beforeend', ' ' + badge) }
+      });
+    } catch (e) { }
+  };
+  const _r = render; render = function () { const o = _r.apply(this, arguments); mark(); return o };
+  if (!document.getElementById('g118css')) document.head.insertAdjacentHTML('beforeend', '<style id="g118css">.g118b{display:inline-block;background:#ffe27a;color:#5c4400;border:1px solid #e0b92f;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:700;white-space:nowrap}:root[data-theme=dark] .g118b{background:#6b5412;color:#ffe9a6;border-color:#a98a1f}</style>');
+}
+if (typeof g51KB != 'undefined') g51KB.push({ id: 'term-dates', p: ['st', 'gr'], kw: 'الترم الترمات تواريخ T1 T2 T3 T4 خارج الترم امتحان السنة الدراسية تجاوز سبب', a: 'تواريخ الترمات (T1 إلى T4) بتتكتب في مكان واحد بس: الإعدادات > السنة الدراسية > الترمات. الامتحانات والحضور والتقارير بتقرأ منه. لو تاريخ امتحان خارج تواريخ الترم المعلم مبيقدرش يحفظه. المدير العام يقدر يتجاوز بسبب مكتوب، ورئيس القسم يقدر لامتحانات معلمي قسمه بس. الامتحان المتجاوز عليه شارة صفراء "خارج الترم - معتمد من الإدارة" والسبب بيتسجل.' });
+</script>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 <div id="devbanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:700 13px/22px sans-serif;pointer-events:none">DEV - نسخة تجريبية - مش الحقيقية</div><style>body{border-top:22px solid #d32f2f !important}</style><script>setInterval(function(){if(document.title.indexOf("DEV")!==0)document.title="DEV - "+document.title},1000)</script></body></html>
