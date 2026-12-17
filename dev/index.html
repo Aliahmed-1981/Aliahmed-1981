@@ -14893,34 +14893,40 @@ document.addEventListener('keydown', e => { if (e.key == 'Escape' && G116.on) { 
 </style>
 
 <style id="g117css">
-/* G117: IXL-style navigation, VIA logo colours on wide screens (screens wider than 860px; everything is scoped to body.g117, kill switch window.G117_OFF = 1).
-   - Two bars on top: a teal areas bar and a darker green pages bar. The current page is a white tab. No side list, so every page has the full width.
-   - Pressing an area that has several pages opens a white menu layer under the bar, over the page, with a grey screen behind it (the page never moves).
-   - Settings topics are listed in the same kind of layer (under Admin, or from the "Topics" button inside Settings). */
+/* G117: navigation in VIA logo colours. Everything is scoped to body.g117v (all widths) and body.g117 (screens wider than 860px). Kill switch: window.G117_OFF = 1.
+   - Wide screens: a thin teal bar with a Menu button (a side menu that opens over the page and closes again, so every page keeps the full width) and, under it, a blue bar with the pages of the current area (the current page is a white tab).
+   - The header, the Exams & Grades pages bar and every filter bar use the same colours / layout. Filters are one horizontal block across the page width.
+   - Settings topics are listed in the side menu, and from the "Topics" button inside Settings. */
+:root body.g117v{--g117-g1:#0b9e8e;--g117-g2:#1459a8;--g117-bl:#0a74c9;--g117-bh:#0f4c9a;--g117-ac:#ffc233}
+:root[data-theme=dark] body.g117v{--g117-g1:#0a7f72;--g117-g2:#0f4380;--g117-bl:#6cc0ff;--g117-bh:#9fd2ff;--g117-ac:#ffc233}
+:root body.g117v header{background:linear-gradient(100deg,#0f4c9a,#0b9e8e)!important}
+:root[data-theme=dark] body.g117v header{background:linear-gradient(100deg,#0f3f7a,#0a7f72)!important}
+:root body.g117v.app-gr .g61>nav.sub{display:flex;flex-wrap:wrap;gap:4px;width:auto;max-width:none;margin:0 0 12px;padding:8px 14px 0;border-radius:12px 12px 0 0;background:var(--g117-g2);box-shadow:none}
+:root body.g117v.app-gr .g61>nav.sub .pill{border-radius:8px 8px 0 0;background:transparent;color:#fff;font-weight:600}
+:root body.g117v.app-gr .g61>nav.sub .pill:hover{background:rgba(255,255,255,.16)}
+:root body.g117v.app-gr .g61>nav.sub .pill.on{background:var(--sf);color:var(--ink);font-weight:700}
+.g117top{display:none}
 @media(min-width:861px){
-:root body.g117{--g117-g1:#0b9e8e;--g117-g2:#1459a8;--g117-bl:#0a74c9;--g117-bh:#0f4c9a;--g117-ac:#ffc233}
-:root[data-theme=dark] body.g117{--g117-g1:#0a7f72;--g117-g2:#0f4380;--g117-bl:#6cc0ff;--g117-bh:#9fd2ff;--g117-ac:#ffc233}
 :root body.g117 nav#g41nav{padding:0;margin:0;background:var(--g117-g2)}
-:root body.g117 #g41nav .g41g{display:flex;flex-wrap:nowrap;gap:0;padding:0 20px;overflow-x:auto;scrollbar-width:none;background:var(--g117-g1)}
-:root body.g117 #g41nav .g41b{background:transparent;color:#fff;box-shadow:none;transform:none;border-radius:0;padding:13px 18px 9px;gap:0;white-space:nowrap;font-size:18.7px;font-weight:700;border-bottom:4px solid transparent}
-:root body.g117 #g41nav .g41b:hover{background:rgba(255,255,255,.16);transform:none;box-shadow:none}
-:root body.g117 #g41nav .g41b .ic{display:none}
-:root body.g117 #g41nav .g41b.on{background:rgba(0,0,0,.1);color:#fff;box-shadow:none;border-bottom-color:var(--g117-ac)}
-:root body.g117 #g41nav .g41b.g117multi::after{content:'\25BE';font-size:12px;margin-inline-start:7px;opacity:.95}
-:root body.g117 #g41nav .g41b .tag{margin-inline-start:8px}
+:root body.g117 #g41nav .g41g{display:none}
+:root body.g117 .g117top{display:flex;align-items:center;gap:16px;padding:6px 20px;background:var(--g117-g1);border-bottom:4px solid var(--g117-ac)}
+:root body.g117 .g117bg{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.7);border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:16px;font-weight:700;padding:7px 14px;cursor:pointer;min-height:40px}
+:root body.g117 .g117bg:hover{background:rgba(255,255,255,.28)}
+:root body.g117 .g117bg .ic{width:20px;height:20px}
+:root body.g117 .g117cur{color:#fff;font-size:20px;font-weight:700}
 :root body.g117 #g41nav .g41s{float:none;width:auto;max-width:none;flex-direction:row;flex-wrap:wrap;gap:4px;margin:0;padding:8px 20px 0;border:0;border-radius:0;background:var(--g117-g2);box-shadow:none;box-sizing:border-box;animation:none}
 :root body.g117 #g41nav .g41s .g41c{width:auto;justify-content:flex-start;border-radius:8px 8px 0 0;padding:10px 16px;border-bottom:0;background:transparent;color:#fff;box-shadow:none;font-size:15px;font-weight:600}
 :root body.g117 #g41nav .g41s .g41c:hover{background:rgba(255,255,255,.16);transform:none}
 :root body.g117 #g41nav .g41s .g41c.on{background:var(--sf);color:var(--ink);box-shadow:none;font-weight:700}
 :root body.g117 main#v{margin-inline-start:0}
-/* filters on top, full width: the old two-column pages (Reports, Quality, Conflicts) keep the filter block above and the preview under it */
+/* filters on top, full width, in every page: search + Filters + counter on one row, the opened fields side by side, the Apply buttons under them */
 :root body.g117 .g84two{grid-template-columns:1fr}
-:root body.g117 .g84two .g40b{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
-:root body.g117 .g84two .g40sr{flex:1 1 380px;margin:0}
-:root body.g117 .g84two .g40rw{flex:0 1 auto;display:flex;align-items:center;gap:12px}
-:root body.g117 .g84two .g40pn{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 16px;align-items:start}
-:root body.g117 .g84two .g40pn .g40fg{margin:0}
-:root body.g117 .g84two .g40pn .ap{grid-column:1/-1}
+:root body.g117 .g40b{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+:root body.g117 .g40b .g40sr{flex:1 1 380px;margin:0}
+:root body.g117 .g40b .g40rw{flex:0 1 auto;display:flex;align-items:center;gap:12px}
+:root body.g117 .g40b .g40pn{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 16px;align-items:start}
+:root body.g117 .g40b .g40pn .g40fg{margin:0}
+:root body.g117 .g40b .g40pn .ap,:root body.g117 .g40b .g40pn .gr3,:root body.g117 .g40b .g40pn>div:not(.g40fg){grid-column:1/-1}
 :root body.g117 .sl{display:block}
 :root body.g117 .sl nav.sub.side{display:none}
 :root body.g117 .sl>.g117t{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 14px;border:1px solid var(--g117-bl);border-radius:8px;background:var(--sf);color:var(--g117-bl);font:inherit;font-weight:700;cursor:pointer;min-height:40px}
@@ -14928,24 +14934,30 @@ document.addEventListener('keydown', e => { if (e.key == 'Escape' && G116.on) { 
 :root body.g117 .sl>.g117t[aria-expanded=true] .g117c{transform:rotate(180deg)}
 #g117s{position:fixed;left:0;right:0;bottom:0;z-index:55;background:rgba(0,0,0,.3)}
 #g117m{position:fixed;z-index:60;display:flex;gap:46px;box-sizing:border-box;max-width:min(1000px,94vw);max-height:calc(100vh - 170px);overflow:auto;padding:22px 32px 26px;background:var(--sf);color:var(--ink);box-shadow:0 14px 34px rgba(0,0,0,.3);border-radius:0 0 10px 10px}
+#g117m.g117dr{top:0;bottom:0;inset-inline-start:0;width:330px;max-width:90vw;max-height:none;flex-direction:column;gap:0;padding:0 0 24px;border-radius:0;box-shadow:0 0 34px rgba(0,0,0,.4)}
+#g117m .g117dh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:var(--g117-g1);color:#fff;font-size:18px;font-weight:700;position:sticky;top:0;border-bottom:4px solid var(--g117-ac)}
+#g117m .g117dh button.g117x{width:auto!important;flex:none;color:#fff!important;background:rgba(255,255,255,.14)!important;font-size:18px;padding:4px 12px!important;border:1px solid rgba(255,255,255,.7)!important;border-radius:8px}
+#g117m .g117dr-c,#g117m.g117dr .g117mc{min-width:0;padding:14px 20px 0}
 #g117m .g117mc{min-width:190px}
-#g117m h4{margin:0 0 10px;font-size:16px;font-weight:700;color:var(--g117-bh)}
+#g117m h4{margin:0 0 6px;font-size:16px;font-weight:700;color:var(--g117-bh)}
 #g117m button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;color:var(--g117-bl);font:inherit;font-size:16px;padding:7px 0;text-align:start;cursor:pointer;border-radius:4px}
+#g117m.g117dr button{padding:6px 0 6px 10px;padding-inline:10px 0}
 #g117m button:hover{text-decoration:underline}
 #g117m button.on{color:var(--ink);font-weight:700}
 #g117m button .ic{width:18px;height:18px;flex:none}
+#g117m button.g117one{font-weight:700;color:var(--g117-bh);padding-inline-start:0}
 }
 @media(prefers-reduced-motion:reduce){:root body.g117 .sl>.g117t .g117c{transition:none}}
-@media print{.g117t,#g117m,#g117s{display:none!important}}
+@media print{.g117t,.g117top,#g117m,#g117s{display:none!important}}
 </style>
 <script>
 /* G117 - navigation like IXL (see the style block above). Existing g41Nav / rSettings and their handlers are not changed. */
-Object.assign(AR, { 'Topics': 'الأقسام', 'Main sections': 'المجالات الرئيسية', 'Pages': 'الصفحات', 'Show all topics': 'إظهار كل الأقسام', 'Settings topics': 'أقسام الإعدادات' });
-if (typeof g51KB != 'undefined') g51KB.push({ id: 'nav-bars', p: ['nav', 'sdash'], kw: 'القوائم التنقل الشريط الجانبي قايمة الإعدادات الأقسام ixl navigation menu bar side settings topics width green mega menu',
+Object.assign(AR, { 'Topics': 'الأقسام', 'Main sections': 'المجالات الرئيسية', 'Pages': 'الصفحات', 'Show all topics': 'إظهار كل الأقسام', 'Settings topics': 'أقسام الإعدادات', 'Menu': 'القائمة', 'Close': 'إغلاق' });
+if (typeof g51KB != 'undefined') g51KB.push({ id: 'nav-bars', p: ['nav', 'sdash'], kw: 'القوائم التنقل القايمة الجانبية الشريط قايمة الإعدادات الأقسام الفلاتر الهيدر الالوان navigation menu bar side drawer settings topics filters header colours',
   q: ['فين راحت القايمة الجانبية؟ إزاي أنتقل بين الصفحات؟', 'Where did the side menu go? How do I move between pages?'],
-  a: ['الشاشات العريضة بقت فيها شريطين فوق بس بألوان لوجو VIA الزاهية (تركواز وأزرق وذهبي): شريط المجالات (الرئيسية، الجداول، المراجعة...) وتحته صفحات المجال، والصفحة الحالية تبويب أبيض. لو المجال فيه أكتر من صفحة اضغط عليه تنزل قايمة بيضا فوق الصفحة (من غير ما تزق المحتوى) وخلفها ستار رمادي. تحت «الإدارة» هتلاقي كل أقسام الإعدادات. اضغط Esc أو بره القايمة لتقفلها. الموبايل زي ما هو.', 'Wide screens now have two bars on top in the VIA logo colours (vivid teal and blue): the areas bar (Home, Timetables, Checks...) and, under it, the pages of the area; the current page is a white tab. Press an area that has several pages and a white menu opens over the page (the page never moves) with a grey screen behind it. Under "Admin" you will find every Settings topic. Press Esc or click outside to close it. Phones are unchanged.'] });
+  a: ['الشاشات العريضة فوقها شريط تركواز رفيع فيه زرار «القائمة» واسم المجال الحالي، وتحته شريط أزرق بصفحات المجال والصفحة الحالية تبويب أبيض. اضغط «القائمة» تفتح قايمة جانبية فيها كل المجالات وصفحاتها وأقسام الإعدادات، فوق الصفحة من غير ما تزق المحتوى. اقفلها بـ Esc أو بزرار ✕ أو بالضغط بره القايمة أو باختيار صفحة. الفلاتر بقت صف واحد فوق بعرض الصفحة. الموبايل زي ما هو.', 'Wide screens have a thin teal bar with a Menu button and the current area, and under it a blue bar with the pages of the area (the current page is a white tab). Press Menu to open a side menu with every area, its pages and the Settings topics; it opens over the page without pushing it. Close it with Esc, the X button, a click outside or by choosing a page. Filters are one horizontal block across the page. Phones are unchanged.'] });
 const g117On = () => !window.G117_OFF && innerWidth > 860;
-function g117Mark() { document.body.classList.toggle('g117', g117On()) }
+function g117Mark() { document.body.classList.toggle('g117v', !window.G117_OFF); document.body.classList.toggle('g117', g117On()) }
 function g117Pages(gid) {
   const g = G41.find(x => x[0] == gid); if (!g) return [];
   const have = TABS.map(x => x[0]);
@@ -14954,7 +14966,7 @@ function g117Pages(gid) {
 function g117Close(focus) {
   const m = document.getElementById('g117m'), s = document.getElementById('g117s'), a = m && m._a;
   if (m) m.remove(); if (s) s.remove();
-  document.querySelectorAll('[data-g117a][aria-expanded=true]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+  document.querySelectorAll('.g117bg[aria-expanded=true],[data-g117a][aria-expanded=true]').forEach(x => x.setAttribute('aria-expanded', 'false'));
   if (focus && a && a.isConnected) a.focus();
 }
 function g117Topics(head) {
@@ -14964,39 +14976,51 @@ function g117Topics(head) {
     : [[head, SUBS.map(x => [x[0], t(x[1])])]];
   return groups.filter(g => g[1].length).map(([h, it]) => `<div class="g117mc"><h4>${esc(h)}</h4>${it.map(([k, l]) => `<button type="button" data-g117sub="${esc(k)}" class="${TAB == 'st' && SUB == k ? 'on' : ''}"><span>${esc(l)}</span></button>`).join('')}</div>`).join('');
 }
-function g117Mega(gid) {
-  const g = G41.find(x => x[0] == gid), pages = g117Pages(gid), k = (S && S.conflicts && S.conflicts.counts) || { error: 0, warning: 0 };
-  let h = `<div class="g117mc"><h4>${esc(t(g[1]))}</h4>${pages.map(([id, l, i]) => `<button type="button" data-g41="${id}" class="${id == TAB ? 'on' : ''}">${ic(i)}<span>${esc(t(l))}</span>${id == 'cf' && k.error + k.warning ? ` <span class="tag ${k.error ? 'e' : 'w'}">${k.error + k.warning}</span>` : ''}</button>`).join('')}</div>`;
-  if (pages.some(p => p[0] == 'st')) h += g117Topics(t('Settings topics'));
+function g117CurGroup() { const g = G41.find(x => g117Pages(x[0]).some(p => p[0] == TAB)); return g ? t(g[1]) : '' }
+function g117Drawer() {
+  const k = (S && S.conflicts && S.conflicts.counts) || { error: 0, warning: 0 };
+  const btn = ([id, l, i], one) => `<button type="button" data-g41="${id}" class="${id == TAB ? 'on' : ''}${one ? ' g117one' : ''}">${ic(i)}<span>${esc(t(l))}</span>${id == 'cf' && k.error + k.warning ? ` <span class="tag ${k.error ? 'e' : 'w'}">${k.error + k.warning}</span>` : ''}</button>`;
+  let h = `<div class="g117dh"><span>${esc(t('Main sections'))}</span><button type="button" class="g117x" data-g117x aria-label="${esc(t('Close'))}">✕</button></div>`;
+  G41.forEach(g => {
+    const pages = g117Pages(g[0]); if (!pages.length) return;
+    h += pages.length == 1 ? `<div class="g117mc">${btn(pages[0], true)}</div>` : `<div class="g117mc"><h4>${esc(t(g[1]))}</h4>${pages.map(p => btn(p)).join('')}</div>`;
+    if (pages.some(p => p[0] == 'st')) h += g117Topics(t('Settings topics'));
+  });
   return h;
 }
-function g117Open(anchor, html, label) {
+function g117Open(anchor, html, label, drawer) {
   g117Close();
-  const bar = document.querySelector('#g41nav .g41g'); if (!bar) return;
-  const top = Math.round(bar.getBoundingClientRect().bottom);
+  const bar = document.querySelector('#g41nav .g117top') || document.querySelector('#g41nav .g41g'); if (!bar) return;
+  const top = drawer ? 0 : Math.round(bar.getBoundingClientRect().bottom);
   const s = document.createElement('div'); s.id = 'g117s'; s.style.top = top + 'px';
-  const m = document.createElement('div'); m.id = 'g117m'; m.setAttribute('role', 'region'); m.setAttribute('aria-label', label); m.style.top = top + 'px'; m.innerHTML = html; m._a = anchor;
+  const m = document.createElement('div'); m.id = 'g117m'; m.setAttribute('role', 'region'); m.setAttribute('aria-label', label); m.innerHTML = html; m._a = anchor;
+  if (drawer) m.classList.add('g117dr'); else m.style.top = top + 'px';
   document.body.append(s, m);
-  const ar = anchor.getBoundingClientRect(), w = m.offsetWidth, rtl = document.documentElement.dir == 'rtl';
-  if (rtl) m.style.right = Math.max(8, Math.min(innerWidth - ar.right, innerWidth - w - 8)) + 'px';
-  else m.style.left = Math.max(8, Math.min(ar.left, innerWidth - w - 8)) + 'px';
+  if (!drawer) {
+    const ar = anchor.getBoundingClientRect(), w = m.offsetWidth, rtl = document.documentElement.dir == 'rtl';
+    if (rtl) m.style.right = Math.max(8, Math.min(innerWidth - ar.right, innerWidth - w - 8)) + 'px';
+    else m.style.left = Math.max(8, Math.min(ar.left, innerWidth - w - 8)) + 'px';
+  }
   anchor.setAttribute('aria-expanded', 'true');
-  const f = m.querySelector('button.on') || m.querySelector('button'); if (f) f.focus();
+  const f = m.querySelector('button.on') || m.querySelector('button:not([data-g117x])'); if (f) f.focus();
 }
 function g117Enhance() {
   const nav = document.getElementById('g41nav'), on = g117On();
   if (nav) {
-    if (on) {
+    let top = nav.querySelector(':scope>.g117top');
+    if (!on) { if (top) top.remove() }
+    else {
+      if (!top) {
+        top = document.createElement('div'); top.className = 'g117top';
+        top.innerHTML = `<button type="button" class="g117bg" aria-haspopup="true" aria-expanded="false"><span aria-hidden="true">☰</span><span class="g117bl"></span></button><span class="g117cur"></span>`;
+        nav.prepend(top);
+      }
+      top.querySelector('.g117bl').textContent = t('Menu');
+      top.querySelector('.g117cur').textContent = g117CurGroup();
       nav.setAttribute('aria-label', t('Main sections'));
       const s = nav.querySelector('.g41s'); if (s) s.setAttribute('aria-label', t('Pages'));
       nav.querySelectorAll('.g41b.on,.g41c.on').forEach(x => x.setAttribute('aria-current', 'page'));
     }
-    nav.querySelectorAll('.g41b').forEach(b => {
-      const multi = on && g117Pages(b.dataset.g41g).length > 1;
-      b.classList.toggle('g117multi', multi);
-      if (multi) { b.dataset.g117a = '1'; b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false') }
-      else { delete b.dataset.g117a; b.removeAttribute('aria-haspopup'); b.removeAttribute('aria-expanded') }
-    });
   }
   document.querySelectorAll('#v .sl').forEach(sl => {
     let b = sl.querySelector(':scope>.g117t');
@@ -15012,16 +15036,10 @@ function g117Enhance() {
   });
 }
 { const _r = render; render = function () { g117Close(); const r = _r.apply(this, arguments); try { g117Mark(); g117Enhance() } catch (e) { console.error(e) } return r } }
-/* an area with several pages opens the menu layer (capture phase: the old "go to the first page" handler is skipped); an area with one page works as before */
 document.addEventListener('click', e => {
-  const b = g117On() && e.target.closest && e.target.closest('#g41nav .g41b'); if (!b) return;
-  const gid = b.dataset.g41g;
-  if (g117Pages(gid).length < 2) { g117Close(); return }
-  e.preventDefault(); e.stopImmediatePropagation();
-  if (b.getAttribute('aria-expanded') == 'true') return g117Close(true);
-  g117Open(b, g117Mega(gid), t(G41.find(x => x[0] == gid)[1]));
-}, true);
-document.addEventListener('click', e => {
+  const bg = e.target.closest && e.target.closest('.g117bg');
+  if (bg) { if (bg.getAttribute('aria-expanded') == 'true') g117Close(true); else g117Open(bg, g117Drawer(), t('Main sections'), true); return }
+  if (e.target.closest && e.target.closest('[data-g117x]')) { g117Close(true); return }
   const tg = e.target.closest && e.target.closest('[data-g117=toggle]');
   if (tg) { if (tg.getAttribute('aria-expanded') == 'true') g117Close(true); else g117Open(tg, g117Topics(t('Settings topics')), t('Settings topics')); return }
   const m = e.target.closest && e.target.closest('#g117m');
