@@ -14939,13 +14939,20 @@ document.addEventListener('keydown', e => { if (e.key == 'Escape' && G116.on) { 
 #g117m .g117dh button.g117x{width:auto!important;flex:none;color:#fff!important;background:rgba(255,255,255,.14)!important;font-size:18px;padding:4px 12px!important;border:1px solid rgba(255,255,255,.7)!important;border-radius:8px}
 #g117m .g117dr-c,#g117m.g117dr .g117mc{min-width:0;padding:14px 20px 0}
 #g117m .g117mc{min-width:190px}
-#g117m h4{margin:0 0 6px;font-size:16px;font-weight:700;color:var(--g117-bh)}
+#g117m h4{margin:6px 0 4px 10px;font-size:16px;font-weight:700;color:var(--g117-bh)}
 #g117m button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;color:var(--g117-bl);font:inherit;font-size:16px;padding:7px 0;text-align:start;cursor:pointer;border-radius:4px}
 #g117m.g117dr button{padding:6px 0 6px 10px;padding-inline:10px 0}
 #g117m button:hover{text-decoration:underline}
 #g117m button.on{color:var(--ink);font-weight:700}
 #g117m button .ic{width:18px;height:18px;flex:none}
-#g117m button.g117one{font-weight:700;color:var(--g117-bh);padding-inline-start:0}
+#g117m button.g117ar,#g117m button.g117ar2{font-weight:700;color:var(--g117-bh);padding-inline-start:0;justify-content:flex-start}
+#g117m button.g117ar.on{color:var(--ink)}
+#g117m button.g117ar2{margin-top:2px;padding-inline-start:10px;font-size:15px;color:var(--g117-bl)}
+#g117m .g117cv{margin-inline-start:auto;transition:transform .15s}
+#g117m [aria-expanded=true]>.g117cv{transform:rotate(180deg)}
+#g117m button.g117pg{padding-inline-start:30px}
+#g117m [data-g117sub]{padding-inline-start:46px}
+#g117m.g117dr .g117mc{padding:8px 20px 0}
 }
 @media(prefers-reduced-motion:reduce){:root body.g117 .sl>.g117t .g117c{transition:none}}
 @media print{.g117t,.g117top,#g117m,#g117s{display:none!important}}
@@ -14955,7 +14962,7 @@ document.addEventListener('keydown', e => { if (e.key == 'Escape' && G116.on) { 
 Object.assign(AR, { 'Topics': 'الأقسام', 'Main sections': 'المجالات الرئيسية', 'Pages': 'الصفحات', 'Show all topics': 'إظهار كل الأقسام', 'Settings topics': 'أقسام الإعدادات', 'Menu': 'القائمة', 'Close': 'إغلاق' });
 if (typeof g51KB != 'undefined') g51KB.push({ id: 'nav-bars', p: ['nav', 'sdash'], kw: 'القوائم التنقل القايمة الجانبية الشريط قايمة الإعدادات الأقسام الفلاتر الهيدر الالوان navigation menu bar side drawer settings topics filters header colours',
   q: ['فين راحت القايمة الجانبية؟ إزاي أنتقل بين الصفحات؟', 'Where did the side menu go? How do I move between pages?'],
-  a: ['الشاشات العريضة فوقها شريط تركواز رفيع فيه زرار «القائمة» واسم المجال الحالي، وتحته شريط أزرق بصفحات المجال والصفحة الحالية تبويب أبيض. اضغط «القائمة» تفتح قايمة جانبية فيها كل المجالات وصفحاتها وأقسام الإعدادات، فوق الصفحة من غير ما تزق المحتوى. اقفلها بـ Esc أو بزرار ✕ أو بالضغط بره القايمة أو باختيار صفحة. الفلاتر بقت صف واحد فوق بعرض الصفحة. الموبايل زي ما هو.', 'Wide screens have a thin teal bar with a Menu button and the current area, and under it a blue bar with the pages of the area (the current page is a white tab). Press Menu to open a side menu with every area, its pages and the Settings topics; it opens over the page without pushing it. Close it with Esc, the X button, a click outside or by choosing a page. Filters are one horizontal block across the page. Phones are unchanged.'] });
+  a: ['الشاشات العريضة فوقها شريط تركواز رفيع فيه زرار «القائمة» واسم المجال الحالي، وتحته شريط أزرق بصفحات المجال والصفحة الحالية تبويب أبيض. اضغط «القائمة» تفتح قايمة جانبية فيها المجالات كتابات مقفولة: اضغط على مجال يفتح اللي تحته (ويقفل اللي قبله) وفي نفس الوقت الشريط الأزرق فوق يعرض صفحات المجال ده، فمش لازم ترجع للقايمة. «أقسام الإعدادات» تاب جوه الإدارة. اقفل القايمة بـ Esc أو ✕ أو بالضغط بره أو باختيار صفحة. الفلاتر بقت صف واحد فوق بعرض الصفحة. الموبايل زي ما هو.', 'Wide screens have a thin teal bar with a Menu button and the current area, and under it a blue bar with the pages of the area (the current page is a white tab). Menu opens a side menu of closed tabs: press an area to open what is inside it (the previous one closes) and the blue bar on top shows that area pages at the same time, so you do not have to go back to the menu. Settings topics is a tab inside Admin. Close it with Esc, the X button, a click outside or by choosing a page. Filters are one horizontal block across the page. Phones are unchanged.'] });
 const g117On = () => !window.G117_OFF && innerWidth > 860;
 function g117Mark() { document.body.classList.toggle('g117v', !window.G117_OFF); document.body.classList.toggle('g117', g117On()) }
 function g117Pages(gid) {
@@ -14963,12 +14970,14 @@ function g117Pages(gid) {
   const have = TABS.map(x => x[0]);
   return g[3].filter(id => have.includes(id)).map(id => TABS.find(y => y[0] == id));
 }
-function g117Close(focus) {
+function g117Hide() {
   const m = document.getElementById('g117m'), s = document.getElementById('g117s'), a = m && m._a;
   if (m) m.remove(); if (s) s.remove();
   document.querySelectorAll('.g117bg[aria-expanded=true],[data-g117a][aria-expanded=true]').forEach(x => x.setAttribute('aria-expanded', 'false'));
-  if (focus && a && a.isConnected) a.focus();
+  return a;
 }
+/* closing by the user also cancels a pending "open the side menu again after the page changed" */
+function g117Close(focus) { g117Keep = null; const a = g117Hide(); if (focus && a && a.isConnected) a.focus() }
 function g117Topics(head) {
   const doms = [...document.querySelectorAll('#v .sl nav.side .sg')];
   const groups = doms.length
@@ -14976,17 +14985,53 @@ function g117Topics(head) {
     : [[head, SUBS.map(x => [x[0], t(x[1])])]];
   return groups.filter(g => g[1].length).map(([h, it]) => `<div class="g117mc"><h4>${esc(h)}</h4>${it.map(([k, l]) => `<button type="button" data-g117sub="${esc(k)}" class="${TAB == 'st' && SUB == k ? 'on' : ''}"><span>${esc(l)}</span></button>`).join('')}</div>`).join('');
 }
-function g117CurGroup() { const g = G41.find(x => g117Pages(x[0]).some(p => p[0] == TAB)); return g ? t(g[1]) : '' }
-function g117Drawer() {
+let g117Keep = null;   // { exp, tp, until }: reopen the side menu after the page it asked for has been drawn (the page may draw more than once)
+function g117CurGroup() { const b = document.querySelector('#g41nav .g41b.on'); return b ? ((b.querySelector('span') || {}).textContent || '') : '' }
+function g117CurGid() { const b = document.querySelector('#g41nav .g41b.on'); return b ? b.dataset.g41g : '' }
+/* the areas come from the buttons of the existing areas bar (one source: G41 groups plus the single-page areas g41Nav adds) */
+function g117Areas() {
+  const nav = document.getElementById('g41nav'); if (!nav) return [];
+  return [...nav.querySelectorAll('.g41b[data-g41g]')].map(b => {
+    const gid = b.dataset.g41g, g = G41.find(x => x[0] == gid);
+    const pages = g ? g117Pages(gid) : [TABS.find(y => y[0] == gid.slice(1))].filter(Boolean);
+    const tag = b.querySelector('.tag');
+    return { gid, label: (b.querySelector('span') || {}).textContent || '', icon: g ? g[2] : (pages[0] || [])[2], pages, tag: tag ? tag.outerHTML : '' };
+  }).filter(a => a.pages.length);
+}
+function g117Drawer(exp, tp) {
   const k = (S && S.conflicts && S.conflicts.counts) || { error: 0, warning: 0 };
-  const btn = ([id, l, i], one) => `<button type="button" data-g41="${id}" class="${id == TAB ? 'on' : ''}${one ? ' g117one' : ''}">${ic(i)}<span>${esc(t(l))}</span>${id == 'cf' && k.error + k.warning ? ` <span class="tag ${k.error ? 'e' : 'w'}">${k.error + k.warning}</span>` : ''}</button>`;
   let h = `<div class="g117dh"><span>${esc(t('Main sections'))}</span><button type="button" class="g117x" data-g117x aria-label="${esc(t('Close'))}">✕</button></div>`;
-  G41.forEach(g => {
-    const pages = g117Pages(g[0]); if (!pages.length) return;
-    h += pages.length == 1 ? `<div class="g117mc">${btn(pages[0], true)}</div>` : `<div class="g117mc"><h4>${esc(t(g[1]))}</h4>${pages.map(p => btn(p)).join('')}</div>`;
-    if (pages.some(p => p[0] == 'st')) h += g117Topics(t('Settings topics'));
+  g117Areas().forEach(a => {
+    if (a.pages.length == 1) { h += `<div class="g117mc"><button type="button" class="g117ar${a.pages[0][0] == TAB ? ' on' : ''}" data-g117ar="${esc(a.gid)}" data-g117one="${esc(a.pages[0][0])}">${ic(a.icon)}<span>${esc(a.label)}</span></button></div>`; return }
+    const open = a.gid == exp;
+    h += `<div class="g117mc"><button type="button" class="g117ar${a.pages.some(p => p[0] == TAB) ? ' on' : ''}" data-g117ar="${esc(a.gid)}" aria-expanded="${open}">${ic(a.icon)}<span>${esc(a.label)}</span>${a.tag ? ' ' + a.tag : ''}<span class="g117cv" aria-hidden="true">▾</span></button>`;
+    if (open) {
+      h += a.pages.map(([id, l, i]) => `<button type="button" class="g117pg${id == TAB ? ' on' : ''}" data-g41="${id}">${ic(i)}<span>${esc(t(l))}</span>${id == 'cf' && k.error + k.warning ? ` <span class="tag ${k.error ? 'e' : 'w'}">${k.error + k.warning}</span>` : ''}</button>`).join('');
+      if (a.pages.some(p => p[0] == 'st')) h += `<button type="button" class="g117ar2" aria-expanded="${!!tp}"><span>${esc(t('Settings topics'))}</span><span class="g117cv" aria-hidden="true">▾</span></button>${tp ? g117Topics(t('Settings topics')) : ''}`;
+    }
+    h += '</div>';
   });
   return h;
+}
+function g117DrawerOpen(anchor, exp, tp) {
+  if (exp === undefined) exp = g117CurGid(); if (tp === undefined) tp = TAB == 'st';
+  g117Open(anchor, g117Drawer(exp, tp), t('Main sections'), true);
+  const m = document.getElementById('g117m'); if (m) { m._exp = exp; m._tp = tp }
+}
+function g117Paint(m, focusSel) {
+  const sc = m.scrollTop; m.innerHTML = g117Drawer(m._exp, m._tp); m.scrollTop = sc;
+  const f = focusSel && m.querySelector(focusSel); if (f) f.focus();
+}
+let g117Busy = false;   // true while the menu itself clicks a page tab (that click must not count as "outside")
+function g117Go(id) { const raw = document.querySelector('#tabs [data-tab="' + id + '"]'); if (raw) { g117Busy = true; try { raw.click() } finally { g117Busy = false } } else { TAB = id; render() } }
+function g117Area(ar) {
+  const m = document.getElementById('g117m'); if (!m) return;
+  if (ar.dataset.g117one) { g117Close(); g117Go(ar.dataset.g117one); return }
+  const gid = ar.dataset.g117ar;
+  if (ar.getAttribute('aria-expanded') == 'true') { m._exp = null; g117Paint(m, '[data-g117ar="' + gid + '"]'); return }
+  m._exp = gid;
+  const a = g117Areas().find(x => x.gid == gid);
+  if (a && !a.pages.some(p => p[0] == TAB)) { g117Keep = { exp: gid, tp: m._tp, until: Date.now() + 2500 }; g117Go(a.pages[0][0]) } else g117Paint(m, '[data-g117ar="' + gid + '"]');
 }
 function g117Open(anchor, html, label, drawer) {
   g117Close();
@@ -15035,10 +15080,13 @@ function g117Enhance() {
     b.innerHTML = `<span>${esc(t('Topics'))}: ${esc(name)}</span><span class="g117c" aria-hidden="true">▾</span>`;
   });
 }
-{ const _r = render; render = function () { g117Close(); const r = _r.apply(this, arguments); try { g117Mark(); g117Enhance() } catch (e) { console.error(e) } return r } }
+{ const _r = render; render = function () { g117Hide(); const r = _r.apply(this, arguments); try { g117Mark(); g117Enhance(); if (g117Keep && Date.now() > g117Keep.until) g117Keep = null; if (g117Keep) { const k = g117Keep; const bg = document.querySelector('.g117bg'); if (bg) { g117DrawerOpen(bg, k.exp, k.tp); const f = document.querySelector('#g117m [data-g117ar="' + k.exp + '"]'); if (f) f.focus() } } } catch (e) { console.error(e) } return r } }
 document.addEventListener('click', e => {
+  if (g117Busy) return;
   const bg = e.target.closest && e.target.closest('.g117bg');
-  if (bg) { if (bg.getAttribute('aria-expanded') == 'true') g117Close(true); else g117Open(bg, g117Drawer(), t('Main sections'), true); return }
+  if (bg) { if (bg.getAttribute('aria-expanded') == 'true') g117Close(true); else g117DrawerOpen(bg); return }
+  const ar = e.target.closest && e.target.closest('#g117m .g117ar,#g117m .g117ar2');
+  if (ar) { if (ar.classList.contains('g117ar2')) { const m = document.getElementById('g117m'); m._tp = !m._tp; g117Paint(m, '.g117ar2') } else g117Area(ar); return }
   if (e.target.closest && e.target.closest('[data-g117x]')) { g117Close(true); return }
   const tg = e.target.closest && e.target.closest('[data-g117=toggle]');
   if (tg) { if (tg.getAttribute('aria-expanded') == 'true') g117Close(true); else g117Open(tg, g117Topics(t('Settings topics')), t('Settings topics')); return }
