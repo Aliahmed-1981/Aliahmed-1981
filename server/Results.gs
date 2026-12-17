@@ -68,7 +68,7 @@ function gr_attIdx_() {
 }
 /** one student, one subject, one term: attendance counts in the term's dates */
 function gr_attStat_(id, subj, term, lateAs) {
-  var at = gr_gx_().att || {}, tr = (at.terms || {})[term] || {}, rows = gr_attIdx_()[id + '|' + subj] || [], taught = 0, ab = 0, lt = 0;
+  var at = gr_gx_().att || {}, tr = gr_termRange_(term) ? { from: gr_termRange_(term).s, to: gr_termRange_(term).e } : ((at.terms || {})[term] || {}), rows = gr_attIdx_()[id + '|' + subj] || [], taught = 0, ab = 0, lt = 0;
   rows.forEach(function (x) { if ((tr.from && x[0] < tr.from) || (tr.to && x[0] > tr.to)) return; taught++; if (x[1] === 'absent') ab++; else if (x[1] === 'late') lt++; });
   if (!taught) return null; var eff = ab + (lateAs > 0 ? lt / lateAs : 0), pct = gr_round_((taught - eff) / taught * 100);
   return { taught: taught, absent: ab, late: lt, pct: pct, absPct: gr_round_(100 - pct) };

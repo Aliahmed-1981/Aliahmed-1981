@@ -64,9 +64,31 @@ function gr_can_() { return gr_all_() || Auth.can('gr') || gr_canMon_() || gr_ca
 function gr_cfg_() {
   var c = getSettings_().grades, o = {}, k; c = (c && typeof c === 'object') ? c : {};
   for (k in GR_DEF) o[k] = c[k] != null ? c[k] : GR_DEF[k];
+  var at = gr_termCodes_(); if (at.length) { o.terms = at; if (at.indexOf(o.term) < 0) o.term = at[0]; }   // phase 0: the terms come from Settings > Academic year
   return o;
 }
-function gr_year_() { return String(getSettings_().year || ''); }
+/** The academic year is the one source (settings.academic). The old General "year" is only a fallback until it is copied (api_acadMigrate); it is never deleted. */
+function gr_year_() { var a = getSettings_().academic; return String((a && a.name) || getSettings_().year || ''); }
+/** ---- phase 0: term dates, one source = settings.academic.terms ---- */
+function gr_termList_() { var a = getSettings_().academic; return a && Array.isArray(a.terms) ? a.terms : []; }
+function gr_termCodes_() { return gr_termList_().map(function (t) { return t.code; }); }
+/** {s, e} of a term, or null when the term has no dates in the academic year */
+function gr_termRange_(code) { var r = null; gr_termList_().forEach(function (t) { if (t.code === code && t.s && t.e) r = { s: t.s, e: t.e }; }); return r; }
+function gr_dm_(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso)); return m ? (+m[3]) + '/' + (+m[2]) : String(iso); }
+/** Who may approve an assessment date outside its term: the general administrator (any exam), a head of department (only the exams of his own department's teachers). Nobody else. */
+function gr_mayOverride_(cls, subj) { return Auth.role === 'admin' || (Auth.role === 'hod' && !!gr_hodPairs_()[cls + '|' + subj]); }
+/** Checks the date of an assessment against its term. Returns '' (fine) or the override record as JSON text {by, at, why}. Throws when the date is outside the term and cannot be approved. */
+function gr_dateGate_(term, date, cls, subj, ovr) {
+  var r = date ? gr_termRange_(term) : null; if (!r || (date >= r.s && date <= r.e)) return '';
+  var msg = '\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646 (' + gr_dm_(date) + ') \u062e\u0627\u0631\u062c \u062a\u0648\u0627\u0631\u064a\u062e \u0627\u0644\u062a\u0631\u0645 ' + term + ' (\u0645\u0646 ' + gr_dm_(r.s) + ' \u0644\u0640 ' + gr_dm_(r.e) + '). \u063a\u064a\u0631 \u0627\u0644\u062a\u0627\u0631\u064a\u062e \u0623\u0648 \u0627\u0637\u0644\u0628 \u0645\u0646 \u0627\u0644\u0625\u062f\u0627\u0631\u0629 \u062a\u0639\u062f\u064a\u0644 \u062a\u0648\u0627\u0631\u064a\u062e \u0627\u0644\u062a\u0631\u0645.';
+  if (!gr_mayOverride_(cls, subj)) throw new Error(msg);
+  var why = gr_clip_(ovr && ovr.why, 200);
+  if (why.length < 5) throw new Error('OUTSIDE_TERM: ' + msg + ' \u0644\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0643\u062a\u0628 \u0633\u0628\u0628 \u0627\u0644\u062a\u062c\u0627\u0648\u0632 (5 \u062d\u0631\u0648\u0641 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644).');
+  audit_('-', '-', '-', 'assessment outside term', subj + ' / ' + cls + ' / ' + term + ' / ' + date + ' / ' + why);
+  return JSON.stringify({ by: gr_who_(), at: gr_now_(), why: why });
+}
+function gr_pad_(r) { r = r.slice(); while (r.length < 14) r.push(''); return r; }
+function gr_ovrOf_(ex) { try { var o = ex[13] ? JSON.parse(ex[13]) : null; return o && !o.off ? o : null; } catch (e) { return null; } }
 function gr_num_(v) { var s = String(v == null ? '' : v).trim().replace(',', '.'); if (s === '' || isNaN(Number(s))) return null; return Number(s); }
 function gr_grade_(cls) { var m = String(cls || '').replace(/[\s_-]+/g, '').toUpperCase().match(/^(PKG|KG1|KG2|G\d{1,2})/); return m ? m[1] : ''; }
 function gr_suffix_(cls) { var s = String(cls || '').trim(), g = gr_grade_(s); if (!g) return ''; var m = s.match(/^[A-Za-z]+\s*\d*[\s_-]*(.*)$/); return m ? m[1] : ''; }
@@ -198,7 +220,7 @@ function gr_newKey_(i) { return 'X' + Date.now().toString(36) + ('0' + (i || 0))
 function gr_exOut_(ex, cls, M, stu) {
   var n = 0, ab = 0, na = 0, tot = 0, sum = 0;
   Object.keys(stu).forEach(function (id) { var m = M[ex[0] + '|' + id]; if (m && m[3] === 'NA') { na++; return; } tot++; if (m && m[3] === 'AB') ab++; else if (m && m[2] !== '') { n++; sum += Number(m[2]) / Number(ex[5]) * 100; } });
-  return { key: ex[0], name: ex[9] || (ex[2] + ' exam'), type: ex[10] || 'Trimester exam', term: ex[2], date: ex[6], max: Number(ex[5]), mode: ex[8] === 'Q' ? 'Q' : '', locked: /^y/i.test(ex[7]), pub: /^y/i.test(ex[12]), legacy: !ex[11], year: ex[1], n: n, ab: ab, total: tot, avg: n ? gr_round_(sum / n) : null };
+  return { key: ex[0], name: ex[9] || (ex[2] + ' exam'), type: ex[10] || 'Trimester exam', term: ex[2], date: ex[6], max: Number(ex[5]), mode: ex[8] === 'Q' ? 'Q' : '', locked: /^y/i.test(ex[7]), pub: /^y/i.test(ex[12]), legacy: !ex[11], year: ex[1], ovr: gr_ovrOf_(ex), n: n, ab: ab, total: tot, avg: n ? gr_round_(sum / n) : null };
 }
 function api_grAssessments(cls, subj, year) {
   cls = String(cls); subj = String(subj);
@@ -217,7 +239,8 @@ function gr_makeEx_(o, cls, subj, i, cfg) {
   var type = String(o.type || '').trim(); if (cfg.types.indexOf(type) < 0) throw new Error('Choose the type of assessment.');
   var term = String(o.term || '').trim(); if (cfg.terms.indexOf(term) < 0) throw new Error('Choose the term.');
   var mx = o.max == null || String(o.max) === '' ? cfg.defMax : gr_num_(o.max); if (mx == null || mx <= 0 || mx > 1000) throw new Error('Maximum mark must be a number above 0.');
-  return [gr_newKey_(i), gr_year_(), term, gr_grade_(cls) || cls, subj, String(mx), gr_isoDate_(o.date), '', '', name, type, cls, o.pub ? 'Yes' : ''];
+  var date = gr_isoDate_(o.date), ovr = gr_dateGate_(term, date, cls, subj, o.override);
+  return [gr_newKey_(i), gr_year_(), term, gr_grade_(cls) || cls, subj, String(mx), date, '', '', name, type, cls, o.pub ? 'Yes' : '', ovr];
 }
 /** o: {name, type, term, date, max, pub, copyFrom (an assessment key whose questions are copied), also: [other classes of the same grade]} */
 function api_grNewAssessment(cls, subj, o) {
@@ -237,7 +260,7 @@ function api_grNewAssessment(cls, subj, o) {
       made.push(ex); if (c === cls) newKey = ex[0];
     });
     var asked = 0; if (pubPol === 'approval') made.forEach(function (ex) { if (/^y/i.test(ex[12])) { ex[12] = ''; if (gr_pubAsk_(ex, ex[11])) asked++; } });
-    Db.replace('GrExams', exams.concat(made)); if (qrows.length) Db.append('GrQuestions', qrows);
+    Db.replace('GrExams', exams.map(gr_pad_).concat(made.map(gr_pad_))); if (qrows.length) Db.append('GrQuestions', qrows);
     audit_('-', '-', '-', 'assessment added', gr_clip_(o.name, 60) + ' / ' + subj + ' / ' + targets.join(','));
     return { key: newKey, count: made.length, pubAsked: asked, list: api_grAssessments(cls, subj).list };
   });
@@ -252,11 +275,16 @@ function gr_EditAssessment0_(key, cls, o) {
   return Db.lock(function () {
     var done = null;
     var rows = Db.read('GrExams').map(function (r) {
-      if (r[0] !== ex0[0]) return r; r = r.slice();
+      if (r[0] !== ex0[0]) return gr_pad_(r); r = r.slice();
       if (o.name != null) { var n = gr_clip_(o.name, 60); if (!n) throw new Error('Give the assessment a name.'); r[9] = n; }
       if (o.type != null) { if (cfg.types.indexOf(String(o.type)) < 0) throw new Error('Choose the type of assessment.'); r[10] = String(o.type); }
+      r = gr_pad_(r);
       if (o.term != null) { if (cfg.terms.indexOf(String(o.term)) < 0) throw new Error('Choose the term.'); r[2] = String(o.term); }
       if (o.date != null) r[6] = gr_isoDate_(o.date);
+      if (o.term != null || o.date != null) {   // phase 0: the date must be inside the term. An old approval is never deleted, only marked off.
+        var ov = gr_dateGate_(r[2], r[6], r[11], r[4], o.override), old = null; try { old = r[13] ? JSON.parse(r[13]) : null; } catch (e) { old = null; }
+        if (ov) r[13] = ov; else if (old && !old.off) { old.off = 1; r[13] = JSON.stringify(old); }
+      }
       if (o.pub != null) r[12] = o.pub ? 'Yes' : '';
       if (o.locked != null) { if (!gr_mgr_()) throw new Error('Only the administrator can lock or unlock an assessment.'); r[7] = o.locked ? 'Yes' : ''; }
       if (o.max != null) {
@@ -707,7 +735,7 @@ function api_grSaveCfg(c) {
   if (pass == null || pass < 0 || pass > 100) throw new Error('Pass mark must be between 0 and 100.');
   if (mx == null || mx <= 0) throw new Error('Default maximum mark must be above 0.');
   if (b.length !== 3 || b.some(function (x) { return x == null; }) || !(b[0] < b[1] && b[1] < b[2]) || b[2] > 100) throw new Error('Level limits must increase and stay within 100.');
-  var terms = (c.terms || o.terms).map(function (x) { return gr_clip_(x, 20); }).filter(Boolean); if (!terms.length) throw new Error('At least one term is required.');
+  var terms = (gr_termCodes_().length ? gr_termCodes_() : (c.terms || o.terms)).map(function (x) { return gr_clip_(x, 20); }).filter(Boolean); if (!terms.length) throw new Error('At least one term is required.');
   var types = (c.types || o.types).map(function (x) { return gr_clip_(x, 30); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); if (!types.length || types.length > 12) throw new Error('Between 1 and 12 assessment types are required.');
   var skip = (c.skip || o.skip).map(String).filter(function (x) { return types.indexOf(x) >= 0; });
   if (c.reasons) o.reasons = c.reasons.map(function (x) { return gr_clip_(x, 60); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 30);
@@ -1170,7 +1198,7 @@ function api_grBulkNew(rows, p, apply) {
   return Db.lock(function () {
     var exams = Db.read('GrExams'), out = [];
     plan.forEach(function (x, i) { out.push(gr_makeEx_({ name: x.name, type: type, term: term, max: x.max, date: x.date }, x.cls, x.subject, i, cfg)); });
-    Db.replace('GrExams', exams.concat(out)); audit_('-', '-', '-', 'term exams created in bulk', out.length + ' assessments: ' + name + ' / ' + term);
+    Db.replace('GrExams', exams.map(gr_pad_).concat(out.map(gr_pad_))); audit_('-', '-', '-', 'term exams created in bulk', out.length + ' assessments: ' + name + ' / ' + term);
     var TN = {}, TO = gr_teachersOf_(), by = {}; Db.read('Teachers').forEach(function (r) { TN[r[0]] = r[1]; });
     out.forEach(function (ex) { var ts = TO[ex[11] + '|' + ex[4]] || ['']; ts.forEach(function (t) { var k = t || '-'; var b = by[k] = by[k] || { tid: t, teacher: t ? (TN[t] || t) : '(no teacher)', n: 0, classes: {} }; b.n++; b.classes[ex[11]] = 1; }); });
     var summary = Object.keys(by).map(function (k) { var b = by[k]; return { tid: b.tid, teacher: b.teacher, n: b.n, classes: Object.keys(b.classes).sort() }; }).sort(function (a, b) { return a.teacher < b.teacher ? -1 : 1; });
@@ -1314,5 +1342,22 @@ function api_grTeachSave(rows) {
     if (add.length) Db.append('Assignments', add);
     audit_('-', '-', '-', 'teaching groups saved', out.length + ' rows, ' + add.length + ' assignments added');
     var b = api_grTeachBoot(); b.assignAdded = add.length; return b;
+  });
+}
+
+/** Phase 0 migration (administrator only, safe to run twice): COPIES the old year name and the old attendance term dates into settings.academic. Nothing old is changed or deleted. */
+function api_acadMigrate() {
+  return guard_(function () {
+    if (Auth.role !== 'admin') throw new Error('You do not have permission to do this.');
+    var st = getSettings_(), a = JSON.parse(JSON.stringify(st.academic || {})), rep = { name: false, terms: 0, noDates: [] };
+    if (!a.name && st.year) { a.name = String(st.year); rep.name = true; }
+    if (!Array.isArray(a.terms) || !a.terms.length) {
+      var codes = ((st.grades || {}).terms || GR_DEF.terms).filter(function (t) { return /^T[1-4]$/.test(t); }), at = (((st.gradingX || {}).att || {}).terms) || {};
+      a.terms = codes.map(function (c) { var d = at[c] || {}; return { code: c, name: c, s: d.from || '', e: d.to || '', sem: 0 }; });
+      a.terms.forEach(function (t) { rep.terms++; if (!t.s) rep.noDates.push(t.code); });
+    }
+    var clean = cleanAcademic_(a);
+    Db.lock(function () { setSetting_('academic', clean); audit_('', '', '', 'Settings', 'academic terms copied (phase 0)'); });
+    return { report: rep, academic: clean };
   });
 }
