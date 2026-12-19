@@ -15227,7 +15227,8 @@ Object.assign(AR, Object.fromEntries(Object.entries({
   'Students will see this exam after your head of department approves it.': 'الطلاب هيشوفوا الامتحان ده بعد ما رئيس القسم يوافق عليه.',
   'Ask for an edit': 'اطلب تعديل', 'Why do you need to edit it?': 'ليه محتاج تعدّل؟', 'Send request': 'ابعت الطلب', 'Request sent. Waiting for your head of department.': 'الطلب اتبعت. مستني رئيس القسم.', 'One edit is allowed. Save your change now.': 'مسموح لك بتعديل واحد. احفظ تعديلك دلوقتي.',
   'Request sent': 'الطلب اتبعت',
-  'This lesson is older than 3 days. Ask your head of department to allow one edit.': 'الحصة دي أقدم من 3 أيام. اطلب من رئيس القسم يسمح لك بتعديل واحد.',
+  'This lesson is older than N days. Ask your head of department to allow one edit.': 'الحصة دي أقدم من N أيام. اطلب من رئيس القسم يسمح لك بتعديل واحد.',
+  'Close editing': 'اقفل التعديل', 'Decline': 'ارفض الطلب', 'Lock lessons after (days, 0 = never)': 'اقفل الحصص بعد (أيام، 0 = ما تتقفلش)', 'Save': 'احفظ', 'Saved': 'اتحفظ', 'Days must be a whole number from 0 to 365 (0 = never locked).': 'الأيام لازم تكون رقم صحيح من 0 لـ 365 (0 = ما تتقفلش).',
   'This exam was approved. Send a new edit request to your head of department.': 'الامتحان ده اتوافق عليه. ابعت طلب تعديل جديد لرئيس القسم.',
   'اكتب مدة الامتحان ووقت بدايته': 'اكتب مدة الامتحان ووقت بدايته',
   'Copy to my other lessons': 'انسخ لحصصي التانية', 'Only later lessons. Their dates, classes and subjects stay as they are; the content is copied as a draft.': 'الحصص الجاية بس. التاريخ والفصل والمادة بيفضلوا زي ما هم، والمحتوى بيتنسخ كمسودة.',
@@ -15282,6 +15283,7 @@ function g119Box(x, F) {
   const bt = [];
   if (need && !x.ro && r.req != 'req' && r.req != 'ok') bt.push(`<button class="g8b" data-g119="ask" data-key="${esc(x.key)}">${t('Ask for an edit')}</button>`);
   if (!x.ro && G108.f && G108.f.key == x.key) bt.push(`<button class="g8b" data-g119="clone" data-key="${esc(x.key)}">${t('Copy to my other lessons')}</button>`);
+  if (g119Hod() && (x.ro || S.role == 'admin')) bt.push(r.req == 'ok' ? `<button class="g8b" data-g119="pdec" data-op="revoke" data-key="${esc(x.key)}" data-date="${esc(G108.date)}">${t('Close editing')}</button>` : `<button class="g8b" data-g119="pdec" data-op="allow" data-key="${esc(x.key)}" data-date="${esc(G108.date)}">${t('Allow one edit')}</button>`);
   if (g119Hod() && r.status == 'published') bt.push(`<button class="g8b" data-g119="hist" data-key="${esc(x.key)}">${t('Edit history')}</button>`);
   let h = parts.join('') + (bt.length ? `<div class="g8row g119a">${bt.join('')}</div>` : '');
   const C = G119.cl; if (C && C.key == x.key) h += g119Clone(C);
@@ -15312,10 +15314,10 @@ function g119LoadPend() {
 function g119Panel() {
   const P = G119.pend; if (!g119Hod() || !P) return '';
   const it = (z, ed) => `<div class="g119i"><div><b>${esc(z.subject)} — ${esc(z.cls)}</b> <small>${esc(z.date)}${z.start ? ' · ' + t('Starts') + ' ' + esc(z.start) : ''}${z.dur ? ' · ' + esc(z.dur) + ' ' + t('min') : ''} · ${esc((z.teachers || []).join(', '))}</small></div>${ed ? `<p>${esc(z.why)}</p>` : `<p>${esc(String(z.plan || '').slice(0, 160))}</p>`}
-<div class="g8row">${ed ? `<button class="g8b grn" data-g119="pdec" data-op="allow" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Allow one edit')}</button>` : `<button class="g8b grn" data-g119="pdec" data-op="approve" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Approve')}</button><button class="g8b" data-g119="pdec" data-op="changes" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Ask for changes')}</button><button class="g8b" data-g119="pdec" data-op="reject" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Reject')}</button>`}</div></div>`;
+<div class="g8row">${ed ? `<button class="g8b grn" data-g119="pdec" data-op="allow" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Allow one edit')}</button><button class="g8b" data-g119="pdec" data-op="revoke" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Decline')}</button>` : `<button class="g8b grn" data-g119="pdec" data-op="approve" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Approve')}</button><button class="g8b" data-g119="pdec" data-op="changes" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Ask for changes')}</button><button class="g8b" data-g119="pdec" data-op="reject" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Reject')}</button>`}</div></div>`;
   const n = P.exams.length + P.edits.length;
   const body = n ? `${P.exams.length ? `<h4>${t('Exams to approve')} (${P.exams.length})</h4>${P.exams.map(z => it(z, 0)).join('')}` : ''}${P.edits.length ? `<h4>${t('Edit requests')} (${P.edits.length})</h4>${P.edits.map(z => it(z, 1)).join('')}` : ''}` : `<p class="msg">${t('Nothing is waiting.')}</p>`;
-  return `<div class="g119p" id="g119pend"><details${n ? ' open' : ''}><summary><b>${t('Waiting for your decision')}</b>${n ? ` <span class="g8nw">${n}</span>` : ''}</summary>${body}${S.role == 'admin' ? `<div class="g8row"><button class="g8b" data-g119="trig">${t('Turn on exam reminders (every hour)')}</button></div>` : ''}</details></div>`;
+  return `<div class="g119p" id="g119pend"><details${n || S.role == 'admin' ? ' open' : ''}><summary><b>${t('Waiting for your decision')}</b>${n ? ` <span class="g8nw">${n}</span>` : ''}</summary>${body}${S.role == 'admin' ? `<div class="g8row"><label class="g119l">${t('Lock lessons after (days, 0 = never)')}<input type="number" min="0" max="365" data-g119f="lock" value="${esc(G119.lock != null ? G119.lock : (G108.day && G108.day.lockDays != null ? G108.day.lockDays : 3))}"></label><button class="g8b" data-g119="locksave">${t('Save')}</button></div><div class="g8row"><button class="g8b" data-g119="trig">${t('Turn on exam reminders (every hour)')}</button></div>` : ''}</details></div>`;
 }
 const _rLp119 = rLp;
 rLp = function () { const h = _rLp119.apply(this, arguments); if (window.G119_OFF) return h; return h.replace('<div class="g8main">', g119Panel() + '<div class="g8main">'); };
@@ -15328,7 +15330,7 @@ srv = function (fn, ...a) {
   const F = G108.f; Object.assign(a[0], { group: F.group, examStart: F.examStart, examDur: F.examDur, hwExam: F.hwExam });
   return _srv119.apply(this, arguments).then(r => { G119.askKey = ''; G119.pend = null; return r }, e => {
     const m = g119Err(e);
-    if (/^(OLD_LESSON|EXAM_LOCKED):/.test(m)) { G119.askKey = F.key; throw new Error(t(m.replace(/^[A-Z_]+:\s*/, ''))) }
+    if (/^(OLD_LESSON|EXAM_LOCKED):/.test(m)) { G119.askKey = F.key; const body = m.replace(/^[A-Z_]+:\s*/, ''), nn = (/older than (\d+) days/.exec(body) || [])[1]; throw new Error(nn ? t(body.replace(nn, 'N')).replace('N', nn) : t(body)) }
     throw e;
   });
 };
@@ -15365,6 +15367,7 @@ document.addEventListener('click', async e => {
       if (op == 'changes' || op == 'reject') { comment = await g119Ask(t(op == 'reject' ? 'Reject' : 'Ask for changes'), t('Write a comment for the teacher')); if (!comment) return; }
       await srv('api_lpDecide', { date: b.dataset.date, key: b.dataset.key, op, comment }); toast(t('Decision saved')); G119.pend = null; return render();
     }
+    if (a == 'locksave') { const n = G119.lock != null ? G119.lock : (G108.day && G108.day.lockDays != null ? G108.day.lockDays : 3); await srv('api_lpLockSet', { days: Number(n) }); G119.lock = null; toast(t('Saved')); return g108Load(true); }
     if (a == 'trig') { await srv('api_lxTrigger'); toast(t('Exam reminders are on.')); return; }
   } catch (x2) { toast(g119Err(x2), true); }
 }, true);
@@ -15372,11 +15375,12 @@ document.addEventListener('change', e => {
   const i = e.target; if (window.G119_OFF || !i.dataset || !i.dataset.g119f) return; const f = i.dataset.g119f, F = G108.f;
   if (f == 'tpl') { G119.pm = i.value; return render(); }
   if (f == 'cl' && G119.cl) { G119.cl.sel[i.dataset.k] = i.checked; return render(); }
-  if (!F) return; if (f == 'group') F.group = i.value; else if (f == 'hwExam') F.hwExam = i.value;
+  if (!F && f != 'lock') return; if (f == 'group') F.group = i.value; else if (f == 'hwExam') F.hwExam = i.value;
 }, true);
 document.addEventListener('input', e => {
-  const i = e.target; if (window.G119_OFF || !i.dataset || !i.dataset.g119f || !G108.f) return; const f = i.dataset.g119f;
-  if (f == 'examStart') G108.f.examStart = i.value; else if (f == 'examDur') G108.f.examDur = i.value;
+  const i = e.target; if (window.G119_OFF || !i.dataset || !i.dataset.g119f) return; const f = i.dataset.g119f;
+  if (f == 'lock') G119.lock = i.value;
+  if (!G108.f) return; if (f == 'examStart') G108.f.examStart = i.value; else if (f == 'examDur') G108.f.examDur = i.value;
 }, true);
 /* ---- 7. the student: exam time on the exam, and the homework to review ---- */
 if (typeof g109Html == 'function') {
@@ -15394,7 +15398,7 @@ if (typeof g109Html == 'function') {
 }
 if (typeof g51KB != 'undefined') g51KB.push(
   { id: 'lp-exam', p: ['lp'], kw: 'امتحان موافقة رئيس القسم مدة الامتحان وقت بداية exam approval duration start time', q: ['إزاي أعمل امتحان؟', 'ليه الطلاب مش شايفين الامتحان؟'], a: 'اختار نوع الحصة "امتحان"، واكتب وقت البداية والمدة (إجباري)، وبعدين انشر. الامتحان بيروح لرئيس القسم، والطلاب بيشوفوه بعد ما يوافق. لو رفض أو طلب تعديل هتلاقي تعليقه تحت اسم الحصة.' },
-  { id: 'lp-edit', p: ['lp'], kw: 'تعديل بعد الموافقة حصة قديمة 3 أيام طلب تعديل edit request old lesson', q: ['مش قادر أعدّل الحصة', 'إزاي أعدّل امتحان اتوافق عليه؟'], a: 'الامتحان اللي اتوافق عليه والحصة الأقدم من 3 أيام بيتعدلوا بعد إذن رئيس القسم. اضغط "اطلب تعديل" واكتب السبب، ولما يسمح لك احفظ تعديلك مرة واحدة.' },
+  { id: 'lp-edit', p: ['lp'], kw: 'تعديل بعد الموافقة حصة قديمة 3 أيام طلب تعديل edit request old lesson', q: ['مش قادر أعدّل الحصة', 'إزاي أعدّل امتحان اتوافق عليه؟'], a: 'الامتحان اللي اتوافق عليه والحصة اللي عدّى عليها المدة المحددة (3 أيام افتراضيًا، والإدارة بتغيرها) بيتعدلوا بعد إذن رئيس القسم. رئيس القسم يقدر يسمح من نفسه أو يقفل التعديل تاني. اضغط "اطلب تعديل" واكتب السبب، ولما يسمح لك احفظ تعديلك مرة واحدة.' },
   { id: 'lp-tpl', p: ['lp'], kw: 'قالب قوالب نسخ حصة فصل تاني مجموعة دعم تحدي template clone group', q: ['إزاي أنسخ الحصة لفصل تاني؟', 'إزاي أحفظ قالب؟'], a: 'جوه الحصة المفتوحة: "القوالب" لحفظ واستخدام قالب ليك أو للقسم، و"انسخ لحصصي التانية" بينسخ المحتوى كمسودة للحصص الجاية بس. وفيه اختيار مجموعة (الكل / دعم / تحدي).' },
   { id: 'lp-dot', p: ['lp'], kw: 'نقطة خضرا صفرا حمرا جاهزية الحصة readiness', q: ['يعني إيه النقطة الملونة جنب الحصة؟'], a: 'أخضر = الحصة منشورة (والامتحان موافق عليه وليه وقت). أصفر = مسودة أو ناقصة. أحمر = فاضية.' }
 );
