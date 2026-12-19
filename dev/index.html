@@ -15207,6 +15207,210 @@ if (typeof g51KB != 'undefined') g51KB.push({ id: 'term-dates', p: ['st', 'gr'],
 </script>
 
 <script>
+/* G119 - phase 0.5: Lesson Plan + Exam improvements (server: LessonX.gs). Wraps the "My lessons" screen (G108) and the student lessons (G109); nothing is replaced.
+   - readiness dot on every lesson (green published / yellow incomplete / red empty)
+   - templates (my / department), clone to my later lessons, group (all / support / challenge)
+   - exam: start time + duration are required; a teacher exam waits for the head of department (approve / ask for changes / reject with a comment)
+   - an approved exam or a lesson older than 3 days is edited only after the head of department allows one edit
+   - homework can be linked to an exam; the student sees "review the homework" on the exam
+   - head of department / admin: waiting list on top of the screen; edit history of a lesson (read only)
+   Kill switch: window.G119_OFF = 1. */
+Object.assign(AR, Object.fromEntries(Object.entries({
+  'Ready': 'جاهزة', 'Incomplete': 'ناقصة', 'Empty': 'فاضية', 'Lesson readiness': 'جاهزية الحصة',
+  'Templates': 'القوالب', 'Choose a template': 'اختار قالب', 'Use template': 'استخدم القالب', 'Save as my template': 'احفظ كقالب ليا', 'Save as department template': 'احفظ كقالب للقسم',
+  'My template': 'قالبي', 'Department': 'القسم', 'Template name': 'اسم القالب', 'Template saved': 'القالب اتحفظ', 'Template applied. Check it, then save.': 'القالب اتطبق. راجعه وبعدها احفظ.',
+  'Write a name.': 'اكتب اسم.', 'No templates for this subject yet.': 'مفيش قوالب للمادة دي لسه.',
+  'Group': 'المجموعة', 'All students': 'كل الطلاب', 'Support group': 'مجموعة الدعم', 'Challenge group': 'مجموعة التحدي',
+  'Exam start time': 'وقت بداية الامتحان', 'Exam duration (minutes)': 'مدة الامتحان (بالدقايق)',
+  'Is this homework a preparation for an exam?': 'الواجب ده تحضير للامتحان؟', 'No': 'لا', 'Write the homework first.': 'اكتب الواجب الأول.', 'Exam on': 'امتحان يوم',
+  'Waiting for approval': 'مستني الموافقة', 'Approved': 'تمت الموافقة', 'Changes requested': 'مطلوب تعديلات', 'Rejected': 'مرفوض', 'Head of department comment': 'تعليق رئيس القسم',
+  'Students will see this exam after your head of department approves it.': 'الطلاب هيشوفوا الامتحان ده بعد ما رئيس القسم يوافق عليه.',
+  'Ask for an edit': 'اطلب تعديل', 'Why do you need to edit it?': 'ليه محتاج تعدّل؟', 'Send request': 'ابعت الطلب', 'Request sent. Waiting for your head of department.': 'الطلب اتبعت. مستني رئيس القسم.', 'One edit is allowed. Save your change now.': 'مسموح لك بتعديل واحد. احفظ تعديلك دلوقتي.',
+  'Request sent': 'الطلب اتبعت',
+  'This lesson is older than 3 days. Ask your head of department to allow one edit.': 'الحصة دي أقدم من 3 أيام. اطلب من رئيس القسم يسمح لك بتعديل واحد.',
+  'This exam was approved. Send a new edit request to your head of department.': 'الامتحان ده اتوافق عليه. ابعت طلب تعديل جديد لرئيس القسم.',
+  'اكتب مدة الامتحان ووقت بدايته': 'اكتب مدة الامتحان ووقت بدايته',
+  'Copy to my other lessons': 'انسخ لحصصي التانية', 'Only later lessons. Their dates, classes and subjects stay as they are; the content is copied as a draft.': 'الحصص الجاية بس. التاريخ والفصل والمادة بيفضلوا زي ما هم، والمحتوى بيتنسخ كمسودة.',
+  'Copy': 'انسخ', 'No later lessons of this subject.': 'مفيش حصص جاية لنفس المادة.', 'Copied': 'اتنسخ', 'skipped': 'اتخطت', 'has content': 'فيها محتوى', 'not yours': 'مش بتاعتك', 'past': 'عدّى وقتها',
+  'Edit history': 'سجل التعديلات', 'Nobody has edited this lesson after publishing.': 'محدش عدّل الحصة دي بعد النشر.', 'Before': 'قبل', 'After': 'بعد', 'Close': 'اقفل',
+  'Waiting for your decision': 'مستنية قرارك', 'Exams to approve': 'امتحانات للموافقة', 'Edit requests': 'طلبات تعديل', 'Approve': 'وافق', 'Ask for changes': 'اطلب تعديلات', 'Reject': 'ارفض', 'Allow one edit': 'اسمح بتعديل واحد',
+  'Write a comment for the teacher': 'اكتب تعليق للمدرس', 'Send': 'ابعت', 'Decision saved': 'القرار اتحفظ', 'Nothing is waiting.': 'مفيش حاجة مستنية.',
+  'Turn on exam reminders (every hour)': 'شغّل تنبيهات الامتحانات (كل ساعة)', 'Exam reminders are on.': 'تنبيهات الامتحانات شغالة.', 'Review this lesson homework before you start': 'راجع واجب الحصة دي قبل ما تبدأ',
+  'min': 'دقيقة', 'Exam': 'امتحان', 'Homework to review': 'واجب للمراجعة', 'Starts': 'بيبدأ'
+}).filter(([k]) => !(k in AR))));
+const G119 = { pend: null, busy: false, tpl: {}, cl: null, hist: null, askKey: '', rq: {}, pm: '' };
+const g119Hod = () => !!(S && ['admin', 'hod'].includes(S.role));
+const g119Lesson = key => (G108.day && G108.day.lessons || []).find(z => z.key == key) || null;
+const g119Err = x => String((x && x.message) || x).replace(/^Error:\s*/, '');
+const g119Ask = (title, label, needs) => new Promise(res => {
+  if (!window.Swal) { const w = prompt(title + '\n' + label); return res(w && w.trim() ? w.trim() : null) }
+  Swal.fire({ title, input: needs == 'num' ? 'text' : 'textarea', inputPlaceholder: label, showCancelButton: true, confirmButtonText: t('Send'), cancelButtonText: t('Cancel'), heightAuto: false, returnFocus: false,
+    inputValidator: v => String(v || '').trim() ? null : t('Write a name.') }).then(r => res(r.isConfirmed ? String(r.value).trim() : null));
+});
+const g119Dot = x => { const k = x.ready || 'red', n = { green: 'Ready', yellow: 'Incomplete', red: 'Empty' }[k]; return `<span class="g119d ${k}" role="img" title="${esc(t(n))}" aria-label="${esc(t('Lesson readiness') + ': ' + t(n))}"></span>`; };
+/* ---- 1. the form carries the new fields ---- */
+const _g108Form = g108Form;
+g108Form = function (x) { const F = _g108Form.apply(this, arguments), r = x.rec || {}, e = r.x || {}; F.group = e.group || 'all'; F.examStart = e.start || ''; F.examDur = e.dur === '' || e.dur == null ? '' : String(e.dur); F.hwExam = e.hwExam || ''; return F; };
+/* ---- 2. what is added under the plan: templates, group, exam time, homework -> exam ---- */
+function g119TplLoad(sub) {
+  if (G119.tpl[sub] !== undefined) return; G119.tpl[sub] = null;
+  srv('api_lpTplList', { subject: sub }).then(r => { G119.tpl[sub] = r.list || []; render() }, () => { G119.tpl[sub] = [] });
+}
+function g119Extra(F) {
+  const x = g119Lesson(F.key); if (!x) return '';
+  g119TplLoad(x.s); const T = G119.tpl[x.s], sel = G119.pm || '';
+  const tp = `<div class="g119b"><b>${t('Templates')}</b><div class="g8row"><select data-g119f="tpl" aria-label="${esc(t('Choose a template'))}"><option value="">${t('Choose a template')}</option>${(T || []).map(z => `<option value="${esc(z.id)}"${sel == z.id ? ' selected' : ''}>${esc(z.name)} · ${t(z.scope == 'dept' ? 'Department' : 'My template')}</option>`).join('')}</select>
+<button class="g8b" data-g119="tplapply"${sel ? '' : ' disabled'}>${t('Use template')}</button><button class="g8b" data-g119="tplmy">${t('Save as my template')}</button>${g119Hod() ? `<button class="g8b" data-g119="tpldept">${t('Save as department template')}</button>` : ''}</div>${T && !T.length ? `<small class="msg">${t('No templates for this subject yet.')}</small>` : ''}</div>`;
+  const gr = [['all', 'All students'], ['support', 'Support group'], ['challenge', 'Challenge group']];
+  const g = `<label class="g119l">${t('Group')}<select data-g119f="group">${gr.map(([v, n]) => `<option value="${v}"${F.group == v ? ' selected' : ''}>${t(n)}</option>`).join('')}</select></label>`;
+  const ex = F.type == 'exam' ? `<div class="g8row"><label class="g119l">${t('Exam start time')}<input type="time" data-g119f="examStart" value="${esc(F.examStart)}" required></label><label class="g119l">${t('Exam duration (minutes)')}<input type="number" min="5" max="600" data-g119f="examDur" value="${esc(F.examDur)}" required></label></div><small class="msg">${t('Students will see this exam after your head of department approves it.')}</small>` : '';
+  const E = x.exams || [], hw = F.homework.trim() && F.type != 'exam' ? `<label class="g119l">${t('Is this homework a preparation for an exam?')}<select data-g119f="hwExam"><option value="">${t('No')}</option>${E.map(e => `<option value="${esc(e.key)}"${F.hwExam == e.key ? ' selected' : ''}>${t('Exam on')} ${esc(e.date)}</option>`).join('')}</select></label>` : '';
+  return `<div class="g8f g119x">${tp}${g}${ex}${hw}</div>`;
+}
+const _g108Body = g108Body;
+g108Body = function (F) { const h = _g108Body.apply(this, arguments); if (window.G119_OFF || G108.tab != 'plan') return h; return h + g119Extra(F); };
+/* ---- 3. the card: readiness dot, approval box, actions, clone list, history ---- */
+function g119Box(x, F) {
+  const r = x.rec || {}, a = r.appr, parts = [];
+  if (r.type == 'exam' && a) {
+    const m = { pending: ['Waiting for approval', 'w'], approved: ['Approved', 'a'], changes: ['Changes requested', 'c'], rejected: ['Rejected', 'r'] }[a.status];
+    if (m) parts.push(`<div class="g119s ${m[1]}"><b>${t(m[0])}</b>${a.comment ? `<span>${t('Head of department comment')}: ${esc(a.comment)}</span>` : ''}</div>`);
+  }
+  if (r.req == 'req') parts.push(`<div class="g119s w">${t('Request sent. Waiting for your head of department.')}</div>`);
+  if (r.req == 'ok') parts.push(`<div class="g119s a">${t('One edit is allowed. Save your change now.')}</div>`);
+  const need = G119.askKey == x.key || (r.type == 'exam' && a && a.status == 'approved');
+  const bt = [];
+  if (need && !x.ro && r.req != 'req' && r.req != 'ok') bt.push(`<button class="g8b" data-g119="ask" data-key="${esc(x.key)}">${t('Ask for an edit')}</button>`);
+  if (!x.ro && G108.f && G108.f.key == x.key) bt.push(`<button class="g8b" data-g119="clone" data-key="${esc(x.key)}">${t('Copy to my other lessons')}</button>`);
+  if (g119Hod() && r.status == 'published') bt.push(`<button class="g8b" data-g119="hist" data-key="${esc(x.key)}">${t('Edit history')}</button>`);
+  let h = parts.join('') + (bt.length ? `<div class="g8row g119a">${bt.join('')}</div>` : '');
+  const C = G119.cl; if (C && C.key == x.key) h += g119Clone(C);
+  const H = G119.hist; if (H && H.key == x.key) h += g119Hist(H);
+  return h ? `<div class="g8f g119y">${h}</div>` : '';
+}
+function g119Clone(C) {
+  if (!C.list) return `<p class="msg">${t('Loading...')}</p>`;
+  const body = C.list.length ? C.list.map(z => `<label class="g119c"><input type="checkbox" data-g119f="cl" data-k="${esc(z.key)}" data-d="${esc(z.date)}"${C.sel[z.key] ? ' checked' : ''}> ${esc(z.date)} · ${esc(z.c)} · P${esc(z.p)}</label>`).join('') : `<p class="msg">${t('No later lessons of this subject.')}</p>`;
+  return `<div class="g119b"><b>${t('Copy to my other lessons')}</b><small class="msg">${t('Only later lessons. Their dates, classes and subjects stay as they are; the content is copied as a draft.')}</small><div class="g119cl">${body}</div>${C.err ? `<span class="g8err">${esc(C.err)}</span>` : ''}<div class="g8row"><button class="g8b grn" data-g119="clonego"${C.busy || !Object.keys(C.sel).some(k => C.sel[k]) ? ' disabled' : ''}>${t('Copy')}</button><button class="g8b" data-g119="cloneno">${t('Close')}</button></div></div>`;
+}
+function g119Hist(H) {
+  const rows = H.rows ? (H.rows.length ? H.rows.map(r => `<div class="g119h"><small>${esc(r.at)} · ${esc(r.by)} · <b>${esc(r.field)}</b></small><div><span>${t('Before')}: ${esc(String(r.before).slice(0, 300))}</span><span>${t('After')}: ${esc(String(r.after).slice(0, 300))}</span></div></div>`).join('') : `<p class="msg">${t('Nobody has edited this lesson after publishing.')}</p>`) : `<p class="msg">${t('Loading...')}</p>`;
+  return `<div class="g119b"><b>${t('Edit history')}</b>${H.err ? `<span class="g8err">${esc(H.err)}</span>` : ''}${rows}<div class="g8row"><button class="g8b" data-g119="histx">${t('Close')}</button></div></div>`;
+}
+const _g108Card = g108Card;
+g108Card = function (x) {
+  let h = _g108Card.apply(this, arguments); if (window.G119_OFF) return h;
+  h = h.replace('<div class="g8n"><b>', '<div class="g8n"><b>' + g119Dot(x) + ' ');
+  const bx = g119Box(x); if (bx) { const i = h.indexOf('<div class="g8tabs">'); h = i < 0 ? h.replace(/<\/div><\/div>$/, bx + '</div></div>') : h.slice(0, i) + bx + h.slice(i); }
+  return h;
+};
+/* ---- 4. head of department / admin: what is waiting for a decision ---- */
+function g119LoadPend() {
+  if (G119.busy) return; G119.busy = true;
+  srv('api_lpPending').then(r => { G119.pend = r }, () => { G119.pend = { exams: [], edits: [] } }).finally(() => { G119.busy = false; render() });
+}
+function g119Panel() {
+  const P = G119.pend; if (!g119Hod() || !P) return '';
+  const it = (z, ed) => `<div class="g119i"><div><b>${esc(z.subject)} — ${esc(z.cls)}</b> <small>${esc(z.date)}${z.start ? ' · ' + t('Starts') + ' ' + esc(z.start) : ''}${z.dur ? ' · ' + esc(z.dur) + ' ' + t('min') : ''} · ${esc((z.teachers || []).join(', '))}</small></div>${ed ? `<p>${esc(z.why)}</p>` : `<p>${esc(String(z.plan || '').slice(0, 160))}</p>`}
+<div class="g8row">${ed ? `<button class="g8b grn" data-g119="pdec" data-op="allow" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Allow one edit')}</button>` : `<button class="g8b grn" data-g119="pdec" data-op="approve" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Approve')}</button><button class="g8b" data-g119="pdec" data-op="changes" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Ask for changes')}</button><button class="g8b" data-g119="pdec" data-op="reject" data-key="${esc(z.key)}" data-date="${esc(z.date)}">${t('Reject')}</button>`}</div></div>`;
+  const n = P.exams.length + P.edits.length;
+  const body = n ? `${P.exams.length ? `<h4>${t('Exams to approve')} (${P.exams.length})</h4>${P.exams.map(z => it(z, 0)).join('')}` : ''}${P.edits.length ? `<h4>${t('Edit requests')} (${P.edits.length})</h4>${P.edits.map(z => it(z, 1)).join('')}` : ''}` : `<p class="msg">${t('Nothing is waiting.')}</p>`;
+  return `<div class="g119p" id="g119pend"><details${n ? ' open' : ''}><summary><b>${t('Waiting for your decision')}</b>${n ? ` <span class="g8nw">${n}</span>` : ''}</summary>${body}${S.role == 'admin' ? `<div class="g8row"><button class="g8b" data-g119="trig">${t('Turn on exam reminders (every hour)')}</button></div>` : ''}</details></div>`;
+}
+const _rLp119 = rLp;
+rLp = function () { const h = _rLp119.apply(this, arguments); if (window.G119_OFF) return h; return h.replace('<div class="g8main">', g119Panel() + '<div class="g8main">'); };
+const _render119 = render;
+render = function () { const r = _render119.apply(this, arguments); if (!window.G119_OFF && TAB == 'lp' && g119Hod() && G119.pend === null && !G119.busy) g119LoadPend(); return r; };
+/* ---- 5. the save carries the new fields; the two refusals get a clear message and the "ask for an edit" button ---- */
+const _srv119 = srv;
+srv = function (fn, ...a) {
+  if (window.G119_OFF || fn != 'api_lpSave' || !G108.f || !a[0] || a[0].key != G108.f.key) return _srv119.apply(this, arguments);
+  const F = G108.f; Object.assign(a[0], { group: F.group, examStart: F.examStart, examDur: F.examDur, hwExam: F.hwExam });
+  return _srv119.apply(this, arguments).then(r => { G119.askKey = ''; G119.pend = null; return r }, e => {
+    const m = g119Err(e);
+    if (/^(OLD_LESSON|EXAM_LOCKED):/.test(m)) { G119.askKey = F.key; throw new Error(t(m.replace(/^[A-Z_]+:\s*/, ''))) }
+    throw e;
+  });
+};
+/* ---- 6. clicks and inputs ---- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g119]'); if (!b || window.G119_OFF) return; e.stopPropagation(); e.preventDefault();
+  const a = b.dataset.g119, F = G108.f, x = F ? g119Lesson(F.key) : null;
+  try {
+    if (a == 'tplapply' && F && G119.pm && x) {
+      const z = (G119.tpl[x.s] || []).find(q => q.id == G119.pm); if (!z) return;
+      F.plan = z.plan || ''; F.homework = z.homework || ''; F.type = z.kind || F.type; F.links = (z.links || []).map(l => ({ url: l.url, name: l.name || '', kind: l.kind || 'other' })); toast(t('Template applied. Check it, then save.')); return render();
+    }
+    if ((a == 'tplmy' || a == 'tpldept') && F && x) {
+      const nm = await g119Ask(t('Template name'), t('Template name')); if (!nm) return;
+      await srv('api_lpTplSave', { scope: a == 'tpldept' ? 'dept' : 'my', subject: x.s, kind: F.type, name: nm, plan: F.plan, homework: F.homework, links: F.links.filter(l => l.url.trim()) });
+      G119.tpl[x.s] = undefined; toast(t('Template saved')); return render();
+    }
+    if (a == 'ask') {
+      const w = await g119Ask(t('Ask for an edit'), t('Why do you need to edit it?')); if (!w) return;
+      await srv('api_lpReqEdit', { date: G108.date, key: b.dataset.key, tid: G108.tid || undefined, why: w }); G119.askKey = ''; toast(t('Request sent')); await g108Load(true); return;
+    }
+    if (a == 'clone' && F) { G119.cl = { key: F.key, list: null, sel: {}, busy: false, err: '' }; render(); const r = await srv('api_lpCloneTargets', { date: G108.date, key: F.key, tid: G108.tid || undefined }); G119.cl.list = r.list; return render(); }
+    if (a == 'cloneno') { G119.cl = null; return render(); }
+    if (a == 'clonego' && G119.cl) {
+      const C = G119.cl, to = (C.list || []).filter(z => C.sel[z.key]).map(z => ({ date: z.date, key: z.key })); C.busy = true; C.err = ''; render();
+      try { const r = await srv('api_lpClone', { date: G108.date, key: C.key, tid: G108.tid || undefined, to }); G119.cl = null; toast(t('Copied') + ': ' + r.done.length + (r.skipped.length ? ' · ' + t('skipped') + ': ' + r.skipped.length : '')); await g108Load(true); }
+      catch (x2) { C.err = g119Err(x2); C.busy = false; render(); }
+      return;
+    }
+    if (a == 'hist') { G119.hist = { key: b.dataset.key, rows: null, err: '' }; render(); try { const r = await srv('api_lpHist', { key: b.dataset.key }); G119.hist.rows = r.rows } catch (x2) { G119.hist.err = g119Err(x2); G119.hist.rows = [] } return render(); }
+    if (a == 'histx') { G119.hist = null; return render(); }
+    if (a == 'pdec') {
+      const op = b.dataset.op; let comment = '';
+      if (op == 'changes' || op == 'reject') { comment = await g119Ask(t(op == 'reject' ? 'Reject' : 'Ask for changes'), t('Write a comment for the teacher')); if (!comment) return; }
+      await srv('api_lpDecide', { date: b.dataset.date, key: b.dataset.key, op, comment }); toast(t('Decision saved')); G119.pend = null; return render();
+    }
+    if (a == 'trig') { await srv('api_lxTrigger'); toast(t('Exam reminders are on.')); return; }
+  } catch (x2) { toast(g119Err(x2), true); }
+}, true);
+document.addEventListener('change', e => {
+  const i = e.target; if (window.G119_OFF || !i.dataset || !i.dataset.g119f) return; const f = i.dataset.g119f, F = G108.f;
+  if (f == 'tpl') { G119.pm = i.value; return render(); }
+  if (f == 'cl' && G119.cl) { G119.cl.sel[i.dataset.k] = i.checked; return render(); }
+  if (!F) return; if (f == 'group') F.group = i.value; else if (f == 'hwExam') F.hwExam = i.value;
+}, true);
+document.addEventListener('input', e => {
+  const i = e.target; if (window.G119_OFF || !i.dataset || !i.dataset.g119f || !G108.f) return; const f = i.dataset.g119f;
+  if (f == 'examStart') G108.f.examStart = i.value; else if (f == 'examDur') G108.f.examDur = i.value;
+}, true);
+/* ---- 7. the student: exam time on the exam, and the homework to review ---- */
+if (typeof g109Html == 'function') {
+  const _g109 = g109Html;
+  g109Html = function () {
+    const L = g109 && g109.L; if (window.G119_OFF || !L || !L.lessons) return _g109.apply(this, arguments);
+    const orig = L.lessons;
+    L.lessons = orig.map(x => {
+      if (x.type != 'exam' || !x.exam) return x;
+      const head = t('Exam') + ': ' + t('Starts') + ' ' + x.exam.start + ' · ' + x.exam.dur + ' ' + t('min'), prep = x.prepNote ? '\n' + t('Review this lesson homework before you start') + ': ' + (x.prep || []).map(p => p.date).join(', ') : '';
+      return Object.assign({}, x, { plan: head + (x.plan ? '\n' + x.plan : '') + prep });
+    });
+    try { return _g109.apply(this, arguments) } finally { L.lessons = orig }
+  };
+}
+if (typeof g51KB != 'undefined') g51KB.push(
+  { id: 'lp-exam', p: ['lp'], kw: 'امتحان موافقة رئيس القسم مدة الامتحان وقت بداية exam approval duration start time', q: ['إزاي أعمل امتحان؟', 'ليه الطلاب مش شايفين الامتحان؟'], a: 'اختار نوع الحصة "امتحان"، واكتب وقت البداية والمدة (إجباري)، وبعدين انشر. الامتحان بيروح لرئيس القسم، والطلاب بيشوفوه بعد ما يوافق. لو رفض أو طلب تعديل هتلاقي تعليقه تحت اسم الحصة.' },
+  { id: 'lp-edit', p: ['lp'], kw: 'تعديل بعد الموافقة حصة قديمة 3 أيام طلب تعديل edit request old lesson', q: ['مش قادر أعدّل الحصة', 'إزاي أعدّل امتحان اتوافق عليه؟'], a: 'الامتحان اللي اتوافق عليه والحصة الأقدم من 3 أيام بيتعدلوا بعد إذن رئيس القسم. اضغط "اطلب تعديل" واكتب السبب، ولما يسمح لك احفظ تعديلك مرة واحدة.' },
+  { id: 'lp-tpl', p: ['lp'], kw: 'قالب قوالب نسخ حصة فصل تاني مجموعة دعم تحدي template clone group', q: ['إزاي أنسخ الحصة لفصل تاني؟', 'إزاي أحفظ قالب؟'], a: 'جوه الحصة المفتوحة: "القوالب" لحفظ واستخدام قالب ليك أو للقسم، و"انسخ لحصصي التانية" بينسخ المحتوى كمسودة للحصص الجاية بس. وفيه اختيار مجموعة (الكل / دعم / تحدي).' },
+  { id: 'lp-dot', p: ['lp'], kw: 'نقطة خضرا صفرا حمرا جاهزية الحصة readiness', q: ['يعني إيه النقطة الملونة جنب الحصة؟'], a: 'أخضر = الحصة منشورة (والامتحان موافق عليه وليه وقت). أصفر = مسودة أو ناقصة. أحمر = فاضية.' }
+);
+</script>
+<style>
+.g119d{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:6px;vertical-align:baseline;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.g119d.green{background:#16a085}.g119d.yellow{background:#e6a700}.g119d.red{background:#c0392b}
+.g119x,.g119y{display:grid;gap:10px}.g119b{display:grid;gap:6px;padding:10px;border:1px solid var(--ln);border-radius:12px}
+.g119l{display:grid;gap:3px;font-size:12.5px;color:var(--mut)}.g119l select,.g119l input,.g119b select{padding:7px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);font:inherit}
+.g119s{display:grid;gap:2px;padding:8px 10px;border-radius:10px;font-size:13px;border:1px solid var(--ln)}.g119s.w{background:#fff7e0;border-color:#e6c266;color:#6b4e00}.g119s.a{background:#e8f6f1;border-color:#7fcdb8;color:#0d5c49}.g119s.c{background:#fff1e6;border-color:#f0b27a;color:#7a3e00}.g119s.r{background:#fdecea;border-color:#e6a19a;color:#8a1f14}
+.g119cl{display:grid;gap:4px;max-height:220px;overflow:auto}.g119c{display:flex;gap:8px;align-items:center;min-height:36px;font-size:13px}
+.g119p{margin:0 0 12px;padding:10px 12px;border:1px solid var(--ln);border-radius:14px;background:var(--sf)}.g119p summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px}
+.g119i{padding:8px 0;border-top:1px solid var(--ln)}.g119i p{margin:4px 0;font-size:13px;color:var(--mut)}.g119h{padding:6px 0;border-top:1px solid var(--ln);font-size:12.5px}.g119h div{display:grid;gap:2px}
+</style>
+
+<script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
 </script>
 <div id="devbanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d32f2f;color:#fff;text-align:center;font:700 13px/22px sans-serif;pointer-events:none">DEV - نسخة تجريبية - مش الحقيقية</div><style>body{border-top:22px solid #d32f2f !important}</style><script>setInterval(function(){if(document.title.indexOf("DEV")!==0)document.title="DEV - "+document.title},1000)</script></body></html>
