@@ -15473,11 +15473,11 @@ document.addEventListener('change', e => {
   const v = el.value === 'yes'; srv('api_subjActivitySet', { count: v }).then(r => { G104.data.activityCount = !(r && r.activityCount === false); G104.err = ''; toast(t('Saved')) }, er => { G104.err = g120Tr(String((er && er.message) || er).replace(/^Error:\s*/, '')) }).finally(() => render());
 });
 /* a code error (not a server message) shown to the user also names the function it came from and the build, so it can be found */
-const G120_BUILD = 'out198', _toast120 = toast;
+const G120_BUILD = 'out199', _toast120 = toast;
 toast = function (m, bad) {
   if (!window.G120_OFF && bad && /^(Cannot (read|set) properties|.* is not a function|.* is not defined|.* is not iterable|.* of undefined|.* of null)/.test(String(m))) {
-    let fn = ''; try { const fr = (new Error().stack || '').split('\n').slice(1); for (const f of fr) { const x = f.match(/at (?:async )?([A-Za-z_$][\w$.]*) /); if (x && !/^(toast|Object\.toast|UX\.error)$/.test(x[1])) { fn = x[1]; break } } } catch (e) { }
-    m = String(m) + (fn ? ' [' + fn + ']' : '') + ' · ' + G120_BUILD;
+    let fn = '', loc = ''; try { const fr = (new Error().stack || '').split('\n').slice(1).filter(f => !/at (async )?(toast|Object\.toast|UX\.error|new Error)\b/.test(f)); if (fr[0]) { const x = fr[0].match(/at (?:async )?([A-Za-z_$][\w$.]*) /), l = fr[0].match(/:(\d+):(\d+)\)?\s*$/); fn = x ? x[1] : ''; loc = l ? 'L' + l[1] + ':' + l[2] : ''; if (fr[1]) { const l2 = fr[1].match(/:(\d+):(\d+)\)?\s*$/); if (l2) loc += ' < L' + l2[1] + ':' + l2[2]; } } } catch (e) { }
+    m = String(m) + (fn || loc ? ' [' + [fn, loc].filter(Boolean).join(' @') + ']' : '') + ' · ' + G120_BUILD;
   }
   return _toast120.call(this, m, bad);
 };
