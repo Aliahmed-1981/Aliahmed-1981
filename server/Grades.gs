@@ -717,6 +717,7 @@ function api_grAddSubject(name) {
   name = String(name || '').trim(); if (!name) throw new Error('Subject name is required.');
   return Db.lock(function () {
     var rows = Db.read('Subjects'); if (rows.some(function (r) { return key_(r[0]) === key_(name); })) throw new Error('This subject already exists.');
+    if (typeof subj_nameOk_ === 'function') { var bad = subj_nameOk_(name); if (bad) throw new Error(bad); }
     Db.append('Subjects', [[name, '', '', '', '', '', '', '']]); return { subjects: Db.read('Subjects').map(function (r) { return r[0]; }) };
   });
 }

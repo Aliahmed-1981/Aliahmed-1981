@@ -6,12 +6,49 @@
  *    SubjMeta      -> NEW sheet: the main subjects and the extra fields of a sub-subject (parent, category, systems, active, order).
  *  Nothing is deleted from the existing tables here. Renaming and deleting stay in the old screens for now. */
 
-var SUBJMETA_COLS = ['Subject', 'Kind', 'Parent', 'Category', 'Systems', 'Active', 'Order', 'Color', 'Icon'];   // Kind: main | sub
+var SUBJMETA_COLS = ['Subject', 'Kind', 'Parent', 'Category', 'Systems', 'Active', 'Order', 'Color', 'Icon', 'NameEn', 'NameAr'];   // Kind: main | sub
 var SUBJ_CATS = ['', 'activity', 'language'];                       // extra categories (Core/Elective come from GrSubjKind)
 var SUBJ_SYSTEMS = ['Egyptian', 'American'];
 
 var SUBJHRS_COLS = ['Subject', 'Grade', 'PlannedMin', 'Mode'];   // planned weekly minutes per subject+grade; Mode row: Subject='*',Grade='*' = default, Grade='*' = one subject
 var SUBJ_HMODES = ['hours', 'lessons'];                          // hours (default) = lessons x lesson length; lessons = count only
+
+/** Names that are placeholders or typos are refused for NEW subjects only (names already stored stay as they are).
+ *  Returns '' when the name is fine, otherwise the message to show. One validator, used by the Subjects page and by "add subject". */
+var SUBJ_JUNK = ['new', 'test', 'tests', 'testing', 'asd', 'asdf', 'sdasd', 'sdsd', 'xxx', 'xx', 'untitled', 'subject', 'subject 1', 'temp', 'tmp', 'demo', 'abc', 'qwe', 'qwerty', 'جديد', 'تجربة', 'تجريبي', 'مادة', 'مادة جديدة', 'بدون اسم'];
+function subj_nameOk_(name) {
+  var n = String(name == null ? '' : name).replace(/\s+/g, ' ').trim(), k = n.toLowerCase().replace(/[\s_\-\.]*\d+$/, '').trim();
+  if (!n) return 'Write the subject name.';
+  if (!/[A-Za-z\u0600-\u06FF]/.test(n)) return 'The subject name needs letters, not only numbers or symbols.';
+  if (n.replace(/[^A-Za-z\u0600-\u06FF]/g, '').length < 2) return 'The subject name is too short.';
+  if (SUBJ_JUNK.indexOf(n.toLowerCase()) >= 0 || SUBJ_JUNK.indexOf(k) >= 0) return 'This looks like a test name. Write the real subject name.';
+  if (/^(.)\1+$/.test(n.replace(/\s/g, '').toLowerCase())) return 'This looks like a test name. Write the real subject name.';
+  return '';
+}
+/** Subjects marked "activity" (SubjMeta category): shown in results, never counted in term / year averages or GPA. Keys by key_(). */
+function subj_activitySet_() {
+  var s = {}; try { Db.read('SubjMeta').forEach(function (r) { if (String(r[3] || '') === 'activity') s[key_(r[0])] = 1; }); } catch (e) { }
+  return s;
+}
+/** Read-only report: groups of subjects that are probably the same one (spelling, plural, Arabic / English). Never merges or changes anything. */
+var SUBJ_SYN = [['arabic', 'عربي', 'عربى', 'اللغة العربية', 'لغة عربية', 'arabic language'], ['math', 'maths', 'mathematics', 'رياضيات', 'الرياضيات'], ['science', 'sciences', 'علوم', 'العلوم'], ['english', 'انجليزي', 'إنجليزي', 'اللغة الانجليزية', 'اللغة الإنجليزية', 'english language'], ['french', 'فرنساوي', 'فرنسي', 'اللغة الفرنسية'], ['social studies', 'دراسات', 'دراسات اجتماعية', 'الدراسات الاجتماعية'], ['religion', 'دين', 'تربية دينية', 'التربية الدينية', 'islamic', 'اسلامية']];
+function subj_norm_(n) { return String(n == null ? '' : n).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^a-z0-9\u0600-\u06FF ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function api_subjDupes() {
+  subjInit_();
+  var names = Db.read('Subjects').map(function (r) { return String(r[0]); }), meta = {};
+  Db.read('SubjMeta').forEach(function (r) { meta[key_(r[0])] = r; });
+  var syn = {}; SUBJ_SYN.forEach(function (g, i) { g.forEach(function (w) { syn[subj_norm_(w)] = 'syn' + i; }); });
+  var buckets = {};
+  function put(id, n) { (buckets[id] = buckets[id] || {})[n] = 1; }
+  names.forEach(function (n) {
+    var nn = subj_norm_(n), base = nn.replace(/s$/, '');
+    put('n:' + base, n); if (syn[nn]) put(syn[nn], n);
+    var m = meta[key_(n)]; if (m) { [m[9], m[10]].forEach(function (x) { var q = subj_norm_(x); if (q) put('n:' + q.replace(/s$/, ''), n); if (q && syn[q]) put(syn[q], n); }); }
+  });
+  var seen = {}, groups = [];
+  Object.keys(buckets).forEach(function (id) { var a = Object.keys(buckets[id]).sort(); if (a.length < 2) return; var sig = a.join('|'); if (seen[sig]) return; seen[sig] = 1; groups.push({ names: a }); });
+  return { groups: groups, note: 'Report only. Nothing was merged or changed.' };
+}
 function subjInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.SubjMeta) SHEETS.SubjMeta = SUBJMETA_COLS; if (!SHEETS.SubjHours) SHEETS.SubjHours = SUBJHRS_COLS; } }
 
 function subjGrades_(classes) {
@@ -30,7 +67,7 @@ function api_subjBoot() {
   return {
     grades: subjGrades_(classes), systems: SUBJ_SYSTEMS, categories: SUBJ_CATS,
     subjects: Db.read('Subjects').map(function (r) { return { name: r[0], color: r[1] || '', icon: r[2] || '', maxDay: r[3] || '' }; }),
-    meta: Db.read('SubjMeta').map(function (r) { return { name: r[0], kind: r[1], parent: r[2], category: r[3], systems: r[4], active: r[5], order: r[6], color: r[7], icon: r[8] }; }),
+    meta: Db.read('SubjMeta').map(function (r) { return { name: r[0], kind: r[1], parent: r[2], category: r[3], systems: r[4], active: r[5], order: r[6], color: r[7], icon: r[8], nameEn: r[9] || '', nameAr: r[10] || '' }; }),
     req: Db.read('WeeklyReq').map(function (r) { return { grade: r[0], subject: r[1], weekly: r[2] }; }),
     kinds: kinds
   };
@@ -46,13 +83,17 @@ function api_subjSave(payload) {
   var who = gr_who_(), now = gr_now_(), grades = GR_ORDER, names = {};
   function clip(v, n) { return gr_clip_(v, n); }
   function hex(v) { v = clip(v, 9); return /^#[0-9a-fA-F]{6}$/.test(v) ? v : ''; }
+  var known = {}; Db.read('Subjects').forEach(function (r) { known[key_(r[0])] = 1; });
+  Db.read('SubjMeta').forEach(function (r) { known[key_(r[0])] = 1; });
+  function chk(v) { var m = subj_nameOk_(v); if (m) throw new Error(m + ' (' + gr_clip_(v, 60) + ')'); }
+  function chkAlt(v) { v = clip(v, 60); if (v) chk(v); return v; }
   var mainNames = {};
   main.forEach(function (m) {
-    var n = clip(m.name, 60); if (!n) throw new Error('A main subject needs a name.');
+    var n = clip(m.name, 60); if (!n) throw new Error('A main subject needs a name.'); if (!known[key_(n)]) chk(n); chkAlt(m.nameEn); chkAlt(m.nameAr);
     if (mainNames[key_(n)]) throw new Error('Two main subjects named ' + n + '.'); mainNames[key_(n)] = 1;
   });
   subs.forEach(function (s) {
-    var n = clip(s.name, 60); if (!n) throw new Error('A sub-subject needs a name.');
+    var n = clip(s.name, 60); if (!n) throw new Error('A sub-subject needs a name.'); if (!known[key_(n)]) chk(n); chkAlt(s.nameEn); chkAlt(s.nameAr);
     if (names[key_(n)]) throw new Error('Two rows named ' + n + '.'); names[key_(n)] = 1;
     if (s.parent && !mainNames[key_(s.parent)]) throw new Error('Unknown main subject: ' + s.parent);
     (s.systems || []).forEach(function (x) { if (SUBJ_SYSTEMS.indexOf(x) < 0) throw new Error('Unknown system: ' + x); });
@@ -80,8 +121,8 @@ function api_subjSave(payload) {
 
     // 2) SubjMeta: replace the whole sheet (it is new and only this page writes it).
     var meta = [];
-    main.forEach(function (m, i) { meta.push([clip(m.name, 60), 'main', '', '', '', m.active === false ? 'no' : 'yes', m.order != null ? String(m.order) : String(i + 1), hex(m.color), clip(m.icon, 200)]); });
-    subs.forEach(function (s, i) { meta.push([clip(s.name, 60), 'sub', clip(s.parent, 60), String(s.category || ''), (s.systems || []).join(','), s.active === false ? 'no' : 'yes', s.order != null ? String(s.order) : String(i + 1), '', '']); });
+    main.forEach(function (m, i) { meta.push([clip(m.name, 60), 'main', '', '', '', m.active === false ? 'no' : 'yes', m.order != null ? String(m.order) : String(i + 1), hex(m.color), clip(m.icon, 200), clip(m.nameEn, 60), clip(m.nameAr, 60)]); });
+    subs.forEach(function (s, i) { meta.push([clip(s.name, 60), 'sub', clip(s.parent, 60), String(s.category || ''), (s.systems || []).join(','), s.active === false ? 'no' : 'yes', s.order != null ? String(s.order) : String(i + 1), '', '', clip(s.nameEn, 60), clip(s.nameAr, 60)]); });
     Db.replace('SubjMeta', meta);
 
     // 3) WeeklyReq: replace the rows of the sent subjects only.

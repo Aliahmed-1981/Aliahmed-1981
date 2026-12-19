@@ -153,12 +153,13 @@ function api_grResults(f) {
   var hours = function (b) { var h = Number(gx.gpa.credits[b]); return gx.gpa.mode === 'credit' && h > 0 ? h : (gx.gpa.mode === 'credit' ? 1 : 1); };
   var gpaOn = function (p) { return !!gx.gpa.stages[p.stage]; };
   var bonusOf = function (b, pts) { return pts > 0 ? pts + (Number(gx.gpa.bonus[b]) || 0) : pts; }, hasBonus = Object.keys(gx.gpa.bonus).length > 0;
+  var actSet = typeof subj_activitySet_ === 'function' ? subj_activitySet_() : {};
   var stu = Object.keys(per).map(function (id) {
     var p = per[id], tm = {}, tn = {}, gs = {}, gw = {}, gsW = {}; p.gpaOn = gpaOn(p);
     Object.keys(p.subs).forEach(function (b) {
-      var o = p.subs[b], y = year(o.t); o.yearPct = y.avg; o.year = gx.yearCalc === 'sum' ? y.sum : y.avg; o.pts = {};
-      Object.keys(o.t).forEach(function (t) { tm[t] = (tm[t] || 0) + o.t[t]; tn[t] = (tn[t] || 0) + 1; var g = gr_gradeOf_(o.t[t]); o.pts[t] = g.pts; if (p.gpaOn) { gs[t] = (gs[t] || 0) + g.pts * hours(b); gsW[t] = (gsW[t] || 0) + bonusOf(b, g.pts) * hours(b); gw[t] = (gw[t] || 0) + hours(b); } });
-      var yg = gr_gradeOf_(o.yearPct); o.pts.year = yg.pts; o.ptsW = bonusOf(b, yg.pts); if (p.gpaOn) { gs.year = (gs.year || 0) + yg.pts * hours(b); gsW.year = (gsW.year || 0) + bonusOf(b, yg.pts) * hours(b); gw.year = (gw.year || 0) + hours(b); }
+      var o = p.subs[b], y = year(o.t), act = !!actSet[key_(b)]; o.yearPct = y.avg; o.year = gx.yearCalc === 'sum' ? y.sum : y.avg; o.pts = {};
+      Object.keys(o.t).forEach(function (t) { if (!act) { tm[t] = (tm[t] || 0) + o.t[t]; tn[t] = (tn[t] || 0) + 1; } var g = gr_gradeOf_(o.t[t]); o.pts[t] = g.pts; if (p.gpaOn && !act) { gs[t] = (gs[t] || 0) + g.pts * hours(b); gsW[t] = (gsW[t] || 0) + bonusOf(b, g.pts) * hours(b); gw[t] = (gw[t] || 0) + hours(b); } });
+      var yg = gr_gradeOf_(o.yearPct); o.pts.year = yg.pts; o.ptsW = bonusOf(b, yg.pts); if (p.gpaOn && !act) { gs.year = (gs.year || 0) + yg.pts * hours(b); gsW.year = (gsW.year || 0) + bonusOf(b, yg.pts) * hours(b); gw.year = (gw.year || 0) + hours(b); }
     });
     p.t = {}; Object.keys(tm).forEach(function (t) { p.t[t] = gr_round_(tm[t] / tn[t]); });
     var y = year(p.t); p.yearPct = y.avg == null ? null : gr_round_(y.avg); p.year = gx.yearCalc === 'sum' ? (y.sum == null ? null : gr_round_(y.sum)) : p.yearPct;
