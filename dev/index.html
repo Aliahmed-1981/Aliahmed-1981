@@ -15307,9 +15307,11 @@ g108Card = function (x) {
   return h;
 };
 /* ---- 4. head of department / admin: what is waiting for a decision ---- */
+/* whatever the server sends, the panel always gets two lists (never undefined, never null) */
+function g119Pend(r) { return { exams: Array.isArray(r && r.exams) ? r.exams : [], edits: Array.isArray(r && r.edits) ? r.edits : [] }; }
 function g119LoadPend() {
   if (G119.busy) return; G119.busy = true;
-  srv('api_lpPending').then(r => { G119.pend = r }, () => { G119.pend = { exams: [], edits: [] } }).finally(() => { G119.busy = false; render() });
+  srv('api_lpPending').then(r => { G119.pend = g119Pend(r) }, () => { G119.pend = g119Pend(null) }).finally(() => { G119.busy = false; render() });
 }
 function g119Panel() {
   const P = G119.pend; if (!g119Hod() || !P) return '';
