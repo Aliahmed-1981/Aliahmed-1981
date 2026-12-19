@@ -15425,7 +15425,9 @@ if (typeof g51KB != 'undefined') g51KB.push(
    Kill switch: window.G120_OFF = 1. */
 Object.assign(AR, {
   'English name': 'الاسم بالإنجليزي', 'Arabic name': 'الاسم بالعربي',
-  'Activity: shown in the results, not counted in the average or the GPA.': 'نشاط: يظهر في النتيجة ولا يدخل في المتوسط أو المعدل التراكمي.',
+  'Activity subjects count in the average and GPA?': 'مواد النشاط: تدخل في المتوسط والمعدل التراكمي؟', 'Yes, count them': 'أيوه، تدخل', 'No, show them but do not count them': 'لأ، تظهر ومش بتدخل',
+  'Activity subjects are always shown in the result. This choice only decides whether they count in the term / year average and the GPA. It applies to all students.': 'مواد النشاط بتظهر دايمًا في النتيجة. الاختيار ده بيحدد بس هل تدخل في متوسط الترم / السنة والمعدل التراكمي. بيتطبق على كل الطلاب.',
+  'Activity: its inclusion in the average and GPA follows the choice at the top of this page.': 'نشاط: دخوله في المتوسط والمعدل حسب الاختيار اللي فوق في الصفحة.',
   'Possible duplicates': 'مواد ممكن تكون مكررة', 'Find duplicates': 'دوّر على المكرر',
   'Report only. Nothing is merged or changed. Check on real data before any merge.': 'تقرير فقط. مفيش حاجة بتتدمج أو بتتغير. راجعها على البيانات الحقيقية قبل أي دمج.',
   'No duplicates found.': 'مفيش مواد مكررة.', 'Close': 'إغلاق',
@@ -15452,7 +15454,7 @@ g104Payload = function () {
 const _sub120 = g104Sub;
 g104Sub = function (s, si) {
   const h = _sub120.apply(this, arguments); if (window.G120_OFF) return h;
-  const row = `<span class="g120n"><input type="text" class="g104in" data-g120f="en" data-s="${si}" value="${esc(s.nameEn || '')}" placeholder="${esc(t('English name'))}" maxlength="60" aria-label="${esc(t('English name'))}"><input type="text" class="g104in" dir="rtl" data-g120f="ar" data-s="${si}" value="${esc(s.nameAr || '')}" placeholder="${esc(t('Arabic name'))}" maxlength="60" aria-label="${esc(t('Arabic name'))}"></span>${s.category === 'activity' ? `<small class="g120h">${t('Activity: shown in the results, not counted in the average or the GPA.')}</small>` : ''}`;
+  const row = `<span class="g120n"><input type="text" class="g104in" data-g120f="en" data-s="${si}" value="${esc(s.nameEn || '')}" placeholder="${esc(t('English name'))}" maxlength="60" aria-label="${esc(t('English name'))}"><input type="text" class="g104in" dir="rtl" data-g120f="ar" data-s="${si}" value="${esc(s.nameAr || '')}" placeholder="${esc(t('Arabic name'))}" maxlength="60" aria-label="${esc(t('Arabic name'))}"></span>${s.category === 'activity' ? `<small class="g120h">${t('Activity: its inclusion in the average and GPA follows the choice at the top of this page.')}</small>` : ''}`;
   return h.replace('</small></span></div>', '</small>' + row + '</span></div>');
 };
 const _page120 = g104Page;
@@ -15460,10 +15462,25 @@ g104Page = function () {
   const h = _page120.apply(this, arguments); if (window.G120_OFF) return h;
   const D = G120.dupes;
   const panel = D ? `<div class="g120p" role="region" aria-label="${esc(t('Possible duplicates'))}"><div class="g8row"><b>${t('Possible duplicates')}</b><button class="g104btn" data-g120a="close">${t('Close')}</button></div><small>${t('Report only. Nothing is merged or changed. Check on real data before any merge.')}</small>${D.groups.length ? D.groups.map(g => `<p class="g120g">${g.names.map(esc).join(' ≈ ')}</p>`).join('') : `<p class="msg">${t('No duplicates found.')}</p>`}</div>` : '';
-  return h.replace('<div class="g104top">', panel + '<div class="g104top">').replace('<button class="g104btn pri" data-g104a="addmain">', `<button class="g104btn" data-g120a="dupes"${G120.busy ? ' disabled' : ''}>${t('Find duplicates')}</button><button class="g104btn pri" data-g104a="addmain">`);
+  const ac = G104.data && G104.data.activityCount === false ? 'no' : 'yes';
+  const sw = `<div class="g120a"><label>${t('Activity subjects count in the average and GPA?')} <select class="g104sel" data-g120f="actcount"><option value="yes"${ac == 'yes' ? ' selected' : ''}>${t('Yes, count them')}</option><option value="no"${ac == 'no' ? ' selected' : ''}>${t('No, show them but do not count them')}</option></select></label><small>${t('Activity subjects are always shown in the result. This choice only decides whether they count in the term / year average and the GPA. It applies to all students.')}</small></div>`;
+  return h.replace('<div class="g104top">', sw + panel + '<div class="g104top">').replace('<button class="g104btn pri" data-g104a="addmain">', `<button class="g104btn" data-g120a="dupes"${G120.busy ? ' disabled' : ''}>${t('Find duplicates')}</button><button class="g104btn pri" data-g104a="addmain">`);
 };
 const _save120 = g104Save;
 g104Save = async function () { await _save120.apply(this, arguments); if (!window.G120_OFF && G104.err) { G104.err = g120Tr(G104.err); render(); } };
+document.addEventListener('change', e => {
+  const el = e.target; if (window.G120_OFF || !el.dataset || el.dataset.g120f !== 'actcount' || !G104.data) return;
+  const v = el.value === 'yes'; srv('api_subjActivitySet', { count: v }).then(r => { G104.data.activityCount = !(r && r.activityCount === false); G104.err = ''; toast(t('Saved')) }, er => { G104.err = g120Tr(String((er && er.message) || er).replace(/^Error:\s*/, '')) }).finally(() => render());
+});
+/* a code error (not a server message) shown to the user also names the function it came from and the build, so it can be found */
+const G120_BUILD = 'out198', _toast120 = toast;
+toast = function (m, bad) {
+  if (!window.G120_OFF && bad && /^(Cannot (read|set) properties|.* is not a function|.* is not defined|.* is not iterable|.* of undefined|.* of null)/.test(String(m))) {
+    let fn = ''; try { const fr = (new Error().stack || '').split('\n').slice(1); for (const f of fr) { const x = f.match(/at (?:async )?([A-Za-z_$][\w$.]*) /); if (x && !/^(toast|Object\.toast|UX\.error)$/.test(x[1])) { fn = x[1]; break } } } catch (e) { }
+    m = String(m) + (fn ? ' [' + fn + ']' : '') + ' · ' + G120_BUILD;
+  }
+  return _toast120.call(this, m, bad);
+};
 document.addEventListener('input', e => { const el = e.target; if (window.G120_OFF || !el.dataset || !el.dataset.g120f || !G104.draft) return; const s = G104.draft.subs[+el.dataset.s]; if (s) s[el.dataset.g120f === 'en' ? 'nameEn' : 'nameAr'] = el.value; });
 document.addEventListener('click', e => {
   const b = !window.G120_OFF && e.target.closest && e.target.closest('[data-g120a]'); if (!b) return;
@@ -15473,10 +15490,10 @@ document.addEventListener('click', e => {
 });
 if (typeof g51KB != 'undefined') g51KB.push(
   { id: 'subj-clean', p: ['st', '*'], kw: 'اسم مادة تجريبي test new asd مرفوض اسم انجليزي عربي نشاط activity مكرر مكررة دمج المواد', q: ['ليه السيستم رفض اسم المادة؟', 'Why was my subject name refused?'], a: ['<p>الاسم الفاضي أو التجريبي (new / test / asd / sdasd / xxx / جديد / تجربة) أو اللي من غير حروف بيترفض عند إضافة مادة جديدة. اكتب اسم المادة الحقيقي. المواد القديمة مش بتتأثر.</p>'] },
-  { id: 'subj-act', p: ['st', 'gr', '*'], kw: 'نشاط activity متوسط معدل تراكمي gpa لا يدخل الشطرنج', q: ['هل مادة النشاط بتدخل في المتوسط والمعدل؟', 'Do activity subjects count in the average and GPA?'], a: ['<p>لا. مادة نوعها «Activity» بتظهر في نتيجة الطالب بدرجتها، لكن مش بتدخل في متوسط الترم أو السنة ولا في المعدل التراكمي. غيّر نوعها من الإعدادات ← المواد ← «Subject type».</p>'] },
+  { id: 'subj-act', p: ['st', 'gr', '*'], kw: 'نشاط activity متوسط معدل تراكمي gpa يدخل لا يدخل الشطرنج قرار الأدمن', q: ['هل مادة النشاط بتدخل في المتوسط والمعدل؟', 'Do activity subjects count in the average and GPA?'], a: ['<p>الأدمن هو اللي يقرر. من الإعدادات ← المواد، اختار «مواد النشاط تدخل في المتوسط والمعدل التراكمي؟». الافتراضي أيوه. في الحالتين المادة بتظهر في النتيجة بدرجتها.</p>'] },
   { id: 'subj-dup', p: ['st', '*'], kw: 'مواد مكررة مكرر دمج عربي arabic math maths دوّر على المكرر duplicates', q: ['إزاي أعرف المواد المكررة؟', 'How do I find duplicate subjects?'], a: ['<p>الإعدادات ← المواد ← «دوّر على المكرر». ده تقرير للقراءة فقط (مفيش دمج ولا تغيير). الدمج الفعلي هيتراجع على بيانات حقيقية الأول.</p>'] }
 );
-(function () { const st = document.createElement('style'); st.textContent = '.g120n{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.g120n input{flex:1 1 120px;min-width:0;font-size:12px}.g120h{display:block;margin-top:3px;opacity:.8}.g120p{margin:8px 0;padding:10px 12px;border:1px solid var(--bd,#cbd5e1);border-radius:8px}.g120g{margin:6px 0;font-weight:600}'; document.head.appendChild(st); })();
+(function () { const st = document.createElement('style'); st.textContent = '.g120n{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.g120n input{flex:1 1 120px;min-width:0;font-size:12px}.g120h{display:block;margin-top:3px;opacity:.8}.g120a{margin:8px 0;padding:10px 12px;border:1px solid var(--bd,#cbd5e1);border-radius:8px;display:grid;gap:4px}.g120a label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}.g120p{margin:8px 0;padding:10px 12px;border:1px solid var(--bd,#cbd5e1);border-radius:8px}.g120g{margin:6px 0;font-weight:600}'; document.head.appendChild(st); })();
 </script>
 
 <script>
