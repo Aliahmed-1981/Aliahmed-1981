@@ -8,14 +8,22 @@ var LH_COLS = ['Key', 'At', 'By', 'Kind', 'Field', 'Before', 'After'];
 var LT_COLS = ['Id', 'Scope', 'Owner', 'Dept', 'Subject', 'Kind', 'Name', 'Plan', 'Homework', 'Links', 'By', 'At', 'Deleted'];
 var LN_COLS = ['Key', 'Kind', 'Day', 'At'];
 var LX_GROUPS = ['all', 'support', 'challenge'];
-var LX_OLD_DAYS = 3;
+var LX_OLD_DAYS = 3;   // the default; the administrator changes it in settings.lessonLock.days (0 = a lesson is never locked by its age)
 var LX_MSG_EXAM = 'اكتب مدة الامتحان ووقت بدايته';
 var LX_PREP_NOTE = 'راجع واجب الحصة دي قبل ما تبدأ';
 
 function lxInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonX) SHEETS.LessonX = LX_COLS; if (!SHEETS.LessonHist) SHEETS.LessonHist = LH_COLS; if (!SHEETS.LessonTpl) SHEETS.LessonTpl = LT_COLS; if (!SHEETS.LessonNotif) SHEETS.LessonNotif = LN_COLS; } }
-function LX_FN_() { return { api_lpDecide: api_lpDecide, api_lpReqEdit: api_lpReqEdit, api_lpPending: api_lpPending, api_lpHist: api_lpHist, api_lpTplSave: api_lpTplSave, api_lpTplList: api_lpTplList, api_lpTplDel: api_lpTplDel, api_lpClone: api_lpClone, api_lpCloneTargets: api_lpCloneTargets, api_lxTrigger: api_lxTrigger }; }
+function LX_FN_() { return { api_lpDecide: api_lpDecide, api_lpReqEdit: api_lpReqEdit, api_lpPending: api_lpPending, api_lpHist: api_lpHist, api_lpTplSave: api_lpTplSave, api_lpTplList: api_lpTplList, api_lpTplDel: api_lpTplDel, api_lpClone: api_lpClone, api_lpCloneTargets: api_lpCloneTargets, api_lpLockSet: api_lpLockSet, api_lxTrigger: api_lxTrigger }; }
 function lx_today_() { return typeof today_ === 'function' ? today_() : lp_localDate_(Date.now(), lp_tzMin_()); }
+/** how many days a lesson stays open for its teacher (setting; default 3; 0 = never locked by age) */
+function lx_lockDays_() { try { var v = (getSettings_().lessonLock || {}).days; if (v === 0 || v === '0') return 0; v = Math.floor(+v); return v >= 1 && v <= 365 ? v : LX_OLD_DAYS; } catch (e) { return LX_OLD_DAYS; } }
+function api_lpLockSet(o) {
+  if (!lx_isAdmin_()) throw new Error('You do not have permission to do this.');
+  var n = (o || {}).days; if (typeof n === 'string' && /^\d+$/.test(n)) n = +n; if (typeof n !== 'number' || n !== Math.floor(n) || n < 0 || n > 365) throw new Error('Days must be a whole number from 0 to 365 (0 = never locked).');
+  return Db.lock(function () { setSetting_('lessonLock', { days: n }); audit_('', '', '', 'Settings', 'lessonLock saved ' + n); return { days: n }; });
+}
 function lx_isAdmin_() { return Auth.role === 'admin'; }
+function lx_isOld_(date) { var n = lx_lockDays_(); return n > 0 && date < lp_addDays_(lx_today_(), -n); }
 function lx_blank_(key) { var r = [key, 'all', '', '', '', '', '', '', '', '', '', '', '', '']; return r; }
 function lx_pad_(r) { r = r.slice(); while (r.length < LX_COLS.length) r.push(''); return r; }
 function lx_find_(key) { var f = null; Db.read('LessonX').forEach(function (r) { if (r[0] === key) f = lx_pad_(r); }); return f; }
@@ -63,7 +71,7 @@ function lx_validate_(o, x, date, type, status, hw) {
 function lx_gate_(x, date, oldPlan, type, status, xv, who, now) {
   var admin = lx_isAdmin_(), X = lx_find_(x.key), req = X ? String(X[10] || '') : '', allow = req === 'ok';
   if (!admin) {
-    if (date < lp_addDays_(lx_today_(), -LX_OLD_DAYS) && !allow) throw new Error('OLD_LESSON: This lesson is older than ' + LX_OLD_DAYS + ' days. Ask your head of department to allow one edit.');
+    if (lx_isOld_(date) && !allow) throw new Error('OLD_LESSON: This lesson is older than ' + lx_lockDays_() + ' days. Ask your head of department to allow one edit.');
     if (oldPlan && oldPlan[7] === 'exam' && X && X[5] === 'approved' && !allow) throw new Error('EXAM_LOCKED: This exam was approved. Send a new edit request to your head of department.');
   }
   var n = X ? X.slice() : lx_blank_(x.key);
@@ -110,18 +118,20 @@ function lx_axOf_(rec) { return rec ? { appr: rec.appr ? rec.appr.status : '', s
 /* ---------- approval ---------- */
 function api_lpDecide(o) {
   lxInit_(); o = o || {}; var date = lp_date_(o.date), op = String(o.op || ''), key = String(o.key || ''), x = lx_lesson_(date, key), comment = String(o.comment == null ? '' : o.comment).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 600);
-  if (['approve', 'reject', 'changes', 'allow'].indexOf(op) < 0) throw new Error('Unknown decision.');
+  if (['approve', 'reject', 'changes', 'allow', 'revoke'].indexOf(op) < 0) throw new Error('Unknown decision.');
   if (!lx_hodOf_(x.teachers)) throw new Error('You do not have permission to do this.');
   if ((op === 'reject' || op === 'changes') && !comment) throw new Error('Write a comment for the teacher.');
   var who = gr_who_(), now = gr_now_();
   return Db.lock(function () {
-    var X = lx_find_(key); if (!X) throw new Error('Nothing to decide on this lesson.');
-    if (op === 'allow') { if (!/^req/.test(String(X[10] || ''))) throw new Error('There is no edit request on this lesson.'); X[10] = 'ok'; }
+    var X = lx_find_(key); if (!X && op !== 'allow') throw new Error('Nothing to decide on this lesson.');
+    if (!X) { X = lx_blank_(key); X[9] = x.teachers.join(','); }
+    if (op === 'allow') { X[10] = 'ok'; X[7] = X[7] || ''; }                  // one edit, with or without a request first
+    else if (op === 'revoke') { X[10] = ''; X[11] = ''; }                     // closes an allowance, or declines a request
     else {
       if (X[5] !== 'pending') throw new Error('This exam is not waiting for a decision.');
       X[5] = op === 'approve' ? 'approved' : op === 'reject' ? 'rejected' : 'changes'; X[6] = op === 'approve' ? '' : comment; X[7] = who; X[8] = now;
     }
-    lx_put_(X); audit_(x.c, x.s, '-', 'lesson ' + op, date); return { ok: true, status: op === 'allow' ? 'ok' : X[5] };
+    lx_put_(X); audit_(x.c, x.s, '-', 'lesson ' + op, date); return { ok: true, status: op === 'allow' ? 'ok' : op === 'revoke' ? '' : X[5] };
   });
 }
 function api_lpReqEdit(o) {
@@ -131,7 +141,7 @@ function api_lpReqEdit(o) {
   var who = gr_who_(), now = gr_now_();
   return Db.lock(function () {
     var X = lx_find_(x.key) || lx_blank_(x.key), P = Db.read('LessonPlans').filter(function (r) { return r[0] === x.key; })[0];
-    var need = date < lp_addDays_(lx_today_(), -LX_OLD_DAYS) || (P && P[7] === 'exam' && X[5] === 'approved');
+    var need = lx_isOld_(date) || (P && P[7] === 'exam' && X[5] === 'approved');
     if (!need) throw new Error('This lesson does not need a request.');
     X[10] = 'req'; X[11] = why; X[12] = who; X[13] = now; X[9] = x.teachers.join(','); lx_put_(X); audit_(x.c, x.s, '-', 'lesson edit request', date); return { ok: true };
   });

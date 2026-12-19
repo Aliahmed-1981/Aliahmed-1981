@@ -11,7 +11,7 @@ var LA_COLS = ['Key', 'Date', 'Class', 'Subject', 'Student', 'Status', 'By', 'At
 var LA_ST = ['present', 'absent', 'late'];
 var HW_COLS = ['Key', 'Student', 'Link', 'Note', 'At', 'Grade', 'Comment', 'GradedBy', 'GradedAt'];   // one row per lesson + student: the child's answer to the homework, and the teacher's mark (phase 8.5)
 var BH_COLS = ['Id', 'Date', 'Class', 'Student', 'Subject', 'Kind', 'Note', 'By', 'At', 'Key'];            // behaviour notes: Kind = positive | negative
-var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1, api_lpDecide: 1, api_lpReqEdit: 1, api_lpPending: 1, api_lpHist: 1, api_lpTplSave: 1, api_lpTplList: 1, api_lpTplDel: 1, api_lpClone: 1, api_lxTrigger: 1, api_lpCloneTargets: 1 };
+var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1, api_lpDecide: 1, api_lpReqEdit: 1, api_lpPending: 1, api_lpHist: 1, api_lpTplSave: 1, api_lpTplList: 1, api_lpTplDel: 1, api_lpClone: 1, api_lxTrigger: 1, api_lpCloneTargets: 1, api_lpLockSet: 1 };
 
 function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; if (!SHEETS.HwSub) SHEETS.HwSub = HW_COLS; if (!SHEETS.Behav) SHEETS.Behav = BH_COLS; } }
 function lp_canWrite_() { return !!Auth.user && (Auth.role === 'admin' || Auth.can('lp')); }      // one central permission table (PERM_DEF.lp); defaults = teacher, head of department, coordinator
@@ -58,7 +58,7 @@ function api_lpDay(date, tid) {
   lpInit_(); date = lp_date_(date); var ctx = absCtx_(), tids = lp_tids_(ctx, tid, true), L = lp_lessons_(ctx, tids, date), R = lp_rows_([date]), EXI = typeof lx_examIdx_ === 'function' ? lx_examIdx_(date) : null;
   var A = lp_attCounts_(date), HC = hw_counts_(date);
   L.forEach(function (x) { x.att = A[x.key] || null; x.hw = HC[x.key] || null; x.rec = R[x.key] || null; x.exams = EXI ? lx_examsOf_(EXI, x) : []; x.ready = typeof lx_ready_ === 'function' ? lx_ready_(x.rec, typeof lx_axOf_ === 'function' ? lx_axOf_(x.rec) : null) : ''; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); x.ro = Auth.role === 'hod' && !x.teachers.some(function (t) { return Auth.tids && Auth.tids[t]; }); });
-  return { date: date, lessons: L, teachers: Auth.role === 'admin' || Auth.role === 'hod' ? (Auth.role === 'admin' ? Object.keys(ctx.name) : Object.keys(Auth.hod || {})).map(function (t) { return { id: t, name: ctx.name[t] || t }; }) : [], types: LP_TYPES, modes: LP_MODES };
+  return { date: date, lockDays: typeof lx_lockDays_ === 'function' ? lx_lockDays_() : 3, lessons: L, teachers: Auth.role === 'admin' || Auth.role === 'hod' ? (Auth.role === 'admin' ? Object.keys(ctx.name) : Object.keys(Auth.hod || {})).map(function (t) { return { id: t, name: ctx.name[t] || t }; }) : [], types: LP_TYPES, modes: LP_MODES };
 }
 /** a week (from a Sunday-or-any date, 7 days): how many lessons per day and how many have a record */
 function api_lpWeek(from, tid) {
