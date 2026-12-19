@@ -25,10 +25,21 @@ function subj_nameOk_(name) {
   if (/^(.)\1+$/.test(n.replace(/\s/g, '').toLowerCase())) return 'This looks like a test name. Write the real subject name.';
   return '';
 }
-/** Subjects marked "activity" (SubjMeta category): shown in results, never counted in term / year averages or GPA. Keys by key_(). */
+/** Subjects marked "activity" (SubjMeta category) are shown in the results. Whether they count in the term / year average and the GPA is the ADMIN's choice:
+ *  setting activityAvg = { count: true|false }. Default = true (counted, the behaviour before this option existed).
+ *  Returns the set of subjects to LEAVE OUT of the average and GPA (empty when the admin chose "count them"). Keys by key_(). */
+function subj_activityCount_() { var o = {}; try { o = (getSettings_() || {}).activityAvg || {}; } catch (e) { } return o.count !== false; }
 function subj_activitySet_() {
-  var s = {}; try { Db.read('SubjMeta').forEach(function (r) { if (String(r[3] || '') === 'activity') s[key_(r[0])] = 1; }); } catch (e) { }
+  var s = {}; if (subj_activityCount_()) return s;
+  try { Db.read('SubjMeta').forEach(function (r) { if (String(r[3] || '') === 'activity') s[key_(r[0])] = 1; }); } catch (e) { }
   return s;
+}
+/** WRITE (admin only, see the API list): { count: true | false } */
+function api_subjActivitySet(o) {
+  o = o || {}; if (o.count !== true && o.count !== false) throw new Error('Choose whether activity subjects count in the average and the GPA.');
+  setSetting_('activityAvg', { count: o.count });
+  audit_('-', '-', '-', 'activity subjects ' + (o.count ? 'count in' : 'are left out of') + ' the average and GPA', '');
+  return { activityCount: o.count };
 }
 /** Read-only report: groups of subjects that are probably the same one (spelling, plural, Arabic / English). Never merges or changes anything. */
 var SUBJ_SYN = [['arabic', 'عربي', 'عربى', 'اللغة العربية', 'لغة عربية', 'arabic language'], ['math', 'maths', 'mathematics', 'رياضيات', 'الرياضيات'], ['science', 'sciences', 'علوم', 'العلوم'], ['english', 'انجليزي', 'إنجليزي', 'اللغة الانجليزية', 'اللغة الإنجليزية', 'english language'], ['french', 'فرنساوي', 'فرنسي', 'اللغة الفرنسية'], ['social studies', 'دراسات', 'دراسات اجتماعية', 'الدراسات الاجتماعية'], ['religion', 'دين', 'تربية دينية', 'التربية الدينية', 'islamic', 'اسلامية']];
@@ -65,7 +76,7 @@ function api_subjBoot() {
   var classes = Db.read('Classes').map(function (r) { return r[0]; });
   var kinds = Db.read('GrSubjKind').filter(function (r) { return r[1] === 'grade'; }).map(function (r) { return { subject: r[0], grade: r[2], kind: r[3] }; });
   return {
-    grades: subjGrades_(classes), systems: SUBJ_SYSTEMS, categories: SUBJ_CATS,
+    grades: subjGrades_(classes), systems: SUBJ_SYSTEMS, categories: SUBJ_CATS, activityCount: subj_activityCount_(),
     subjects: Db.read('Subjects').map(function (r) { return { name: r[0], color: r[1] || '', icon: r[2] || '', maxDay: r[3] || '' }; }),
     meta: Db.read('SubjMeta').map(function (r) { return { name: r[0], kind: r[1], parent: r[2], category: r[3], systems: r[4], active: r[5], order: r[6], color: r[7], icon: r[8], nameEn: r[9] || '', nameAr: r[10] || '' }; }),
     req: Db.read('WeeklyReq').map(function (r) { return { grade: r[0], subject: r[1], weekly: r[2] }; }),
