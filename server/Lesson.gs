@@ -11,13 +11,16 @@ var LA_COLS = ['Key', 'Date', 'Class', 'Subject', 'Student', 'Status', 'By', 'At
 var LA_ST = ['present', 'absent', 'late'];
 var HW_COLS = ['Key', 'Student', 'Link', 'Note', 'At', 'Grade', 'Comment', 'GradedBy', 'GradedAt'];   // one row per lesson + student: the child's answer to the homework, and the teacher's mark (phase 8.5)
 var BH_COLS = ['Id', 'Date', 'Class', 'Student', 'Subject', 'Kind', 'Note', 'By', 'At', 'Key'];            // behaviour notes: Kind = positive | negative
-var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1 };
+var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1, api_lpDecide: 1, api_lpReqEdit: 1, api_lpPending: 1, api_lpHist: 1, api_lpTplSave: 1, api_lpTplList: 1, api_lpTplDel: 1, api_lpClone: 1, api_lxTrigger: 1, api_lpCloneTargets: 1 };
 
 function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; if (!SHEETS.HwSub) SHEETS.HwSub = HW_COLS; if (!SHEETS.Behav) SHEETS.Behav = BH_COLS; } }
 function lp_canWrite_() { return !!Auth.user && (Auth.role === 'admin' || Auth.can('lp')); }      // one central permission table (PERM_DEF.lp); defaults = teacher, head of department, coordinator
 function lp_dispatch_(fn, args) {
   if (!lp_canWrite_()) throw new Error('You do not have permission to do this.');
-  return ({ api_lpDay: api_lpDay, api_lpWeek: api_lpWeek, api_lpSave: api_lpSave, api_lpAtt: api_lpAtt, api_lpAttSave: api_lpAttSave, api_lpAttStu: api_lpAttStu, api_hwList: api_hwList, api_hwGrade: api_hwGrade, api_bhAdd: api_bhAdd, api_bhList: api_bhList, api_bhDel: api_bhDel, api_bhStu: api_bhStu })[fn].apply(null, args || []);
+  var base = ({ api_lpDay: api_lpDay, api_lpWeek: api_lpWeek, api_lpSave: api_lpSave, api_lpAtt: api_lpAtt, api_lpAttSave: api_lpAttSave, api_lpAttStu: api_lpAttStu, api_hwList: api_hwList, api_hwGrade: api_hwGrade, api_bhAdd: api_bhAdd, api_bhList: api_bhList, api_bhDel: api_bhDel, api_bhStu: api_bhStu });
+  var f = base[fn] || (typeof LX_FN_ === 'function' ? LX_FN_()[fn] : null);
+  if (!f) throw new Error('The lesson extras server file (LessonX.gs) is not installed yet.');
+  return f.apply(null, args || []);
 }
 function lp_date_(d) { d = String(d || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Choose a valid date.'); return d; }
 function lp_key_(date, c, p, s) { return date + '|' + c + '|' + p + '|' + s; }
@@ -36,6 +39,7 @@ function lp_tids_(ctx, tid, view) {
 function lp_rows_(dates) {
   var set = {}, out = {}; dates.forEach(function (d) { set[d] = 1; });
   Db.read('LessonPlans').forEach(function (r) { if (set[r[1]]) out[r[0]] = { key: r[0], plan: r[6], type: r[7], links: lp_links_(r[8]), homework: r[9], mode: r[10] || 'now', at: r[11], status: r[12] || 'draft', by: r[13], when: r[14] }; });
+  if (typeof lx_attach_ === 'function') lx_attach_(out);
   return out;
 }
 function lp_links_(v) { try { var a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -51,9 +55,9 @@ function lp_lessons_(ctx, tids, date) {
 }
 /** one day: the caller's lessons with their records */
 function api_lpDay(date, tid) {
-  lpInit_(); date = lp_date_(date); var ctx = absCtx_(), tids = lp_tids_(ctx, tid, true), L = lp_lessons_(ctx, tids, date), R = lp_rows_([date]);
+  lpInit_(); date = lp_date_(date); var ctx = absCtx_(), tids = lp_tids_(ctx, tid, true), L = lp_lessons_(ctx, tids, date), R = lp_rows_([date]), EXI = typeof lx_examIdx_ === 'function' ? lx_examIdx_(date) : null;
   var A = lp_attCounts_(date), HC = hw_counts_(date);
-  L.forEach(function (x) { x.att = A[x.key] || null; x.hw = HC[x.key] || null; x.rec = R[x.key] || null; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); x.ro = Auth.role === 'hod' && !x.teachers.some(function (t) { return Auth.tids && Auth.tids[t]; }); });
+  L.forEach(function (x) { x.att = A[x.key] || null; x.hw = HC[x.key] || null; x.rec = R[x.key] || null; x.exams = EXI ? lx_examsOf_(EXI, x) : []; x.ready = typeof lx_ready_ === 'function' ? lx_ready_(x.rec, typeof lx_axOf_ === 'function' ? lx_axOf_(x.rec) : null) : ''; x.names = x.teachers.map(function (t) { return ctx.name[t] || t; }); x.ro = Auth.role === 'hod' && !x.teachers.some(function (t) { return Auth.tids && Auth.tids[t]; }); });
   return { date: date, lessons: L, teachers: Auth.role === 'admin' || Auth.role === 'hod' ? (Auth.role === 'admin' ? Object.keys(ctx.name) : Object.keys(Auth.hod || {})).map(function (t) { return { id: t, name: ctx.name[t] || t }; }) : [], types: LP_TYPES, modes: LP_MODES };
 }
 /** a week (from a Sunday-or-any date, 7 days): how many lessons per day and how many have a record */
@@ -81,11 +85,12 @@ function api_lpSave(o) {
   var mode = String(o.mode || 'now'); if (LP_MODES.indexOf(mode) < 0) throw new Error('Unknown publish option.');
   var delay = 0; if (mode === 'delay') { delay = Math.floor(+o.delay); if (!(delay >= 0 && delay <= 60)) throw new Error('The delay must be 0-60 days.'); }
   var status = o.status === 'published' ? 'published' : 'draft', plan = String(o.plan == null ? '' : o.plan).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, 4000), hw = String(o.homework == null ? '' : o.homework).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, 2000);
-  var links = lp_cleanLinks_(o.links), who = gr_who_(), now = gr_now_();
+  var links = lp_cleanLinks_(o.links), who = gr_who_(), now = gr_now_(), LX = typeof lx_validate_ === 'function', xv = LX ? lx_validate_(o, x, date, type, status, hw) : null;
   return Db.lock(function () {
-    var rows = Db.read('LessonPlans').filter(function (r) { return r[0] !== x.key; });
-    rows.push([x.key, date, x.c, String(x.p), x.s, x.teachers.join(','), plan, type, JSON.stringify(links), hw, mode === 'delay' ? 'delay:' + delay : mode, '', status, who, now]);
-    Db.replace('LessonPlans', rows); audit_(x.c, x.s, '-', 'lesson record saved', date + ' ' + status);
+    var all = Db.read('LessonPlans'), oldPlan = all.filter(function (r) { return r[0] === x.key; })[0] || null, rows = all.filter(function (r) { return r[0] !== x.key; }), g = LX ? lx_gate_(x, date, oldPlan, type, status, xv, who, now) : null;
+    var nr = [x.key, date, x.c, String(x.p), x.s, x.teachers.join(','), plan, type, JSON.stringify(links), hw, mode === 'delay' ? 'delay:' + delay : mode, '', status, who, now];
+    rows.push(nr);
+    Db.replace('LessonPlans', rows); if (LX) { lx_put_(g.row); lx_after_(x, g, oldPlan, nr, who, now); } audit_(x.c, x.s, '-', 'lesson record saved', date + ' ' + status);
     var r2 = lp_rows_([date]); return { rec: r2[x.key] };
   });
 }
@@ -167,10 +172,12 @@ function api_parLessons(studentId, from) {
       var sl = slotOn_(ctx, x.c, x.d, x.p, date); if (!sl) return;
       var key = lp_key_(date, x.c, x.p, x.s), rec = R[key]; if (!rec || seen[key]) return; seen[key] = 1;
       if (!lp_visibleAt_(rec, { date: date, startMin: sl.s }, now, tz)) return;
+      if (typeof lx_examOk_ === 'function' && !lx_examOk_(rec, lx_axOf_(rec))) return;     // an exam is shown only after its head of department approved it
       try { if (CF && typeof gr_takes_ === 'function' && !gr_takes_(row, x.s, CF, x.c)) return; } catch (e) { }
-      out.push({ key: key, pub: rec.when || '', sub: SB[key] || null, date: date, p: x.p, s: x.s, start: sl.s, end: sl.e, teachers: (x.t || []).map(function (t) { return ctx.name[t] || t; }), type: rec.type, plan: rec.plan || '', homework: rec.homework || '', links: (rec.links || []).filter(function (l) { return /^https:\/\//i.test(l.url || ''); }).map(function (l) { return { url: l.url, name: l.name || '', kind: l.kind || 'other' }; }) });
+      out.push({ key: key, pub: rec.when || '', sub: SB[key] || null, date: date, p: x.p, s: x.s, start: sl.s, end: sl.e, teachers: (x.t || []).map(function (t) { return ctx.name[t] || t; }), type: rec.type, exam: rec.type === 'exam' && rec.x ? { start: rec.x.start, dur: rec.x.dur } : null, prepFor: rec.x ? rec.x.hwExam || '' : '', plan: rec.plan || '', homework: rec.homework || '', links: (rec.links || []).filter(function (l) { return /^https:\/\//i.test(l.url || ''); }).map(function (l) { return { url: l.url, name: l.name || '', kind: l.kind || 'other' }; }) });
     });
   });
+  out.forEach(function (l) { if (l.type === 'exam') { l.prep = out.filter(function (h) { return h.prepFor === l.key; }).map(function (h) { return { key: h.key, date: h.date, homework: h.homework }; }); if (l.prep.length) l.prepNote = 'راجع واجب الحصة دي قبل ما تبدأ'; } });
   out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : a.start - b.start; });
   var subj = {}; Db.read('Subjects').forEach(function (r) { subj[r[0]] = { color: String(r[1] || ''), icon: /^data:/.test(String(r[2] || '')) ? '' : String(r[2] || '').slice(0, 8) }; });
   return { cls: cls, from: from, to: dates[27], today: today, lessons: out.slice(0, 300), subj: subj };
