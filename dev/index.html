@@ -15480,7 +15480,7 @@ srv = function (fn, ...a) {
   const id = ++G120_SEQ; G120_FLY.set(id, fn); p.then(() => G120_FLY.delete(id), e => { G120_FLY.delete(id); G120_FAIL = { fn: fn, msg: String((e && e.message) || e) } }); return p;
 };
 /* a code error (not a server message) shown to the user also names the function it came from and the build, so it can be found */
-const G120_BUILD = 'out204', _toast120 = toast;
+const G120_BUILD = 'out205', _toast120 = toast;
 toast = function (m, bad) {
   if (!window.G120_OFF && bad && /^(Cannot (read|set) properties|.* is not a function|.* is not defined|.* is not iterable|.* of undefined|.* of null)/.test(String(m))) {
     let fn = '', loc = ''; try { const fr = (new Error().stack || '').split('\n').slice(1).filter(f => !/at (async )?(toast|Object\.toast|UX\.error|new Error)\b/.test(f)); if (fr[0]) { const x = fr[0].match(/at (?:async )?([A-Za-z_$][\w$.]*) /), l = fr[0].match(/:(\d+):(\d+)\)?\s*$/); fn = x ? x[1] : ''; loc = l ? 'L' + l[1] + ':' + l[2] : ''; if (fr[1]) { const l2 = fr[1].match(/:(\d+):(\d+)\)?\s*$/); if (l2) loc += ' < L' + l2[1] + ':' + l2[2]; } } } catch (e) { }
@@ -15543,6 +15543,88 @@ if (typeof SmartEngine != 'undefined') {
   SmartEngine.text = function (R, r, lang) { return window.G121_OFF ? g121Old(R, r, lang) : g121Text(r, lang); };
 }
 </script>
+
+<script>
+/* G122 - P1-3 Full term report as a PAGE (Exams & Grades > Parent reports > "Full term report").
+   Top of the page: overall result (every subject counts equally), STRENGTHS and PRACTISE (subjects and skills), attendance and conduct (same G110 data, admin and grade managers only).
+   Below: the existing detailed report (g61Sheet). Print and Share. Nothing is stored and no server call is added: it only re-arranges what api_grReport already returns. */
+Object.assign(AR, {
+  'Full term report': 'تقرير الترم الكامل', 'Back to reports': 'رجوع للتقارير', 'Share': 'مشاركة', 'Strengths': 'نقاط القوة', 'To practise': 'يحتاج تدريبًا',
+  'Best skills': 'أقوى المهارات', 'Skills to practise': 'مهارات تحتاج تدريبًا', 'All subjects count equally in the overall %': 'كل المواد بنفس الوزن في النسبة العامة',
+  'Overall': 'العام', 'All subjects are above the pass mark.': 'كل المواد فوق درجة النجاح.', 'No marks have been recorded yet.': 'لا توجد درجات مسجلة بعد.',
+  'Open the full term report of a student': 'افتح تقرير الترم الكامل لطالب', 'Copied. Paste it where you want to share it.': 'تم النسخ. الصقه حيث تريد المشاركة.', 'Student report is not available.': 'تقرير الطالب غير متاح.'
+});
+function g122Data(r, R) {
+  const P = (R && R.cfg && R.cfg.pass) || 50, ok = (r.subjects || []).filter(s => !s.exempt && s.pct != null);
+  const best = ok.filter(s => s.pct >= P).sort((a, b) => b.pct - a.pct).slice(0, 3), weak = ok.filter(s => s.pct < P).sort((a, b) => a.pct - b.pct).slice(0, 4);
+  const sk = []; ok.forEach(s => ((s.det && s.det.skill) || []).forEach(x => { if (x && x.pct != null) sk.push({ k: x.k, pct: x.pct, subject: s.subject }) }));
+  const goodSk = sk.filter(x => x.pct >= P).sort((a, b) => b.pct - a.pct).slice(0, 2), weakSk = sk.filter(x => x.pct < P).sort((a, b) => a.pct - b.pct).slice(0, 2);
+  return { P, ok, best, weak, goodSk, weakSk };
+}
+function g122Top(r, R) {
+  const D = g122Data(r, R), lv = r.lvl != null && R.cfg.lv && R.cfg.lv[r.lvl];
+  const li = s => `<li data-sj="${esc(s.subject)}"><b>${esc(s.subject)}</b> <span>${g61Fmt(s.pct)}%</span></li>`, sk = x => `<li><b>${esc(x.k)}</b> <span>${g61Fmt(x.pct)}%</span> <small>${esc(x.subject)}</small></li>`;
+  if (!D.ok.length) return `<div class="g122top"><p class="msg">${t('No marks have been recorded yet.')}</p>${typeof g110Line == 'function' ? g110Line(r) : ''}</div>`;
+  const ov = `<div class="g122ov"><div><small>${t('Overall')}</small><b class="g122n">${g61Fmt(r.avg)}%</b></div>${lv ? `<span class="g61l g61l${r.lvl}">${esc(lv[0])} · ${esc(lv[1])}</span>` : ''}<small class="g122eq">${t('All subjects count equally in the overall %')}</small></div>`;
+  const good = `<section class="g122s" aria-label="${esc(t('Strengths'))}"><h4>${t('Strengths')}</h4>${D.best.length ? `<ul>${D.best.map(li).join('')}</ul>` : `<p class="msg">–</p>`}${D.goodSk.length ? `<h5>${t('Best skills')}</h5><ul>${D.goodSk.map(sk).join('')}</ul>` : ''}</section>`;
+  const prac = `<section class="g122p" aria-label="${esc(t('To practise'))}"><h4>${t('To practise')}</h4>${D.weak.length ? `<ul>${D.weak.map(li).join('')}</ul>` : `<p class="msg">${t('All subjects are above the pass mark.')}</p>`}${D.weakSk.length ? `<h5>${t('Skills to practise')}</h5><ul>${D.weakSk.map(sk).join('')}</ul>` : ''}</section>`;
+  return `<div class="g122top">${ov}<div class="g122cols">${good}${prac}</div>${typeof g110Line == 'function' ? g110Line(r) : ''}</div>`;
+}
+function g122Text(r, R, L) {
+  L = L || (typeof HL != 'undefined' && HL == 'ar' ? 'ar' : 'en'); const D = g122Data(r, R), ar = L == 'ar', nm = ar ? (r.ar || r.name) : r.name, f = s => `${s.subject} ${g61Fmt(s.pct)}%`;
+  const out = [`${nm} — ${r.cls} — ${R.year} ${R.term}`];
+  if (!D.ok.length) { out.push(ar ? 'لا توجد درجات مسجلة بعد.' : 'No marks have been recorded yet.'); return out.join('\n') }
+  out.push(`${ar ? 'النسبة العامة' : 'Overall'}: ${g61Fmt(r.avg)}%`);
+  if (D.best.length) out.push(`${ar ? 'نقاط القوة' : 'Strengths'}: ${D.best.map(f).join(ar ? '، ' : ', ')}`);
+  out.push(D.weak.length ? `${ar ? 'يحتاج تدريبًا' : 'To practise'}: ${D.weak.map(f).join(ar ? '، ' : ', ')}` : (ar ? 'كل المواد فوق درجة النجاح.' : 'All subjects are above the pass mark.'));
+  return out.join('\n');
+}
+function g122Page(r, R) {
+  const top = g122Top(r, R), body = g61Sheet(r, R).replace(/<div class="g110l">[\s\S]*?<\/div>/, '');
+  return `<div class="g122"><div class="row g122bar"><button class="b" data-g122="back">← ${t('Back to reports')}</button><span class="grow"></span><button class="b" data-g122="share">${t('Share')}</button><button class="b pri" data-g122="print">${ic('print')} ${t('Print')}</button></div>
+<h2 class="g122h">${esc(r.name)}${r.ar ? ' · ' + esc(r.ar) : ''} <small>${esc(r.cls)} · ${esc(R.year)} · ${esc(R.term)}</small></h2>${top}${body}</div>`;
+}
+const _g122rG = rGrades;
+rGrades = function () {
+  const X = GR.termR; if (GR.sub != 'term' || !X || !GR.D || GR.D.err) return _g122rG();
+  const r = (X.R.reports || []).find(z => z.id == X.id), nav = `<nav class="sub">${g61Subs().map(([k, l, i]) => `<button class="pill${k == 'reports' ? ' on' : ''}" data-g61s="${k}">${ic(i)} ${t(l)}</button>`).join('')}</nav>`;
+  return `<div class="g61">${g61Top()}${nav}${r ? g122Page(r, X.R) : `<div class="card"><p class="msg">${t('Student report is not available.')}</p><button class="b" data-g122="back">← ${t('Back to reports')}</button></div>`}</div>`;
+};
+const _g122rep = g61Reports;
+g61Reports = function () {
+  const h = _g122rep(), R = GR.rep && GR.rep.R; if (!R || !(R.reports || []).length) return h;
+  const lst = `<div class="g122lst" role="group" aria-label="${esc(t('Open the full term report of a student'))}"><b>${t('Full term report')}</b>${R.reports.map(r => `<button class="b" data-g122="open" data-id="${esc(r.id)}">${esc(r.name)}</button>`).join('')}</div>`, i = h.indexOf('<div class="sheet g61r">');
+  return i < 0 ? h.replace(/<\/div>\s*$/, lst + '</div>') : h.slice(0, i) + lst + h.slice(i);
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-g122]'); if (!b) return; const a = b.dataset.g122, X = GR.termR;
+  if (a == 'open') { const R = GR.rep && GR.rep.R; if (!R) return; GR.termR = { R, id: b.dataset.id }; GR.sub = 'term'; render(); window.scrollTo(0, 0); return }
+  if (a == 'back') { GR.sub = 'reports'; render(); return }
+  const r = X && (X.R.reports || []).find(z => z.id == X.id); if (!r) return;
+  if (a == 'print') return printHtml(g122Top(r, X.R) + g61Sheet(r, X.R).replace(/<div class="g110l">[\s\S]*?<\/div>/, ''), true);
+  if (a == 'share') {
+    const text = g122Text(r, X.R), title = `${r.name} · ${X.R.term}`;
+    try { if (navigator.share) { await navigator.share({ title, text }); return } } catch (er) { if (er && er.name == 'AbortError') return }
+    try { await navigator.clipboard.writeText(text); toast(t('Copied. Paste it where you want to share it.')) } catch (er) { toast(text, 1) }
+  }
+});
+if (typeof g51KB != 'undefined') g51KB.push(
+  { id: 'gr-termfull', p: ['gr'], kw: 'تقرير الترم الكامل صفحة نقاط القوة تدريب مشاركة طباعة full term report strengths practise share print', q: ['فين تقرير الترم الكامل للطالب؟', 'Where is the full term report of a student?'], go: { tab: 'gr' }, goL: ['افتح الاختبارات والدرجات', 'Open Exams & Grades'],
+    a: ['اختبارات ودرجات › تقارير أولياء الأمور › اختار الفصل واضغط «عرض التقارير» ثم اضغط اسم الطالب تحت «تقرير الترم الكامل». الصفحة بتبدأ بالنسبة العامة (كل المواد بنفس الوزن) ثم نقاط القوة وما يحتاج تدريبًا (مواد ومهارات) وبعدها الحضور والسلوك، وتحتها التفاصيل. فيها زرار طباعة وزرار مشاركة (ينسخ ملخصًا جاهزًا).', 'Exams & Grades › Parent reports › choose the class and press Show reports, then press a student under “Full term report”. The page starts with the overall % (every subject counts equally), then strengths and what to practise (subjects and skills), then attendance and conduct, and the details below. It has Print and Share (copies a ready summary).'] });
+</script>
+<style>
+.g122bar{align-items:center;gap:8px;margin:8px 0}.g122bar .grow{flex:1}
+.g122h{margin:8px 0}.g122h small{font-weight:400;opacity:.7;font-size:.6em}
+.g122top{border:1px solid var(--bd,#d9dee5);border-radius:14px;padding:14px;margin:10px 0;background:var(--sf,var(--bg))}
+.g122ov{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:10px}.g122ov small{display:block;opacity:.7}.g122n{font-size:2rem;line-height:1.1}.g122eq{flex-basis:100%}
+.g122cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g122cols section{border-radius:12px;padding:10px 12px}.g122s{background:rgba(34,139,84,.10)}.g122p{background:rgba(214,120,20,.12)}
+.g122cols h4{margin:0 0 6px}.g122cols h5{margin:10px 0 4px;font-size:.9em}
+.g122cols ul{list-style:none;margin:0;padding:0}.g122cols li{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:space-between;padding:3px 0}.g122cols li small{flex-basis:100%;opacity:.7}
+.g122lst{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.g122lst b{margin-inline-end:6px}
+@media (max-width:640px){.g122cols{grid-template-columns:1fr}.g122n{font-size:1.6rem}}
+@media print{.g122bar{display:none}.g122cols{grid-template-columns:1fr 1fr}}
+</style>
 
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }) });
