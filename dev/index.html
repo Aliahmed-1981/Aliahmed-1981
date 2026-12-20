@@ -15480,7 +15480,7 @@ srv = function (fn, ...a) {
   const id = ++G120_SEQ; G120_FLY.set(id, fn); p.then(() => G120_FLY.delete(id), e => { G120_FLY.delete(id); G120_FAIL = { fn: fn, msg: String((e && e.message) || e) } }); return p;
 };
 /* a code error (not a server message) shown to the user also names the function it came from and the build, so it can be found */
-const G120_BUILD = 'out201', _toast120 = toast;
+const G120_BUILD = 'out204', _toast120 = toast;
 toast = function (m, bad) {
   if (!window.G120_OFF && bad && /^(Cannot (read|set) properties|.* is not a function|.* is not defined|.* is not iterable|.* of undefined|.* of null)/.test(String(m))) {
     let fn = '', loc = ''; try { const fr = (new Error().stack || '').split('\n').slice(1).filter(f => !/at (async )?(toast|Object\.toast|UX\.error|new Error)\b/.test(f)); if (fr[0]) { const x = fr[0].match(/at (?:async )?([A-Za-z_$][\w$.]*) /), l = fr[0].match(/:(\d+):(\d+)\)?\s*$/); fn = x ? x[1] : ''; loc = l ? 'L' + l[1] + ':' + l[2] : ''; if (fr[1]) { const l2 = fr[1].match(/:(\d+):(\d+)\)?\s*$/); if (l2) loc += ' < L' + l2[1] + ':' + l2[2]; } } } catch (e) { }
@@ -15504,6 +15504,44 @@ if (typeof g51KB != 'undefined') g51KB.push(
   { id: 'subj-dup', p: ['st', '*'], kw: 'مواد مكررة مكرر دمج عربي arabic math maths دوّر على المكرر duplicates', q: ['إزاي أعرف المواد المكررة؟', 'How do I find duplicate subjects?'], a: ['<p>الإعدادات ← المواد ← «دوّر على المكرر». ده تقرير للقراءة فقط (مفيش دمج ولا تغيير). الدمج الفعلي هيتراجع على بيانات حقيقية الأول.</p>'] }
 );
 (function () { const st = document.createElement('style'); st.textContent = '.g120n{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.g120n input{flex:1 1 120px;min-width:0;font-size:12px}.g120h{display:block;margin-top:3px;opacity:.8}.g120a{margin:8px 0;padding:10px 12px;border:1px solid var(--bd,#cbd5e1);border-radius:8px;display:grid;gap:4px}.g120a label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}.g120p{margin:8px 0;padding:10px 12px;border:1px solid var(--bd,#cbd5e1);border-radius:8px}.g120g{margin:6px 0;font-weight:600}'; document.head.appendChild(st); })();
+</script>
+
+<script>
+/* G121 - P0-2 Smart analysis text: exactly two sentences, one language, real numbers only.
+   Sentence 1 = where the student stands (his last two marks and the direction in words).
+   Sentence 2 = what to do (name of the weak skill, never a percentage).
+   No trend %, no gap %, no prediction %: those numbers were vague. The server and its templates are not touched;
+   every screen and the printed report read the text through SmartEngine.text, which is replaced here.
+   Kill switch: window.G121_OFF = 1 (the old template text comes back). */
+function g121Text(r, lang) {
+  const ar = lang != 'en', sc = (r.scores || []).map(v => Math.round(+v)).filter(v => isFinite(v)), n = sc.length, last = sc[n - 1], prev = sc[n - 2];
+  const nm = r.name || '', sj = r.subject || '';
+  const dir = n < 2 ? 'flat' : ((r.trend || {}).dir || 'flat');
+  const gaps = (r.gaps || []).slice(0, 2).map(g => g.text).filter(Boolean).join(ar ? ' و' : ' and ');
+  let a, b;
+  if (!n) return '';
+  if (ar) {
+    const way = { up: 'ومستواه في تحسن', down: 'ومستواه في تراجع', flat: 'ومستواه ثابت تقريباً' }[dir];
+    a = n < 2 ? `${nm} حصل على ${last}% في اختبار ${sj} الوحيد حتى الآن.` : `${nm} حصل على ${last}% في آخر اختبار ${sj} بعد ${prev}% في الاختبار اللي قبله، ${way}.`;
+    if (r.tpl == 'AtRisk') b = gaps ? `يحتاج تدخلاً عاجلاً وتواصلاً مع ولي الأمر، مع تدريب مركّز على ${gaps}.` : 'يحتاج تدخلاً عاجلاً وتواصلاً مع ولي الأمر.';
+    else if (r.tpl == 'Excellent') b = 'نوصي بالاستمرار مع تحديات إضافية.';
+    else b = gaps ? `يحتاج تدريباً مركّزاً على ${gaps}.` : 'يحتاج مراجعة منتظمة للمادة.';
+  } else {
+    const way = { up: 'and is improving', down: 'and is slipping', flat: 'and is holding steady' }[dir];
+    a = n < 2 ? `${nm} scored ${last}% in the only ${sj} exam so far.` : `${nm} scored ${last}% in the latest ${sj} exam, after ${prev}% in the one before, ${way}.`;
+    if (r.tpl == 'AtRisk') b = gaps ? `Urgent support and contact with the parent are needed, with focused practice on ${gaps}.` : 'Urgent support and contact with the parent are needed.';
+    else if (r.tpl == 'Excellent') b = 'Keep going and add extra challenge.';
+    else b = gaps ? `Focused practice on ${gaps} is recommended.` : 'Regular revision of the subject is recommended.';
+  }
+  return a + ' ' + b;
+}
+if (typeof g51KB != 'undefined') g51KB.push(
+  { id: 'smart-text', p: ['gr', '*'], kw: 'تحليل ذكي ملاحظة جملتين نسبة غامضة اتجاه توقع قصور مهارة smart analysis', q: ['إيه شكل ملاحظة التحليل الذكي؟', 'What does the smart analysis note look like?'], a: ['<p>جملتين بلغة واحدة: الأولى فيها آخر درجتين للطالب في المادة واتجاهه بالكلمات (تحسن / تراجع / ثابت)، والتانية الخطوة المطلوبة واسم المهارة الضعيفة. مفيش نسب غامضة (اتجاه % أو قصور % أو توقع %).</p>', '<p>Two sentences in one language: the student\'s last two marks in the subject with the direction in words, then what to do and the weak skill by name. No vague percentages.</p>'] }
+);
+if (typeof SmartEngine != 'undefined') {
+  const g121Old = SmartEngine.text.bind(SmartEngine);
+  SmartEngine.text = function (R, r, lang) { return window.G121_OFF ? g121Old(R, r, lang) : g121Text(r, lang); };
+}
 </script>
 
 <script>
