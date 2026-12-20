@@ -12,7 +12,7 @@ var LX_OLD_DAYS = 3;   // the default; the administrator changes it in settings.
 var LX_MSG_EXAM = 'اكتب مدة الامتحان ووقت بدايته';
 var LX_PREP_NOTE = 'راجع واجب الحصة دي قبل ما تبدأ';
 
-function lxInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonX) SHEETS.LessonX = LX_COLS; if (!SHEETS.LessonHist) SHEETS.LessonHist = LH_COLS; if (!SHEETS.LessonTpl) SHEETS.LessonTpl = LT_COLS; if (!SHEETS.LessonNotif) SHEETS.LessonNotif = LN_COLS; } }
+function lxInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonX) SHEETS.LessonX = LX_COLS; if (!SHEETS.LessonHist) SHEETS.LessonHist = LH_COLS; if (!SHEETS.LessonTpl) SHEETS.LessonTpl = LT_COLS; if (!SHEETS.LessonNotif) SHEETS.LessonNotif = LN_COLS; } if (typeof lpBase_ === 'function') lpBase_(); }
 function LX_FN_() { return { api_lpDecide: api_lpDecide, api_lpReqEdit: api_lpReqEdit, api_lpPending: api_lpPending, api_lpHist: api_lpHist, api_lpTplSave: api_lpTplSave, api_lpTplList: api_lpTplList, api_lpTplDel: api_lpTplDel, api_lpClone: api_lpClone, api_lpCloneTargets: api_lpCloneTargets, api_lpLockSet: api_lpLockSet, api_lxTrigger: api_lxTrigger }; }
 function lx_today_() { return typeof today_ === 'function' ? today_() : lp_localDate_(Date.now(), lp_tzMin_()); }
 /** how many days a lesson stays open for its teacher (setting; default 3; 0 = never locked by age) */
