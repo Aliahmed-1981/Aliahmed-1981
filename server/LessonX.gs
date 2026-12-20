@@ -105,6 +105,7 @@ function lx_notify_(key, kind, ev, day, now, once) {
 
 /** puts the LessonX data on every record read by lp_rows_: rec.x (group, exam time, homework->exam link), rec.appr (approval), rec.req (edit request) */
 function lx_attach_(recs) {
+  lxInit_();
   var M = {}; Db.read('LessonX').forEach(function (r) { M[r[0]] = lx_pad_(r); });
   Object.keys(recs).forEach(function (k) {
     var X = M[k], rec = recs[k];

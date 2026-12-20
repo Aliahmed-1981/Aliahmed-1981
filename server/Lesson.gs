@@ -13,7 +13,7 @@ var HW_COLS = ['Key', 'Student', 'Link', 'Note', 'At', 'Grade', 'Comment', 'Grad
 var BH_COLS = ['Id', 'Date', 'Class', 'Student', 'Subject', 'Kind', 'Note', 'By', 'At', 'Key'];            // behaviour notes: Kind = positive | negative
 var LP_FN = { api_lpDay: 1, api_lpWeek: 1, api_lpSave: 1, api_lpAtt: 1, api_lpAttSave: 1, api_lpAttStu: 1, api_hwList: 1, api_hwGrade: 1, api_bhAdd: 1, api_bhList: 1, api_bhDel: 1, api_bhStu: 1, api_lpDecide: 1, api_lpReqEdit: 1, api_lpPending: 1, api_lpHist: 1, api_lpTplSave: 1, api_lpTplList: 1, api_lpTplDel: 1, api_lpClone: 1, api_lxTrigger: 1, api_lpCloneTargets: 1, api_lpLockSet: 1 };
 
-function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; if (!SHEETS.HwSub) SHEETS.HwSub = HW_COLS; if (!SHEETS.Behav) SHEETS.Behav = BH_COLS; } }
+function lpInit_() { if (typeof SHEETS !== 'undefined') { if (!SHEETS.LessonPlans) SHEETS.LessonPlans = LP_COLS; if (!SHEETS.LessonAtt) SHEETS.LessonAtt = LA_COLS; if (!SHEETS.HwSub) SHEETS.HwSub = HW_COLS; if (!SHEETS.Behav) SHEETS.Behav = BH_COLS; } if (typeof lxInit_ === 'function') lxInit_(); }   // the LessonX sheets are read by lp_rows_ (lx_attach_): they are registered here too, so no caller can forget them
 function lp_canWrite_() { return !!Auth.user && (Auth.role === 'admin' || Auth.can('lp')); }      // one central permission table (PERM_DEF.lp); defaults = teacher, head of department, coordinator
 function lp_dispatch_(fn, args) {
   if (!lp_canWrite_()) throw new Error('You do not have permission to do this.');
